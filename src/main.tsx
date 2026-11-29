@@ -11,5 +11,16 @@ createRoot(document.getElementById('root')!).render(
 
 // Reuse the same worker as Web Push; no permission prompt and no second registration scope.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load',()=>{void navigator.serviceWorker.register('/sw.js').catch(()=>{});},{once:true});
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) {
+      reloading = true;
+      window.location.reload();
+    }
+  });
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(registration => registration.update()).catch(() => {});
+  }, { once: true });
 }
