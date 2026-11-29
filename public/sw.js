@@ -1,9 +1,9 @@
 /* Static application shell only. Never cache API, auth, photos or private responses. */
-const CACHE_VERSION = 'lstudio-shell-offline-v1';
+const CACHE_VERSION = 'lstudio-shell-offline-v2';
 const staticAsset = url => url.origin === self.location.origin && /^\/assets\/[^/]+\.(?:js|css)$/.test(url.pathname) && !url.search;
 self.addEventListener('install', event => event.waitUntil((async()=>{
   try { const response=await fetch('/',{cache:'reload',credentials:'omit'}); if(response.ok && (response.headers.get('content-type')||'').includes('text/html'))await (await caches.open(CACHE_VERSION)).put('/',response); }catch{}
-  // Activation waits until the next page load, preserving the running build.
+  await self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('lstudio-')&&name!==CACHE_VERSION)await caches.delete(name);
@@ -16,7 +16,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_VERSION),control=new AbortController();const timeout=setTimeout(()=>control.abort(),4000);
       try{
-        const response=await fetch(request,{signal:control.signal,cache:'no-cache'});
+        const response=await fetch(request,{signal:control.signal,cache:'no-store'});
         if(!response.ok)throw new Error('Navigation unavailable');
         if((response.headers.get('content-type')||'').includes('text/html'))await cache.put('/',response.clone()).catch(()=>{});
         return response;
