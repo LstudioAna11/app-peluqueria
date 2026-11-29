@@ -5832,10 +5832,6 @@ function StudioApp() {
               <span style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6 }}>{t('bookingWhatsAppConsent')}</span>
             </label>
             {renderPromotionSummary()}
-            <details className="lst-booking-disclosure">
-              <summary>{t('navAlerts')} <small>{pushStatusLabel()}</small></summary>
-              {renderClientPushPanel(false)}
-            </details>
             {visualBookingError && <p role="alert" style={{ color: '#FFC4B5', fontSize: 13, lineHeight: 1.5 }}>{visualBookingError}</p>}
             {visualBookingBusy && <p role="status" style={{ color: '#E4C687', fontSize: 13 }}>{t('bookingSaving')}</p>}
             <BookingVoucher t={t} locale={portalLocale} selectedId={selectedVoucherId} onChange={setSelectedVoucherId} services={selectedServicesToBook} dateKey={formatDateKey(bookingDate)} promotionId={selectedPromotionId}/>
