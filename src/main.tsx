@@ -24,3 +24,47 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       .then(registration => registration.update()).catch(() => {});
   }, { once: true });
 }
+
+// L'Studio Ana - Ocultar avisos dentro de la reserva
+function ocultarAvisosReserva() {
+  document
+    .querySelectorAll<HTMLDetailsElement>(
+      '.lst-booking-review details'
+    )
+    .forEach((panel) => {
+      const resumen = panel.querySelector('summary');
+
+      if (!resumen) return;
+
+      const texto = resumen.textContent?.trim() || '';
+
+      const esAvisos =
+        texto.startsWith('Avisos') ||
+        (
+          panel.classList.contains('lst-booking-disclosure') &&
+          !resumen.id &&
+          resumen.querySelector('small') !== null
+        );
+
+      if (esAvisos) {
+        panel.hidden = true;
+        panel.style.setProperty(
+          'display', 'none', 'important'
+        );
+      }
+    });
+}
+
+const observadorAvisosReserva = new MutationObserver(
+  ocultarAvisosReserva
+);
+
+observadorAvisosReserva.observe(document.body, {
+  childList: true,
+  subtree: true,
+  characterData: true
+});
+
+ocultarAvisosReserva();
+
+console.info('LStudio: correccion avisos V4 activa');
