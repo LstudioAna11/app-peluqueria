@@ -62,6 +62,25 @@ export function AddonChoices({owner,catalog,items,setItems,showPrices,language =
       const sub = options.find(option => option.id === item.sub.id);
       return !sub?.hasVariants || !sub.variants?.length || sub.variants.some(variant => variant.id === item.variant?.id);
     });
+    // Agrupación exclusivamente visual. Cada servicio conserva su id, variante, precio
+    // y duración originales; la lógica de reserva no cambia.
+    const cutOptions = options.filter(sub => {
+      const category = catalog.find(cat => cat.subservices.some(entry => entry.id === sub.id));
+      const serviceName = `${sub.bookingName || ''} ${sub.name}`;
+      return /\bcortes?\b|cambio\s+de?\s*look|mantenimiento\s+de\s+puntas/i.test(serviceName)
+        || /\bcortes?\b/i.test(category?.title || '');
+    });
+    const groupedCutIds = cutOptions.length > 1 ? new Set(cutOptions.map(sub => sub.id)) : new Set<string>();
+    const optionalEntries: Array<{ id: string; title: string; services: SubService[] }> = [];
+    for (const sub of options) {
+      if (groupedCutIds.has(sub.id)) {
+        if (!optionalEntries.some(entry => entry.id === 'cut-group')) {
+          optionalEntries.push({ id: 'cut-group', title: 'Cortes', services: cutOptions });
+        }
+      } else {
+        optionalEntries.push({ id: sub.id, title: serviceTitle(sub), services: [sub] });
+      }
+    }
     const renderChoices = (sub: SubService) => <div className="lst-addon-choices">
         {(sub.hasVariants && sub.variants?.length ? sub.variants : [null]).map(variant => {
           const selected = items.some(item => item.sub.id === sub.id && (item.variant?.id ?? null) === (variant?.id ?? null));
@@ -84,18 +103,24 @@ export function AddonChoices({owner,catalog,items,setItems,showPrices,language =
           <small>{l('optionalServicesHint')}</small>
         </span>
       </summary>
-      {options.length ? <div className="lst-addon-options">{options.map(sub => {
-        const selected = chosen.some(item => item.sub.id === sub.id);
-        return <details key={sub.id} className="lst-addon-category">
+      {options.length ? <div className="lst-addon-options">{optionalEntries.map(entry => {
+        const selected = chosen.some(item => entry.services.some(sub => sub.id === item.sub.id));
+        return <details key={entry.id} className="lst-addon-category">
           <summary>
             <span className="lst-addon-category-title">
-              <strong>{serviceTitle(sub)}</strong>
+              <strong>{entry.title}</strong>
               <small className="lst-addon-category-open">{l('viewOptions')}</small>
               <small className="lst-addon-category-close">{l('hideOptions')}</small>
             </span>
             {selected && <small className="lst-addon-category-selected">✓ {l('selected')}</small>}
           </summary>
-          {renderChoices(sub)}
+          {entry.services.length === 1 ? renderChoices(entry.services[0]) :
+            <div style={{ display: 'grid', gap: 14, padding: '0 10px 12px' }}>
+              {entry.services.map(sub => <div key={sub.id} className="lst-addon-service" style={{ paddingTop: 9, borderTop: '1px solid rgba(197,160,89,.28)' }}>
+                <strong style={{ color: '#FFF8EE', fontSize: 14 }}>{serviceTitle(sub)}</strong>
+                {renderChoices(sub)}
+              </div>)}
+            </div>}
         </details>;
       })}</div> : <p>{l('noOptions')}</p>}
     </details>;
