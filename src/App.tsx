@@ -5017,6 +5017,28 @@ function StudioApp() {
         .lst-app-header-btn { background: none; border: none; color: #FFF8EE; width: 40px; height: 40px; min-width: 40px; min-height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; padding: 0; }
         .lst-app-header-btn:hover { background: rgba(255, 248, 238, 0.14); }
         .lst-booking-review { display: grid; gap: 10px; border-top: 1px solid #3A312A; padding-top: 14px; }
+
+        .lst-booking-simple { gap: 10px; }
+        .lst-booking-simple .lst-review-title { margin: 6px 0 2px; text-align:center; font-family: 'Royal Hefana', 'Cormorant Garamond', Georgia, serif; font-size:26px; font-weight:400; color:#E4C687; }
+        .lst-booking-simple .lst-review-card { display:grid; gap:10px; padding:16px; background:#322A25; border:1px solid #655039; border-radius:12px; }
+        .lst-booking-simple .lst-review-kicker { color:#D6CBB8; font-size:10px; letter-spacing:1.4px; text-transform:uppercase; }
+        .lst-booking-simple .lst-booking-review-services { font-size:16px; }
+        .lst-booking-simple .lst-review-date { display:flex; align-items:center; gap:9px; color:#FFF8EE; font-size:14px; }
+        .lst-booking-simple .lst-review-date svg { color:#E4C687; flex-shrink:0; }
+        .lst-booking-simple .lst-booking-disclosure, .lst-booking-simple .lst-bonos .vb-panel.lst-review-voucher { display:block; background:transparent; border:0; border-bottom:1px solid #504339; border-radius:0; padding:0; margin:0; box-shadow:none; }
+        .lst-booking-simple .lst-booking-disclosure > summary, .lst-booking-simple .lst-bonos .lst-review-voucher > summary { display:flex; align-items:center; gap:9px; padding:10px 2px; min-height:44px; color:#E4C687; font-size:14px; list-style:none; cursor:pointer; }
+        .lst-booking-simple summary::-webkit-details-marker { display:none; }
+        .lst-booking-simple summary::marker { content:''; }
+        .lst-booking-simple summary > span { flex:1; min-width:0; }
+        .lst-booking-simple summary > svg { flex-shrink:0; }
+        .lst-booking-simple details[open] > summary .lst-review-chevron { transform:rotate(180deg); }
+        .lst-booking-simple .lst-booking-disclosure > summary small, .lst-booking-simple .lst-review-voucher > summary small { display:block; margin:2px 0 0; color:#D6CBB8; font-size:11px; }
+        .lst-booking-simple .lst-review-voucher[open] { padding-bottom:12px !important; }
+        .lst-booking-simple .lst-review-voucher[open] > :not(summary) { margin-top:8px; }
+        .lst-booking-simple .lst-review-whatsapp { display:flex; align-items:flex-start; gap:10px; padding:8px 2px; cursor:pointer; color:#FFF8EE; font-size:13px; line-height:1.45; }
+        .lst-booking-simple .lst-review-whatsapp input { width:19px; height:19px; margin:2px 0 0; accent-color:#C49A58; flex-shrink:0; }
+        .lst-booking-simple .lst-review-whatsapp small, .lst-booking-simple .lst-review-wa-detail { color:#D6CBB8; font-size:11px; font-weight:400; }
+        .lst-booking-simple .lst-review-wa-detail { display:block; margin-top:4px; }
         .lst-booking-review-services { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; color: #FFF8EE; font-size: 14px; line-height: 1.45; }
         .lst-booking-review-services span { color: #D6CBB8; }
         .lst-booking-disclosure { background: #322A25; border: 1px solid #655039; border-radius: 8px; }
@@ -5873,31 +5895,39 @@ function StudioApp() {
                   name: portalServiceTitle(latestSub(sub), true) + (variant ? ' · ' + variantText(variant, sub) : ''),
                 }))} />}
           </section>
-          <div className="lst-booking-review">
-            {(() => { const totalSel = getSelectionTotal(selectedServicesToBook); if (!portalShowsPrices || totalSel.total <= 0) return null; return <p style={{ color: totalSel.orientative ? '#E4C687' : '#FFF8EE', fontSize: '13px', margin: 0 }}>{totalSel.orientative ? t('bookingEstimate') : t('bookingTotal')}: {new Intl.NumberFormat(portalLocale,{style:'currency',currency:'EUR'}).format(totalSel.total)}{totalSel.orientative ? ' · '+t('bookingConfirmInStudio') : ''}</p>; })()}
-            {selectedVisualTime && <p style={{ color: '#FFF8EE', fontSize: '15px', margin: 0 }}>{bookingDate.toLocaleDateString(portalLocale, { day: 'numeric', month: 'long' })} · {selectedVisualTime}</p>}
-            <ul className="lst-booking-review-services" aria-label={catalogUi('selection')}>
+          {/* lst-reserva-intuitiva-v1 */}
+          <div className="lst-booking-review lst-booking-simple">
+            {(portalTimes.includes(selectedVisualTime) || (!!selectedVisualTime && visualBookingAttemptRef.current?.signature === visualBookingSignature())) && <>
+              <h3 className="lst-review-title">{t('bookingSimpleTitle')}</h3>
+              <section className="lst-review-card" aria-label={t('bookingSimpleSummary')}>
+                <div className="lst-review-kicker">{t('bookingSimpleSummary')}</div>
+                <ul className="lst-booking-review-services" aria-label={catalogUi('selection')}>
               {selectedServicesToBook.map(({ sub, variant }) => <li key={sub.id}>
                 <strong>{portalServiceTitle(latestSub(sub), true)}</strong>
                 {variant && <span> · {variantText(variant, sub)}</span>}
               </li>)}
             </ul>
-            <details className="lst-booking-disclosure">
-              <summary id="booking-client-note-title">{t('bookingNote')} <small>{bookingClientNote ? `${bookingClientNote.length}/500` : t('bookingOptional')}</small></summary>
+                <div className="lst-review-date"><CalendarDays size={17} aria-hidden="true"/><span>{bookingDate.toLocaleDateString(portalLocale, { weekday:'long', day:'numeric', month:'long' })}</span></div>
+                <div className="lst-review-date"><Clock3 size={17} aria-hidden="true"/><strong>{selectedVisualTime}</strong></div>
+                {(() => { const totalSel = getSelectionTotal(selectedServicesToBook); if (!portalShowsPrices || totalSel.total <= 0) return null; return <p style={{ color: totalSel.orientative ? '#E4C687' : '#FFF8EE', fontSize: '13px', margin: 0 }}>{totalSel.orientative ? t('bookingEstimate') : t('bookingTotal')}: {new Intl.NumberFormat(portalLocale,{style:'currency',currency:'EUR'}).format(totalSel.total)}{totalSel.orientative ? ' · '+t('bookingConfirmInStudio') : ''}</p>; })()}
+              </section>
+              <details className="lst-booking-disclosure">
+              <summary id="booking-client-note-title"><MessageCircle size={17} aria-hidden="true"/> <span>{t('bookingSimpleNote')} <small>{bookingClientNote ? `${bookingClientNote.length}/500` : t('bookingOptional')}</small></span><ChevronDown size={16} className="lst-review-chevron" aria-hidden="true"/></summary>
               <div style={{padding:'0 12px 12px'}}>
                 <textarea id="booking-client-note" maxLength={500} rows={2} value={bookingClientNote} disabled={visualBookingBusy||!!visualBookingAttemptRef.current} onChange={event=>setBookingClientNote(event.target.value)} placeholder={t('bookingNotePlaceholder')} aria-labelledby="booking-client-note-title" aria-describedby={visualBookingAttemptRef.current ? 'booking-client-note-pending' : undefined} style={{display:'block',width:'100%',boxSizing:'border-box',padding:10,border:'1px solid #806340',borderRadius:6,background:'#29231F',color:'#FFF8EE',fontSize:16,resize:'vertical'}}/>
                 {visualBookingAttemptRef.current && <small id="booking-client-note-pending" style={{display:'block',color:'#D6CBB8',lineHeight:1.5}}>{t('bookingNotePending')}</small>}
               </div>
             </details>
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '12px', background: '#322A25', border: '1px solid rgba(255, 248, 238, 0.08)', borderRadius: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" checked={whatsappConsent} onChange={e => setWhatsappConsent(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2, accentColor: '#C49A58', flexShrink: 0 }} />
-              <span style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6 }}>{t('bookingWhatsAppConsent')}</span>
-            </label>
+              <BookingVoucher bookingReview t={t} locale={portalLocale} selectedId={selectedVoucherId} onChange={setSelectedVoucherId} services={selectedServicesToBook} dateKey={formatDateKey(bookingDate)} promotionId={selectedPromotionId}/>
+              <label className="lst-review-whatsapp">
+                <input type="checkbox" checked={whatsappConsent} onChange={e => setWhatsappConsent(e.target.checked)} />
+                <span><strong>{t('bookingSimpleWhatsApp')}</strong> <small>{t('bookingOptional')}</small><span className="lst-review-wa-detail">{t('bookingSimpleWhatsAppDetail')}</span></span>
+              </label>
+            </>}
             {renderPromotionSummary()}
             {visualBookingError && <p role="alert" style={{ color: '#FFC4B5', fontSize: 13, lineHeight: 1.5 }}>{visualBookingError}</p>}
-            {visualBookingBusy && <p role="status" style={{ color: '#E4C687', fontSize: 13 }}>{t('bookingSaving')}</p>}
-            <BookingVoucher t={t} locale={portalLocale} selectedId={selectedVoucherId} onChange={setSelectedVoucherId} services={selectedServicesToBook} dateKey={formatDateKey(bookingDate)} promotionId={selectedPromotionId}/>
-            <button type="button" onClick={handleConfirmarCitaVisual} disabled={visualBookingBusy || (!portalTimes.includes(selectedVisualTime) && visualBookingAttemptRef.current?.signature !== visualBookingSignature())} style={{ width: '100%', minHeight: '54px', padding: '14px', backgroundColor: portalTimes.includes(selectedVisualTime) ? '#C49A58' : '#322A25', color: portalTimes.includes(selectedVisualTime) ? '#29231F' : '#C9BCA9', border: 'none', borderRadius: '10px', fontSize: '15px', fontWeight: 'bold', cursor: 'pointer' }}>{visualBookingBusy ? t('bookingSaving') : visualBookingError && visualBookingAttemptRef.current?.signature === visualBookingSignature() ? t('bookingCheckRetry') : !selectedVisualTime ? t('chooseHour') : getApprovalReason(selectedServicesToBook, formatDateKey(bookingDate)) ? t('requestAppointment') : t('continueBooking')}</button>
+{visualBookingBusy && <p role="status" style={{ color: '#E4C687', fontSize: 13 }}>{t('bookingSaving')}</p>}
+            <button type="button" onClick={handleConfirmarCitaVisual} disabled={visualBookingBusy || (!portalTimes.includes(selectedVisualTime) && visualBookingAttemptRef.current?.signature !== visualBookingSignature())} style={{ width: '100%', minHeight: '54px', padding: '14px', backgroundColor: portalTimes.includes(selectedVisualTime) ? '#C49A58' : '#322A25', color: portalTimes.includes(selectedVisualTime) ? '#29231F' : '#C9BCA9', border: 'none', borderRadius: '10px', fontSize: '15px', fontWeight: 'bold', cursor: 'pointer' }}>{visualBookingBusy ? t('bookingSaving') : visualBookingError && visualBookingAttemptRef.current?.signature === visualBookingSignature() ? t('bookingCheckRetry') : !selectedVisualTime ? t('chooseHour') : getApprovalReason(selectedServicesToBook, formatDateKey(bookingDate)) ? t('requestAppointment') : serviceDepositAmount(selectedServicesToBook, getServiceDuration(selectedServicesToBook)) > 0 ? t('continueBooking') : t('bookingSimpleConfirm')}</button>
           </div>
         </fieldset>
       )}

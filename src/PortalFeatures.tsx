@@ -539,15 +539,37 @@ export function VoucherPanel({admin=false,services=[],clients=[],onReserve,logoS
   </div></div>}
  </section>;
 }
-export function BookingVoucher({selectedId,onChange,services,dateKey,promotionId,clientId,appointmentId,onSaved,compact=false,t=(key)=>spanish[key],locale='es-ES'}:{t?:VoucherTranslate;locale?:string;selectedId:string|null;onChange:(id:string|null)=>void;services:unknown;dateKey:string;promotionId?:string|null;clientId?:string;appointmentId?:string;onSaved?:()=>Promise<unknown>;compact?:boolean}){
+export function BookingVoucher({selectedId,onChange,services,dateKey,promotionId,clientId,appointmentId,onSaved,compact=false,bookingReview=false,t=(key)=>spanish[key],locale='es-ES'}:{t?:VoucherTranslate;locale?:string;selectedId:string|null;onChange:(id:string|null)=>void;services:unknown;dateKey:string;promotionId?:string|null;clientId?:string;appointmentId?:string;onSaved?:()=>Promise<unknown>;compact?:boolean;bookingReview?:boolean}){
  const formatMoney=(value:number)=>voucherCurrency(value,locale);
  const [data,setData]=useState<studioApi.VoucherPage|null>(null),[page,setPage]=useState(0),[quote,setQuote]=useState<studioApi.VoucherQuote|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[writing,setWriting]=useState(false);
  const live=useRef(false),gen=useRef(0),lock=useRef(false);const signature=JSON.stringify([selectedId,services,dateKey,promotionId,clientId,appointmentId]);
  useEffect(()=>{live.current=true;return()=>{live.current=false;gen.current++;};},[]);
  useEffect(()=>{let valid=true;Promise.resolve().then(()=>studioApi.fetchVouchers(voucherToken(),clientId,page,true)).then(result=>{if(valid)setData(result);}).catch(e=>{if(valid)setError(e instanceof Error?e.message:'No se pudieron consultar los bonos.');});return()=>{valid=false;};},[clientId,page,appointmentId]);
  useEffect(()=>{const request=++gen.current;setQuote(null);setError('');setBusy(false);if(!selectedId||appointmentId)return;setBusy(true);Promise.resolve().then(()=>studioApi.quoteVoucher(voucherToken(),{voucherId:selectedId,clientId,services,dateKey,promotionId})).then(({quote})=>{if(live.current&&request===gen.current)setQuote(quote);}).catch(e=>{if(live.current&&request===gen.current)setError(e instanceof Error?e.message:'No se pudo aplicar el bono.');}).finally(()=>{if(live.current&&request===gen.current)setBusy(false);});},[signature]);
+
+ const [compatibleHint,setCompatibleHint]=useState<{key:string;found:boolean}|null>(null);
+ const hintKey=JSON.stringify([dateKey,services,promotionId,page,data?.vouchers.map(v=>v.id)]);
+ useEffect(()=>{
+   if(!bookingReview||appointmentId||selectedId||!data||!data.vouchers.length)return;
+   let active=true;
+   const candidates=data.vouchers.filter(v=>voucherUsable(v)&&!!v.expires_on&&v.expires_on>=dateKey);
+   void (async()=>{
+     for(const v of candidates){
+       if(!active)return;
+       try{
+         const result=await studioApi.quoteVoucher(voucherToken(),{voucherId:v.id,clientId,services,dateKey,promotionId});
+         if(active&&result.quote&&(result.quote.kind==='gift'?result.quote.amountCents>0:result.quote.sessions>0)){
+           setCompatibleHint({key:hintKey,found:true});return;
+         }
+       }catch{/* Un bono no comprobado no se anuncia como compatible. */}
+     }
+     if(active)setCompatibleHint({key:hintKey,found:false});
+   })();
+   return()=>{active=false;};
+ },[bookingReview,appointmentId,selectedId,hintKey,data,clientId]);
+ const hasCompatible=!!compatibleHint&&compatibleHint.key===hintKey&&compatibleHint.found&&!selectedId;
  const attach=async()=>{if(!appointmentId||lock.current)return;lock.current=true;setWriting(true);setError('');try{await studioApi.attachAppointmentVoucher(voucherToken(),appointmentId,selectedId);await onSaved?.();}catch(e){if(live.current)setError(e instanceof Error?e.message:'No se pudo aplicar el bono.');}finally{lock.current=false;if(live.current)setWriting(false);}};
- return <section className="lst-bonos"><VoucherStyles/><details className={'vb-panel'+(compact?' vb-compact':'')} open={compact?false:!!selectedId||!!appointmentId}><summary>{t('voucherReservedCta')}</summary><label>{t('voucherChooseYours')}<select disabled={writing} value={selectedId||''} onChange={e=>onChange(e.target.value||null)}><option value="">{t('voucherReserveWithout')}</option>{selectedId&&!data?.vouchers.some(v=>v.id===selectedId)&&<option value={selectedId}>{t('voucherSelectedCheck')}</option>}{data?.vouchers.map(v=><option key={v.id} value={v.id}>{voucherDisplayTitle(v,t)} · {v.kind==='gift'?formatMoney(voucherAvailable(v)):t('voucherSessionsCount').replace('{count}',voucherAvailable(v).toLocaleString(locale))}</option>)}</select></label>
+ return <section className="lst-bonos"><VoucherStyles/><details className={'vb-panel'+(compact?' vb-compact':'')+(bookingReview?' lst-review-voucher':'')} open={compact?false:!!selectedId||!!appointmentId}><summary>{bookingReview?<><VoucherGiftIcon size={17} aria-hidden="true"/><span>{t('bookingSimpleVoucher')}<small>{hasCompatible?t('bookingSimpleVoucherAvailable'):t('bookingOptional')}</small></span><ChevronDown size={16} className="lst-review-chevron" aria-hidden="true"/></>:t('voucherReservedCta')}</summary><label>{t('voucherChooseYours')}<select disabled={writing} value={selectedId||''} onChange={e=>onChange(e.target.value||null)}><option value="">{t('voucherReserveWithout')}</option>{selectedId&&!data?.vouchers.some(v=>v.id===selectedId)&&<option value={selectedId}>{t('voucherSelectedCheck')}</option>}{data?.vouchers.map(v=><option key={v.id} value={v.id}>{voucherDisplayTitle(v,t)} · {v.kind==='gift'?formatMoney(voucherAvailable(v)):t('voucherSessionsCount').replace('{count}',voucherAvailable(v).toLocaleString(locale))}</option>)}</select></label>
  {data&&data.total>12&&<div className="vb-actions"><button type="button" disabled={page===0} onClick={()=>setPage(p=>p-1)}>{t('portalPrevious')}</button><button type="button" disabled={(page+1)*12>=data.total} onClick={()=>setPage(p=>p+1)}>{t('voucherMore')}</button></div>}
  {busy&&<p role="status">{t('voucherCheckingCoverage')}</p>}{error&&<p role="alert" className="vb-error">{error}</p>}{quote&&<div className="vb-current"><strong>{quote.title}</strong><p>{quote.kind==='gift'?t('voucherWillHold')+formatMoney(quote.amountCents):t('voucherIncludesSession')+quote.coveredServiceName}</p><p>{quote.dueCents===null?t('voucherExtrasAtStudio'):t('voucherRestToPay')+formatMoney(quote.dueCents)}</p></div>}
  <small>{t('voucherHoldRules')}</small>{appointmentId&&<button type="button" disabled={writing} onClick={()=>void attach()}>{writing?t('portalSaving'):selectedId?t('voucherApply'):t('voucherSaveWithout')}</button>}</details></section>;
