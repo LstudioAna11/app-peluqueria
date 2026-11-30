@@ -1,5 +1,6 @@
 import React from 'react';
-import { catalogLabel, catalogPrice } from './portalCatalogLabels';
+import { Sparkles } from 'lucide-react';
+import { catalogLabel, catalogPrice, experienceCopy, type ExperienceKind } from './portalCatalogLabels';
 import type {SubService, ServiceVariant, CatalogCategory} from './App';
 export type AddonGroup = {id:string;title:string;mode:'optional'|'required'|'included';serviceIds:string[]};
 type Item={sub:SubService;variant:ServiceVariant|null};
@@ -96,11 +97,28 @@ export function AddonChoices({owner,catalog,items,setItems,showPrices,language =
         })}
       </div>;
 
+    // Sugerencias basadas en complementos realmente ofrecidos, sin cambiar su selección.
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const nameOf = (sub: SubService) => normalize([sub.name, sub.bookingName, catalog.find(cat => cat.subservices.some(entry => entry.id === sub.id))?.title].filter(Boolean).join(' '));
+    const remainingOptions = options.filter(sub => !chosen.some(item => item.sub.id === sub.id));
+    const hasStyling = remainingOptions.some(sub => sub.isStylingService === true || /peinad|\bbrushing\b|\bblow.?dry\b/.test(nameOf(sub)));
+    const hasShine = remainingOptions.some(sub => /\bbrillo\b|\bgloss\b|\bshine\b/.test(normalize([sub.name, sub.bookingName].filter(Boolean).join(' '))));
+    const ownerName = nameOf(owner);
+    let recommendation: ExperienceKind = 'general';
+    if (/mechas|balayage|iluminacion|reflejos/.test(ownerName) && hasShine) recommendation = 'shine';
+    else if (hasStyling) {
+      if (/color|raices|mechas|balayage|tinte|iluminacion/.test(ownerName)) recommendation = 'color';
+      else if (/\bcorte|cambio de look/.test(ownerName)) recommendation = 'cut';
+      else if (/tratamiento|ritual|hidratacion|reparacion/.test(ownerName)) recommendation = 'treatment';
+      else recommendation = 'styling';
+    }
+    const experience = experienceCopy(language, recommendation);
+
     if (!required) return <details key={group.id} className="lst-addon-optional">
       <summary>
         <span className="lst-addon-optional-intro">
-          <span className="lst-addon-optional-title"><strong>{l('addMore')}</strong><span className="lst-addon-badge">{l('optional')}</span>{chosen.length > 0 && <small>✓ {chosen.length}</small>}</span>
-          <small>{l('optionalServicesHint')}</small>
+          <span className="lst-addon-optional-title"><Sparkles size={17} color="#E4C687" aria-hidden="true"/><strong style={{color:"#E4C687"}}>{experience.title}</strong><span className="lst-addon-badge">{l('optional')}</span>{chosen.length > 0 && <small>✓ {chosen.length}</small>}</span>
+          <small style={{lineHeight:1.5}}>{experience.hint}</small>
         </span>
       </summary>
       {options.length ? <div className="lst-addon-options">{optionalEntries.map(entry => {

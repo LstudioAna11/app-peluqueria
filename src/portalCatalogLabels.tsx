@@ -23,3 +23,133 @@ export function catalogLabel(language: string, key: CatalogLabel): string {
 export function catalogPrice(price: string, language: string): string {
   return language === 'es' ? price : price.replace(/^desde\b/i, catalogLabel(language, 'from'));
 }
+
+// lst-completa-experiencia-v1
+const experienceLabels: Record<string, readonly string[]> = {
+  "es": [
+    "Completa tu experiencia",
+    "Personaliza tu cita con los servicios complementarios que prefieras.",
+    "Añade tu peinado para disfrutar de un acabado profesional.",
+    "Completa tu color con un peinado.",
+    "Dale el toque final a tu corte con un peinado.",
+    "Completa tu tratamiento con un acabado profesional.",
+    "Realza tu color con un tratamiento de brillo.",
+    "Ver todos los servicios"
+  ],
+  "en": [
+    "Complete your experience",
+    "Personalise your visit with the optional services you prefer.",
+    "Add a blow-dry or styling for a professional finish.",
+    "Complete your colour with a styled finish.",
+    "Give your haircut the finishing touch with styling.",
+    "Complete your treatment with a professional finish.",
+    "Enhance your colour with a shine treatment.",
+    "View all services"
+  ],
+  "fr": [
+    "Complétez votre expérience",
+    "Personnalisez votre visite avec les services complémentaires de votre choix.",
+    "Ajoutez un coiffage pour une finition professionnelle.",
+    "Complétez votre couleur avec un coiffage.",
+    "Apportez la touche finale à votre coupe avec un coiffage.",
+    "Complétez votre soin avec une finition professionnelle.",
+    "Sublimez votre couleur avec un soin brillance.",
+    "Voir tous les services"
+  ],
+  "it": [
+    "Completa la tua esperienza",
+    "Personalizza la visita con i servizi complementari che preferisci.",
+    "Aggiungi una piega per un risultato professionale.",
+    "Completa il tuo colore con una piega.",
+    "Dai il tocco finale al taglio con una piega.",
+    "Completa il trattamento con una finitura professionale.",
+    "Valorizza il colore con un trattamento illuminante.",
+    "Vedi tutti i servizi"
+  ],
+  "pt": [
+    "Complete a sua experiência",
+    "Personalize a sua visita com os serviços complementares que preferir.",
+    "Adicione um penteado para um acabamento profissional.",
+    "Complete a sua coloração com um penteado.",
+    "Dê o toque final ao corte com um penteado.",
+    "Complete o tratamento com um acabamento profissional.",
+    "Realce a cor com um tratamento de brilho.",
+    "Ver todos os serviços"
+  ],
+  "de": [
+    "Vervollständige dein Erlebnis",
+    "Gestalte deinen Besuch mit optionalen Zusatzleistungen.",
+    "Ergänze deinen Termin mit einem professionellen Styling.",
+    "Ergänze deine Haarfarbe mit einem Styling.",
+    "Gib deinem Haarschnitt mit einem Styling den letzten Schliff.",
+    "Ergänze deine Pflege mit einem professionellen Finish.",
+    "Bringe deine Haarfarbe mit einer Glanzpflege zum Strahlen.",
+    "Alle Leistungen ansehen"
+  ],
+  "nl": [
+    "Maak je ervaring compleet",
+    "Personaliseer je bezoek met extra behandelingen naar keuze.",
+    "Voeg styling toe voor een professionele afwerking.",
+    "Maak je haarkleur compleet met styling.",
+    "Geef je knipbeurt de finishing touch met styling.",
+    "Maak je behandeling af met een professionele finish.",
+    "Laat je haarkleur stralen met een glansbehandeling.",
+    "Bekijk alle diensten"
+  ],
+  "pl": [
+    "Dopełnij swoją wizytę",
+    "Dopasuj wizytę, wybierając dodatkowe usługi.",
+    "Dodaj stylizację dla profesjonalnego wykończenia.",
+    "Uzupełnij koloryzację stylizacją.",
+    "Dopełnij strzyżenie stylizacją.",
+    "Dopełnij zabieg profesjonalnym wykończeniem.",
+    "Podkreśl kolor zabiegiem nabłyszczającym.",
+    "Zobacz wszystkie usługi"
+  ],
+  "cs": [
+    "Doplňte svůj zážitek",
+    "Přizpůsobte si návštěvu doplňkovými službami podle svého výběru.",
+    "Přidejte styling pro profesionální výsledek.",
+    "Doplňte barvení stylingem.",
+    "Dodejte střihu finální vzhled stylingem.",
+    "Doplňte péči profesionální úpravou.",
+    "Zvýrazněte barvu leskovou péčí.",
+    "Zobrazit všechny služby"
+  ],
+  "nb": [
+    "Gjør opplevelsen komplett",
+    "Tilpass besøket med valgfrie tilleggstjenester.",
+    "Legg til styling for en profesjonell finish.",
+    "Fullfør fargen med styling.",
+    "Gi klippen siste finish med styling.",
+    "Fullfør behandlingen med en profesjonell finish.",
+    "Fremhev fargen med en glansbehandling.",
+    "Se alle tjenester"
+  ],
+  "sv": [
+    "Gör upplevelsen komplett",
+    "Anpassa besöket med valfria tilläggstjänster.",
+    "Lägg till styling för en professionell finish.",
+    "Komplettera färgen med styling.",
+    "Ge klippningen en sista finish med styling.",
+    "Komplettera behandlingen med en professionell finish.",
+    "Framhäv färgen med en glansbehandling.",
+    "Visa alla tjänster"
+  ],
+  "ar": [
+    "أكملي تجربتك",
+    "خصصي زيارتك باختيار الخدمات الإضافية التي تفضلينها.",
+    "أضيفي تصفيف الشعر للحصول على لمسة احترافية.",
+    "أكملي لون شعرك بتصفيف مناسب.",
+    "أضيفي اللمسة النهائية لقصة شعرك بالتصفيف.",
+    "أكملي علاج الشعر بلمسة احترافية.",
+    "عززي لون شعرك بعلاج اللمعان.",
+    "عرض جميع الخدمات"
+  ]
+};
+export type ExperienceKind = 'general' | 'styling' | 'color' | 'cut' | 'treatment' | 'shine';
+export function experienceCopy(language: string, kind: ExperienceKind = 'general') {
+  const text = experienceLabels[language] || experienceLabels.es;
+  const hints: Record<ExperienceKind, number> = { general: 1, styling: 2, color: 3, cut: 4, treatment: 5, shine: 6 };
+  return { title: text[0], hint: text[hints[kind]], catalog: text[7] };
+}

@@ -56,7 +56,7 @@ import { HairAssessmentEditor } from './HairAssessment';
 import type { PromotionDiscount } from './promotionPricing';
 import { getBookingName, getAppointmentServiceNames, compactServiceText } from './serviceNames';
 import { catalogServiceCopy, catalogVariantCopy, sameCatalogText, serviceCardLabel } from './portalServiceCopy';
-import { catalogLabel, catalogPrice } from './portalCatalogLabels';
+import { catalogLabel, catalogPrice, experienceCopy } from './portalCatalogLabels';
 import * as studioApi from './studioApi';
 function clientDisplayNumber(client: {registroId?: string} | null | undefined): string {
   const match = /^LSTUDIO-(\d+)$/.exec(client?.registroId || '');
@@ -5806,8 +5806,9 @@ function StudioApp() {
                 <span style={{ color: '#E4C687', fontSize: 13 }}>{selectedServicesToBook.length.toLocaleString(portalLocale)} {t(selectedServicesToBook.length === 1 ? 'categoryServiceSingular' : 'servicesCount')}</span>
                 <button type="button" onClick={() => setSelectedServicesToBook(previous => previous.filter(item => item.sub.id !== detailSub.id))} style={{ background: 'none', border: 'none', color: '#D6CBB8', fontSize: 12, cursor: 'pointer', padding: '10px', minHeight: 44 }}>{t('remove')}</button>
               </div>
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button type="button" onClick={() => { setViewServiceDetail(null); setCurrentScreen('catalogBooking'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="lst-cta-full" style={{ flex: 1, background: '#322A25', color: '#FFF8EE', border: '1px solid rgba(255, 248, 238, 0.16)' }}>{catalogUi('addAnother')}</button>
+              {/* lst-completa-experiencia-v1: un único botón principal; acceso al catálogo conservado */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <button type="button" onClick={() => { setViewServiceDetail(null); setCurrentScreen('catalogBooking'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ background: 'none', border: 'none', color: '#E4C687', cursor: 'pointer', fontSize: 13, textDecoration: 'underline', textUnderlineOffset: 4, minHeight: 44, alignSelf: 'center', padding: '8px 12px' }}>{experienceCopy(catalogLanguage).catalog}</button>
                 <button type="button" onClick={event => {
                   if (addonPending) {
                     const pending = event.currentTarget.closest('.lst-page')?.querySelector<HTMLElement>(
