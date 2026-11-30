@@ -1,3 +1,5 @@
+// lst-prefijos-internacionales-v1
+import PhoneField, { internationalPhone, phoneDigits } from './PhoneField';
 import ProductInventory from './Products';
 import ClientRecordDetail from './ClientRecordDetail';
 import {StraighteningProductConfig,isStraighteningSupplement} from './StraighteningProduct'; // lst-straightening-product-v1
@@ -908,7 +910,7 @@ export default function AdminPanelView(props: Props) {
                         <div style={{ flex: '1 1 170px', fontSize: '12px', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
                           <strong style={{ color: '#FFF8EE' }}>{appointment.clientName}</strong>
                           {(appointment.lifecycleStatus==='cancelled'||appointment.lifecycleStatus==='no_show') && <span style={{ marginLeft: '8px', color: '#D6CBB8' }}>{appointment.lifecycleStatus === 'cancelled' ? 'Cancelada' : 'No presentada'}</span>}
-                          <div style={{ color: '#E4C687' }}>{appointment.dateKey.split('-').reverse().join('/')} · {appointment.time} · {appointment.phone}</div>
+                          <div style={{ color: '#E4C687' }}>{appointment.dateKey.split('-').reverse().join('/')} · {appointment.time} · {internationalPhone(appointment.phone)}</div>
                           <div style={{ color: '#D6CBB8' }}>{appointmentServiceNames(appointment)}</div>
                         </div>
                         <button type="button" onClick={() => setViewApptModal(appointment)} style={{ padding: '9px', color: '#FFF8EE', background: '#322A25', border: '1px solid #C5A059', borderRadius: '5px', cursor: 'pointer' }}>Ver cita</button>
@@ -2107,7 +2109,7 @@ export default function AdminPanelView(props: Props) {
                     <input type="text" placeholder="Nombre *" value={novoNombre} onChange={(e) => setNovoNombre(e.target.value)} onFocus={(e) => e.target.select()} required style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
                     <input type="text" placeholder="Apellidos" value={novoApellidos} onChange={(e) => setNovoApellidos(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
                     <input type="text" placeholder="Fecha Nacimiento" value={novoNacimiento} onChange={(e) => setNovoNacimiento(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
-                    <input type="text" placeholder="Teléfono" value={novoTelefono} onChange={(e) => setNovoTelefono(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
+                    <PhoneField value={novoTelefono} onChange={setNovoTelefono} />
                     {novoEmailMode !== 'none' && <input type="email" aria-label="Correo electrónico" placeholder={novoEmailMode==='family'?'Email familiar':'Email propio'} value={novoEmail} onChange={(e) => {setNovoEmail(e.target.value);setNovoTitularId('');}} onFocus={(e) => e.target.select()} required style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />}
                     <input type="text" placeholder="PIN acceso (4 digs)" maxLength={4} value={novoPin} onChange={(e) => setNovoPin(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
                   </div>
@@ -2263,7 +2265,7 @@ export default function AdminPanelView(props: Props) {
               <details style={{ border: '1px solid #3A312A', padding: '16px', borderRadius: '10px', color: '#D6CBB8' }}>
                 <summary style={{ cursor: 'pointer', color: '#E4C687' }}>Solicitar opinión · Visitas realizadas</summary>
                 <p style={{ fontSize: '12px' }}>Abre el mensaje y envíalo desde WhatsApp. Abrirlo no confirma que se haya enviado.</p>
-                {appointments.filter(item => !!item.completedAt && item.lifecycleStatus !== 'cancelled' && item.lifecycleStatus !== 'no_show').map(item => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '12px 0', borderTop: '1px solid #3A312A', fontSize: '13px' }}><span>{item.clientName} · {item.dateKey}</span>{item.phone ? <a target="_blank" rel="noreferrer" href={`https://wa.me/${item.phone.replace(/\D/g, '').length === 9 ? '34' : ''}${item.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${item.clientName.split(' ')[0]}, gracias por tu visita a ${bizConfig.name}. Nos gustaría saber cómo ha sido tu experiencia. Puedes valorarla del 0 al 10 en tu portal: https://lstudioana.es/?opinion=1. Gracias por ayudarnos a cuidar cada detalle. Ana.`)}`} style={{ color: '#E4C687' }}>Preparar invitación NPS por WhatsApp ↗</a> : <span>Sin teléfono registrado</span>}</div>)}
+                {appointments.filter(item => !!item.completedAt && item.lifecycleStatus !== 'cancelled' && item.lifecycleStatus !== 'no_show').map(item => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '12px 0', borderTop: '1px solid #3A312A', fontSize: '13px' }}><span>{item.clientName} · {item.dateKey}</span>{phoneDigits(item.phone) ? <a target="_blank" rel="noreferrer" href={`https://wa.me/${phoneDigits(item.phone)}?text=${encodeURIComponent(`Hola ${item.clientName.split(' ')[0]}, gracias por tu visita a ${bizConfig.name}. Nos gustaría saber cómo ha sido tu experiencia. Puedes valorarla del 0 al 10 en tu portal: https://lstudioana.es/?opinion=1. Gracias por ayudarnos a cuidar cada detalle. Ana.`)}`} style={{ color: '#E4C687' }}>Preparar invitación NPS por WhatsApp ↗</a> : <span>Sin teléfono registrado</span>}</div>)}
                 {!appointments.some(item => !!item.completedAt) && <p style={{ fontSize: '13px' }}>Marca una cita como realizada para verla aquí.</p>}
               </details>
               {mailboxError && <p role="alert" style={{ color: '#F5C7B8', fontSize: 13 }}>{mailboxError}</p>}

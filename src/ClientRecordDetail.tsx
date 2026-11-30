@@ -1,3 +1,5 @@
+// lst-prefijos-internacionales-v1
+import { internationalPhone, phoneDigits } from './PhoneField';
 import { Suspense, lazy, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, BookOpen, CalendarPlus, ChevronDown, Gift, NotebookPen, UserRound, X } from 'lucide-react';
 import type { ClientRecord } from './App';
@@ -43,8 +45,8 @@ export default function ClientRecordDetail({
   const fullName = [client.nombre,client.apellidos].filter(Boolean).join(' ');
   const initials = ((client.nombre.trim()[0] || 'C') + (client.apellidos.trim()[0] || '')).toUpperCase();
   const historyCount = client.pastVisits?.length ?? 0;
-  const phone = client.telefono?.replace(/[^+\d]/g,'');
-  const canCall = !!phone && phone.replace(/\D/g,'').length >= 9;
+  const phone = internationalPhone(client.telefono);
+  const canCall = !!phoneDigits(phone);
 
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
 
@@ -126,7 +128,7 @@ export default function ClientRecordDetail({
         </div>
         <dl className="lst-client-record-contact">
           <div><dt>Email</dt><dd>{client.email || 'Sin registrar'}{client.emailHolderId && <small>Email familiar vinculado</small>}</dd></div>
-          <div><dt>Teléfono</dt><dd>{client.telefono || 'Sin registrar'}</dd></div>
+          <div><dt>Teléfono</dt><dd>{internationalPhone(client.telefono) || 'Sin registrar'}</dd></div>
           <div><dt>PIN de acceso</dt><dd>{client.pinAcceso || 'Sin registrar'}</dd></div>
           <div><dt>Fecha de nacimiento</dt><dd>{client.fechaNacimiento || 'Sin registrar'}</dd></div>
         </dl>

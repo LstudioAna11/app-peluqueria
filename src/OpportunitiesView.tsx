@@ -1,3 +1,5 @@
+// lst-prefijos-internacionales-v1
+import { phoneDigits } from './PhoneField';
 import React, { useState, useEffect, useRef } from 'react';
 import { Home, Scissors, CalendarDays, User, LogOut, BookOpen, ArrowRight, ArrowLeft, UserRoundSearch, Sparkles, Info, ChevronLeft, ChevronRight, ChevronDown, ImagePlus, Trash2, Globe, MapPin, MessageCircle, Clock3, Instagram, Facebook, Music2 } from 'lucide-react';
 import * as studioApi from './studioApi';
@@ -50,7 +52,7 @@ export default function OpportunitiesView(props: Props) {
             });
             const demandServicesRanking = Array.from(missingServices.entries()).sort((a,b) => b[1] - a[1]);
             const demandDaysRanking = Array.from(desiredDays.entries()).sort((a,b) => b[1] - a[1]);
-            const phoneDigits = (value: string) => { let phone=String(value || '').replace(/\D/g,'');if(phone.startsWith('00'))phone=phone.slice(2);if(phone.length===9)phone='34'+phone;return /^[1-9]\d{8,14}$/.test(phone) ? phone : ''; };
+            // Prefijos internacionales: utilizar el normalizador compartido.
             const cases = [
               ...periodDemands.map(item => ({ key:'demand:'+item.id, id:item.id, source:'demand' as const, registered:false, name:item.clientName || 'Sin nombre', email:item.clientEmail || '', phone:phoneDigits(item.phone || ''), service:item.serviceName || 'Servicio sin registrar', desiredDate:item.desiredDate || '', time:'', note:item.clientNote || '', reason:item.reason === 'sin_disponibilidad' ? 'no_slots' : 'other', contacted:!!item.contactedAt, recovered:!!item.recoveredAt, updatedAt:item.observedAt || dateKey(item)+'T12:00:00', step:'' })),
               ...periodAttempts.filter(item => !item.registered && attemptClock-Date.parse(item.updatedAt)>=30*60000 || !!item.contactedAt || !!item.recoveredAt).map(item => ({ key:'attempt:'+item.id, id:item.id, source:'attempt' as const, registered:!!item.registered, name:item.name || 'Sin nombre', email:item.email || '', phone:phoneDigits(listaClientes.find(client=>normalizeEmail(client.email)===normalizeEmail(item.email))?.telefono || ''), service:item.services || 'Servicio sin registrar', desiredDate:item.date || '', time:item.time || '', note:'', reason:'unfinished', contacted:!!item.contactedAt, recovered:!!item.recoveredAt || !!item.registered, updatedAt:item.updatedAt, step:item.step || '' }))

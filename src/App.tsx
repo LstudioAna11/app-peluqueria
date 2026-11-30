@@ -1,3 +1,5 @@
+// lst-prefijos-internacionales-v1
+import PhoneField, { internationalPhone, phoneDigits, optionalPhoneValid } from './PhoneField';
 // lst-hide-two-consultation-reference-lines-v1
 import {StraighteningProductPicker,isStraightening,isStraighteningSupplement,straighteningProductError} from './StraighteningProduct'; // lst-straightening-product-v1
 // lst-service-order-controls-v1
@@ -335,18 +337,14 @@ function optimizedImageUrl(source: string | undefined | null): string {
 
 // Prepara el aviso; el envío se confirma manualmente en WhatsApp.
 function delayWhatsAppUrl(phone: string): string | null {
-  let number = String(phone || '').replace(/\D/g, '');
-  if (number.startsWith('00')) number = number.slice(2);
-  if (number.length === 9) number = '34' + number;
+  const number = phoneDigits(phone);
   if (!/^[1-9]\d{8,14}$/.test(number)) return null;
   const message = "Hola, te escribo desde L'STUDIO ANA 🌿.\n\nVeo que tu cita comenzaba hace 10 minutos y todavía no has llegado al estudio.\n\nTe escribo para recordarte que, para no retrasar los servicios de las siguientes clientas, el tiempo máximo de cortesía es de 15 minutos.⏳\n\nSi crees que vas a tardar más, por favor avísame ahora mismo para ver si podemos reajustar tu servicio o si debemos agendarlo para otro momento. ¡Muchas gracias!";
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
 function cancelledWhatsAppUrl(phone: string): string | null {
-  let number = String(phone || '').replace(/\D/g, '');
-  if (number.startsWith('00')) number = number.slice(2);
-  if (number.length === 9) number = '34' + number;
+  const number = phoneDigits(phone);
   if (!/^[1-9]\d{8,14}$/.test(number)) return null;
   const message = "Hola, te escribo desde L'STUDIO ANA 🌿.\n\nSiento informarte que, al haber transcurrido los 15 minutos de cortesía sin haber recibido noticias tuyas, me veo en la necesidad de cancelar tu cita de hoy para no perjudicar el horario de las siguientes clientas.\n\nComo profesional, cuido mucho el tiempo de cada servicio para daros la mejor calidad. ⏳✨\n\nPuedes volver a consultar mis huecos disponibles y reservar una nueva cita aquí:\n\n🗓️ RESERVA ONLINE: https://studio-ana-hair-expe-jwal.bolt.host/\n\n¡Espero verte en otra ocasión!";
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
@@ -1955,6 +1953,7 @@ function StudioApp() {
     if (!clientDetailsDraft) return;
     const original = listaClientes.find(client => client.idNum === clientDetailsDraft.idNum);
     if (!original) { alert('No encontramos la ficha original.'); return; }
+    if (clientDetailsDraft.telefono !== original.telefono && !optionalPhoneValid(clientDetailsDraft.telefono)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
     if (!clientDetailsDraft.nombre.trim()) { alert('Indica el nombre de la clienta.'); return; }
     const error = validateClientIdentity(clientDetailsDraft.email, clientDetailsDraft.pinAcceso, original.idNum);
     if (error) { alert(error); return; }
@@ -1963,7 +1962,7 @@ function StudioApp() {
       alert('Varias fichas comparten el email actual. Revisa esa duplicidad antes de actualizar las citas.'); return;
     }
     const updated = { ...original, nombre: clientDetailsDraft.nombre.trim(), apellidos: clientDetailsDraft.apellidos.trim(),
-      telefono: clientDetailsDraft.telefono.trim(), email: normalizeEmail(clientDetailsDraft.email),
+      telefono: internationalPhone(clientDetailsDraft.telefono), email: normalizeEmail(clientDetailsDraft.email),
       pinAcceso: clientDetailsDraft.pinAcceso.trim(), fechaNacimiento: clientDetailsDraft.fechaNacimiento.trim() };
     if(clientDetailsSavingRef.current)return;
     clientDetailsSavingRef.current=true;
@@ -2124,6 +2123,7 @@ function StudioApp() {
   const handleGuardarNuevoCliente = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!novoNombre.trim()) return;
+    if (!optionalPhoneValid(novoTelefono)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
     if (novoEmailMode === 'own' && !novoEmail.trim()) { alert('Introduce un email o selecciona «No tiene email».'); return; }
     if (novoEmailMode === 'family' && !novoTitularId) { alert('Selecciona al titular del email familiar.'); return; }
     const titular = listaClientes.find(client => client.serverId === novoTitularId);
@@ -2141,7 +2141,7 @@ function StudioApp() {
       nombre: novoNombre.trim(),
       apellidos: novoApellidos.trim() || 'Sin apellidos',
       fechaNacimiento: novoNacimiento.trim() || '01/01/1990',
-      telefono: novoTelefono.trim() || 'No facilitado',
+      telefono: internationalPhone(novoTelefono) || 'No facilitado',
       email: novoEmailMode === 'none' ? '' : normalizeEmail(novoEmail),
       emailHolderId: novoEmailMode === 'family' ? novoTitularId : null,
       familyRelationship: novoEmailMode === 'family' ? novoParentesco : null,
@@ -2171,7 +2171,8 @@ function StudioApp() {
   const handleRegistroClientaPortalSubmit = async (e:React.FormEvent) => {
     e.preventDefault();
     if(registrationBusyRef.current)return;
-    const details={nombre:regNombre.trim(),apellidos:regApellidos.trim(),fechaNacimiento:regNacimiento.trim(),telefono:regTelefono.trim(),email:normalizeEmail(regEmail),pin:regPin.trim()};
+    if (!optionalPhoneValid(regTelefono)) { setRegistrationError('Revisa el teléfono y su prefijo internacional.'); return; }
+    const details={nombre:regNombre.trim(),apellidos:regApellidos.trim(),fechaNacimiento:regNacimiento.trim(),telefono:internationalPhone(regTelefono),email:normalizeEmail(regEmail),pin:regPin.trim()};
     if(!details.nombre||!details.email||!/^\d{4}$/.test(details.pin)){setRegistrationError('Completa nombre, email y un PIN de cuatro cifras.');return;}
     const signature=JSON.stringify(details);
     if(registrationRequest.current?.signature!==signature)registrationRequest.current={signature,id:crypto.randomUUID()};
@@ -2404,13 +2405,14 @@ function StudioApp() {
   const [quickClientSurname, setQuickClientSurname] = useState('');
   const [quickClientMessage, setQuickClientMessage] = useState('');
   const saveQuickClient = async () => {
+    if (!optionalPhoneValid(modalPhone)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
     if (!modalClientName.trim()) { alert('Indica el nombre de la clienta.'); return; }
     const error = validateClientIdentity(modalEmail, quickClientPin);
     if (error) { alert(error); return; }
     const idNum = Math.max(0, ...listaClientes.map(client => client.idNum || 0)) + 1;
     const client: ClientRecord = { createdAt: new Date().toISOString(), idNum, registroId: 'LSTUDIO-' + String(idNum).padStart(3, '0'),
       nombre: modalClientName.trim(), apellidos: quickClientSurname.trim(), fechaNacimiento: '',
-      telefono: modalPhone.trim(), email: normalizeEmail(modalEmail), pinAcceso: quickClientPin,
+      telefono: internationalPhone(modalPhone), email: normalizeEmail(modalEmail), pinAcceso: quickClientPin,
       diagnostico: 'Pendiente de diagnóstico', ultimaVisita: 'Nuevo registro', proximaVisitaSugerida: '',
       formulasAplicadas: '', dniCapilar: '', prescripcionCasa: '', pastVisits: [] };
     if(clientCreationBusyRef.current)return;
@@ -2687,8 +2689,7 @@ function StudioApp() {
   }, [viewApptModal?.id]);
   const validRecipientEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').toLowerCase().trim());
   const validRecipientPhone = (value: string) => {
-    const digits = String(value || '').replace(/\D/g, '');
-    return digits.length >= 9 && digits.length <= 15;
+    return !!phoneDigits(value);
   };
   const whatsappStatusLabel = (status: string) => ({
     scheduled: 'Pendiente', sending: 'Enviando', sent: 'Enviado', delivered: 'Entregado', read: 'Leído', failed: 'Error', skipped: 'Anulado',
@@ -3841,6 +3842,7 @@ function StudioApp() {
     const openCash = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'cash';
     if (adminBookingSavingRef.current) return;
     if (!modalClientName.trim()) return;
+    if (!optionalPhoneValid(modalPhone) && modalPhone !== editingAppointment?.phone && !listaClientes.some(c=>c.serverId===modalSelectedClientId && c.telefono===modalPhone)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(targetTime)) { alert('Selecciona una hora válida antes de guardar la cita.'); return; }
     if (quickClientMode) { alert('Crea primero la ficha con «Crear ficha y continuar» o cancela el alta.'); return; }
     if (editingAppointment && !modalServices.length) { alert('Añade al menos un servicio a la cita.'); return; }
@@ -3872,7 +3874,7 @@ function StudioApp() {
       durationMinutes: durationMin,
       clientName: modalClientName,
       clientId: modalSelectedClientId || clientForAppointment?.serverId || null,
-      phone: modalPhone.trim(),
+      phone: internationalPhone(modalPhone),
       email: modalEmail.trim(),
       serviceCategory: Array.from(new Set(services.map(item => item.categoryName))).join(' + '),
       serviceSubcategory: `RESERVADO ${services.map(item => bookingName(item.sub) + (item.variant ? ` (${item.variant.name} - ${item.variant.price})` : '')).join(' + ')}`,
@@ -3891,7 +3893,7 @@ function StudioApp() {
       const prefix = approval?.status === 'pending' ? 'PENDIENTE VALORACIÓN' :
         payment?.status === 'pending' ? 'PENDIENTE BIZUM' : 'RESERVADO';
       const updated: Appointment = { ...editingAppointment, clientName: modalClientName,
-        phone: modalPhone, email: modalEmail, services, durationMinutes: durationMin,
+        phone: internationalPhone(modalPhone), email: modalEmail, services, durationMinutes: durationMin,
         saturdayApproval: approval, advancePayment: payment, depositWaived: modalWaiveDeposit,
         selectedVariant: services[0].variant, serviceCategory: newApp.serviceCategory,
         serviceSubcategory: newApp.serviceSubcategory.replace(/^RESERVADO/, prefix) };
@@ -5262,7 +5264,7 @@ function StudioApp() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <label style={{ color: '#D6CBB8', fontSize: '11px' }}>{t('phoneLabel')}</label>
-                <input type="tel" autoComplete="tel" placeholder="600111222" value={regTelefono} onChange={(e) => setRegTelefono(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '10px', backgroundColor: '#3E342C', border: '1px solid rgba(212, 175, 55, 0.25)', color: '#FFF8EE', borderRadius: '6px', fontSize: '12px' }} />
+                <PhoneField value={regTelefono} onChange={setRegTelefono} />
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -5426,7 +5428,7 @@ function StudioApp() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', paddingTop: '2px' }}>
                 <button type="button" onClick={() => { setRepeatAppointmentMode(false); setRescheduleModalAppt(clientNextAppointment); setNewRescheduleTime(clientNextAppointment.time); setNewRescheduleDate(clientNextAppointment.dateKey); }} style={{ background: 'transparent', border: '1px solid #88927B', color: '#F0D89E', minHeight: '44px', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' }}>{t('changeDate')}</button>
                 <button type="button" onClick={() => {setCancellationError('');setCancelApptModal(clientNextAppointment);}} style={{ background: 'transparent', border: '1px solid #D58D7C', color: '#FFC4B5', minHeight: '44px', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}>{t('appointmentCancel')}</button>
-                <a href={`https://wa.me/34${(bizConfig.studioWhatsapp || bizConfig.phone).replace(/\s+/g, '')}?text=${encodeURIComponent(`Hola Ana, quiero consultar mi cita del ${clientNextAppointment.dateKey.split('-').reverse().join('/')} a las ${clientNextAppointment.time}.`)}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', color: '#E4C687', padding: '10px 0', minHeight: '44px', fontSize: '12px' }}>{t('askAppointment')}</a>
+                <a href={`https://wa.me/${phoneDigits(bizConfig.studioWhatsapp || bizConfig.phone)}?text=${encodeURIComponent(`Hola Ana, quiero consultar mi cita del ${clientNextAppointment.dateKey.split('-').reverse().join('/')} a las ${clientNextAppointment.time}.`)}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', color: '#E4C687', padding: '10px 0', minHeight: '44px', fontSize: '12px' }}>{t('askAppointment')}</a>
               </div>
             </> : <>
               <p style={{ color: '#FFF8EE', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.02em', fontSize: '17px', margin: 0 }}>{t('experienceStart')}</p>
@@ -6007,10 +6009,8 @@ function StudioApp() {
             {currentScreen!=='adminPanel'&&<button type="button" onClick={()=>{setViewApptModal(registeredAppointment);setRegisteredAppointment(null);setCurrentScreen('myAppointmentsPage');}} style={{minHeight:44,padding:'12px 16px',background:'#C49A58',color:'#29231F',border:'1px solid #C49A58',borderRadius:7,fontWeight:600,cursor:'pointer'}}>Ver mi cita</button>}{currentScreen==='adminPanel'&&(<button type="button" onClick={() => {
               const admin = currentScreen === 'adminPanel';
               const rawPhone = admin ? registeredAppointment.phone : (bizConfig.studioWhatsapp || bizConfig.phone);
-              let phone = rawPhone.replace(/[^0-9]/g, '');
-              if (phone.startsWith('00')) phone = phone.slice(2);
-              if (phone.length === 9) phone = '34' + phone;
-              if (phone.length < 10 || phone.length > 15) { alert('Revisa el teléfono antes de abrir WhatsApp.'); return; }
+              const phone = phoneDigits(rawPhone);
+              if (!phone) { alert('Revisa el teléfono antes de abrir WhatsApp.'); return; }
               const date = registeredAppointment.dateKey.split('-').reverse().join('/');
               const pending = registeredAppointment.saturdayApproval?.status === 'pending' || registeredAppointment.advancePayment?.status === 'pending';
               const text = admin
@@ -6096,11 +6096,11 @@ function StudioApp() {
           <h3 id="client-details-title" style={{ color: '#E4C687' }}>Datos y acceso · {clientDetailsDraft.nombre}</h3>
           {(['nombre', 'apellidos', 'telefono', 'email', 'pinAcceso', 'fechaNacimiento'] as const).map(field => <label key={field} style={{ display: 'block', color: '#D6CBB8', fontSize: '13px', marginBottom: '12px' }}>
             {({ nombre: 'Nombre', apellidos: 'Apellidos', telefono: 'Teléfono', email: 'Email', pinAcceso: 'PIN de acceso · 4 números', fechaNacimiento: 'Fecha de nacimiento' })[field]}
-            <input value={clientDetailsDraft[field]} type={field === 'email' ? 'email' : field === 'pinAcceso' ? 'password' : field === 'telefono' ? 'tel' : 'text'}
+            {field === 'telefono' ? <PhoneField value={clientDetailsDraft.telefono} onChange={telefono => setClientDetailsDraft({ ...clientDetailsDraft, telefono })} /> : <input value={clientDetailsDraft[field]} type={field === 'email' ? 'email' : field === 'pinAcceso' ? 'password' : 'text'}
               required={field === 'nombre' || field === 'email' || field === 'pinAcceso'}
               maxLength={field === 'pinAcceso' ? 4 : undefined} inputMode={field === 'pinAcceso' ? 'numeric' : undefined}
               onChange={event => setClientDetailsDraft({ ...clientDetailsDraft, [field]: field === 'pinAcceso' ? event.target.value.replace(/[^0-9]/g, '').slice(0, 4) : event.target.value })}
-              style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '11px', marginTop: '6px', background: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', fontSize: '15px' }} />
+              style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '11px', marginTop: '6px', background: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', fontSize: '15px' }} />}
           </label>)}
           <p style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6 }}>Al cambiar el email, nombre o teléfono se actualizarán las citas vinculadas a esta ficha.</p>
           <button type="submit" style={{ padding: '12px', background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', border: 0, borderRadius: '6px', cursor: 'pointer' }}>Guardar datos</button>
@@ -6285,7 +6285,7 @@ function StudioApp() {
                     setModalClientName((client.nombre + ' ' + client.apellidos).trim()); setModalPhone(client.telefono); setModalEmail(client.email); setModalSelectedClientId(client.serverId||null);
                     setQuickClientMode(false); setQuickClientPin(''); setQuickClientMessage('Clienta seleccionada: ' + client.registroId); setModalClientSearch('');
                   }} style={{ textAlign: 'left', padding: '10px', background: '#322A25', border: '1px solid #3A312A', color: '#FFF8EE', borderRadius: '5px', cursor: 'pointer' }}>
-                    <strong>{client.nombre} {client.apellidos}</strong><span style={{ display: 'block', color: '#D6CBB8', fontSize: '11px', marginTop: '4px' }}>{client.telefono} · {client.email}</span>
+                    <strong>{client.nombre} {client.apellidos}</strong><span style={{ display: 'block', color: '#D6CBB8', fontSize: '11px', marginTop: '4px' }}>{internationalPhone(client.telefono)} · {client.email}</span>
                   </button>)}
                   {!listaClientes.some(client => {
                     const query = normalizeCatalogSearch(modalClientSearch), digits = modalClientSearch.replace(/[^0-9]/g, '');
@@ -6301,7 +6301,7 @@ function StudioApp() {
               </section>}
 
               <label style={{ color: '#D6CBB8', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '6px' }}>Nombre y apellidos<input type="text" placeholder="Nombre y Apellidos" value={modalClientName} onChange={(e) => setModalClientName(e.target.value)} required style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} /></label>
-              <label style={{ color: '#D6CBB8', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '6px' }}>Teléfono<input type="text" placeholder="Teléfono móvil" value={modalPhone} onChange={(e) => setModalPhone(e.target.value)} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} /></label>
+              <label style={{ color: '#D6CBB8', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '6px' }}>Teléfono<PhoneField value={modalPhone} onChange={setModalPhone} /></label>
               <label style={{ color: '#D6CBB8', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '6px' }}>Correo electrónico<input type="email" placeholder="Correo electrónico" value={modalEmail} onChange={(e) => setModalEmail(e.target.value)} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} /></label>
               {quickClientMode && <section style={{ padding: '12px', border: '1px solid #C5A059', borderRadius: '8px' }}>
                 <p style={{ color: '#D6CBB8', fontSize: '12px' }}>Usaremos el nombre, teléfono y correo indicados arriba para crear la ficha.</p>
@@ -6471,8 +6471,8 @@ function StudioApp() {
     onClick={() => openSavedAppointmentCash(viewApptModal)}>Cobrar tickets</button>
 </section>}
 <section className="lst-appt-contact"><h4 className="lst-appt-section-title">Contacto</h4><div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', color: '#D6CBB8', fontSize: '13px', overflowWrap: 'anywhere' }}>
-              <a href={`tel:${viewApptModal.phone}`} style={{ color: '#E4C687', padding: '8px 0' }}>{viewApptModal.phone}</a>
-              {validRecipientPhone(viewApptModal.phone) && <a href={'https://wa.me/' + (viewApptModal.phone.replace(/[^0-9]/g, '').length === 9 ? '34' : '') + viewApptModal.phone.replace(/[^0-9]/g, '')} target="_blank" rel="noopener noreferrer" style={{ color: '#E4C687', padding: '8px 0' }}>Abrir WhatsApp</a>}
+              <a href={`tel:${internationalPhone(viewApptModal.phone)}`} style={{ color: '#E4C687', padding: '8px 0' }}>{internationalPhone(viewApptModal.phone)}</a>
+              {validRecipientPhone(viewApptModal.phone) && <a href={'https://wa.me/' + phoneDigits(viewApptModal.phone)} target="_blank" rel="noopener noreferrer" style={{ color: '#E4C687', padding: '8px 0' }}>Abrir WhatsApp</a>}
               <span style={{ padding: '8px 0' }}>{viewApptModal.email}</span>
             </div></section>
 {viewApptModal.clientNote&&<section aria-label="Nota de la clienta" style={{padding:12,border:'1px solid #B9955F',borderRadius:8,background:'#322A25',color:'#FFF8EE'}}><strong style={{color:'#E4C687',fontSize:13}}>Nota de la clienta</strong><p style={{margin:'8px 0 0',whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:14,lineHeight:1.6}}>{viewApptModal.clientNote}</p></section>}
@@ -6559,7 +6559,7 @@ function StudioApp() {
                     </button>
                   </div>
                 )}
-                {viewApptModal.saturdayApproval.status === 'accepted' && <a style={{ color: '#E4C687' }} target="_blank" rel="noreferrer" href={`https://wa.me/34${viewApptModal.phone.replace(/\s+/g, '')}?text=${encodeURIComponent(viewApptModal.advancePayment?.status === 'pending' ? `Hola ${viewApptModal.clientName}. Ana ha aceptado tu solicitud para el ${viewApptModal.dateKey.split('-').reverse().join('/')} a las ${viewApptModal.time}. Para confirmar, realiza un Bizum de ${viewApptModal.advancePayment?.amount} € al ${bizConfig.bizumNumber}. Concepto: ${advancePaymentConcept(viewApptModal)}. Confirmaremos al comprobar el pago.` : generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time))}`}>Abrir WhatsApp para avisar a la clienta</a>}
+                {viewApptModal.saturdayApproval.status === 'accepted' && phoneDigits(viewApptModal.phone) && <a style={{ color: '#E4C687' }} target="_blank" rel="noreferrer" href={`https://wa.me/${phoneDigits(viewApptModal.phone)}?text=${encodeURIComponent(viewApptModal.advancePayment?.status === 'pending' ? `Hola ${viewApptModal.clientName}. Ana ha aceptado tu solicitud para el ${viewApptModal.dateKey.split('-').reverse().join('/')} a las ${viewApptModal.time}. Para confirmar, realiza un Bizum de ${viewApptModal.advancePayment?.amount} € al ${bizConfig.bizumNumber}. Concepto: ${advancePaymentConcept(viewApptModal)}. Confirmaremos al comprobar el pago.` : generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time))}`}>Abrir WhatsApp para avisar a la clienta</a>}
               </div>
             )}
 {viewApptModal.promotionOrigin && !viewApptModal.promotion && <p style={{ color: '#E4C687', fontSize: 13 }}>Promoción: {viewApptModal.promotionOrigin.title}</p>}
@@ -6661,9 +6661,9 @@ function StudioApp() {
             )}
 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '5px', borderTop: '1px solid rgba(212, 175, 55, 0.2)', paddingTop: '12px' }}>
               <span style={{ color: '#E4C687', fontSize: '13px', fontWeight: 'bold' }}>Abrir mensaje de WhatsApp o copiar texto:</span>              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <a href={`https://wa.me/34${viewApptModal.phone.replace(/\s+/g, "")}?text=${encodeURIComponent(generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time))}`} target="_blank" rel="noreferrer" style={{ backgroundColor: '#8FC98F', color: '#2C5538', padding: '10px', borderRadius: '8px', fontSize: '13px', fontWeight: 'bold', textAlign: 'center', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                {phoneDigits(viewApptModal.phone) && <a href={`https://wa.me/${phoneDigits(viewApptModal.phone)}?text=${encodeURIComponent(generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time))}`} target="_blank" rel="noreferrer" style={{ backgroundColor: '#8FC98F', color: '#2C5538', padding: '10px', borderRadius: '8px', fontSize: '13px', fontWeight: 'bold', textAlign: 'center', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
                   WhatsApp
-                </a>
+                </a>}
                 <button type="button" onClick={() => {
                   const textoEmail = generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time);
                   navigator.clipboard.writeText(textoEmail);

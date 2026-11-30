@@ -1,3 +1,5 @@
+// lst-prefijos-internacionales-v1
+import { phoneDigits } from './PhoneField';
 import { useEffect, useRef, useState } from 'react';
 import { slotAlert } from './studioApi';
 import spanish from './portalSpanish';
@@ -170,8 +172,7 @@ export function SlotAlertList({ refresh, day, onChange }: { refresh: number; day
     {rows?.map(row => {
       const client = row.studio_clients;
       const name = [client.first_name, client.last_name].filter(Boolean).join(' ');
-      const digits = (client.phone ?? '').replace(/\D/g, '');
-      const number = digits.length === 9 ? '34' + digits : digits.replace(/^00/, '');
+      const number = phoneDigits(client.phone);
       const date = formatDay(row.requested_day);
       const message = `Hola ${client.first_name}, soy Ana de L’Studio Ana. Me pediste que te avisara si quedaba un hueco para ${row.services} el ${date}. Ahora tengo disponibilidad. ¿Quieres que te confirme qué horas quedan?`;
       return <article className="slot-alert-card" key={row.client_id + '/' + row.requested_day}>
