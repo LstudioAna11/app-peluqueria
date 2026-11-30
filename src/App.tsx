@@ -52,6 +52,7 @@ import type { Promotion } from './promotions';
 import { promotionServiceIds } from './promotions';
 import { calculatePromotionDiscount, exactPrice } from './promotionPricing';
 import { cashQuickServices } from './cashQuickServices';
+import {MethodLinkAdmin} from './MethodPortal';
 import { HairAssessmentEditor } from './HairAssessment';
 import type { PromotionDiscount } from './promotionPricing';
 import { getBookingName, getAppointmentServiceNames, compactServiceText } from './serviceNames';
@@ -6146,6 +6147,7 @@ function StudioApp() {
             <fieldset disabled={passportSaving} style={{border:0,padding:0,margin:0,minWidth:0}}>
             <p style={{ fontSize: '13px', color: '#D6CBB8', lineHeight: 1.6 }}>Estos datos serán visibles en el portal de la clienta. Incluye solo las notas que quieras compartir con ella.</p>
             {passportDraft.serverId && <HairAssessmentEditor key={passportDraft.serverId} clientId={passportDraft.serverId}/>}
+            {passportDraft.serverId && <MethodLinkAdmin key={passportDraft.serverId} clientId={passportDraft.serverId} clientName={passportDraft.nombre+' '+passportDraft.apellidos}/>}
             <details className="studio-hair-adn-fold" style={{ marginBottom: 16 }}>
               <summary>DNI capilar / diagnóstico</summary>
               <div className="studio-hair-adn-fold-content">

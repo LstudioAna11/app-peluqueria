@@ -1,3 +1,4 @@
+import {MethodPortal} from './MethodPortal';
 import spanish from './portalSpanish';
 import { ClientProductRoutine } from './Products';
 import { HairAssessmentPortal } from './HairAssessment';
@@ -647,11 +648,11 @@ function RepeatLastAppointment({clientId,showPrices,onProceed,onCatalog,buttonLa
   </section>;
 }
 
-type PortalProfileTab='hair'|'history'|'photos'|'vouchers'|'memories';
+type PortalProfileTab='hair'|'history'|'method'|'photos'|'vouchers'|'memories';
 export function ClientProfileCompact({client,catalog,logoSrc,t,locale,compactVisitText,onBack,onBook,onReserve,onRepeat,showPrices}:{client?:ClientRecord|null;catalog:CatalogCategory[];logoSrc:string;t:(key:string)=>string;locale?:string;compactVisitText:(text:string)=>string;onBack:()=>void;onBook:()=>void;onReserve:(voucher:studioApi.StudioVoucher,serviceId?:string)=>void;onRepeat:(draft:RepeatPortalDraft)=>void;showPrices:boolean}){
  const [tab,setTab]=useState<PortalProfileTab>('hair'),[historyPage,setHistoryPage]=useState(0);
- const [visited,setVisited]=useState<Record<PortalProfileTab,boolean>>({hair:true,history:false,photos:false,vouchers:false,memories:false});
- const tabs:{id:PortalProfileTab;label:string}[]=[{id:'hair',label:t('profileHair')},{id:'history',label:t('profileHistory')},{id:'photos',label:t('profilePhotos')},{id:'memories',label:t('profileMemories')}];
+ const [visited,setVisited]=useState<Record<PortalProfileTab,boolean>>({hair:true,history:false,method:false,photos:false,vouchers:false,memories:false});
+ const tabs:{id:PortalProfileTab;label:string}[]=[{id:'hair',label:t('profileHair')},{id:'history',label:t('profileHistory')},{id:'method',label:'METHOD'},{id:'photos',label:t('profilePhotos')},{id:'memories',label:t('profileMemories')}];
  useEffect(()=>{window.scrollTo({top:0,behavior:'auto'});},[]);
  const select=(id:PortalProfileTab)=>{setTab(id);setVisited(previous=>({...previous,[id]:true}));window.scrollTo({top:0,behavior:'auto'});};
  const tabKey=(event:React.KeyboardEvent<HTMLButtonElement>,index:number)=>{
@@ -711,6 +712,7 @@ export function ClientProfileCompact({client,catalog,logoSrc,t,locale,compactVis
    </div>
   </div>
   <div className="lp-panel" id="lp-panel-history" role="tabpanel" aria-labelledby="lp-tab-history" hidden={tab!=='history'}>{visited.history&&<><header className="lp-section-head"><h3>{t('visitHistory')}</h3><small>{t('profileVisitCount').replace('{count}', String(visits.length))}</small></header><div className="lp-history-list">{visits.length?visits.slice(page*4,page*4+4).map((visit,index)=><details className="lp-fold lp-visit" key={page*4+index}><summary><span><time>{visit.date}</time><strong>{compactVisitText(visit.service)}</strong></span><ChevronDown size={16}/></summary><div className="lp-fold-body"><p>{compactVisitText(visit.service)}</p>{visit.stylist&&<p>{t('profileVisitWith').replace('{name}', () => visit.stylist)}</p>}{visit.notes&&<p className="lp-notes">{visit.notes}</p>}</div></details>):<p className="lp-quiet">{t('emptyVisits')}</p>}</div>{pages>1&&<div className="lp-pages"><button type="button" disabled={page===0} onClick={()=>setHistoryPage(page-1)}>{t('portalPrevious')}</button><span>{page+1} / {pages}</span><button type="button" disabled={page+1>=pages} onClick={()=>setHistoryPage(page+1)}>{t('portalNext')}</button></div>}</>}</div>
+  <div className="lp-panel" id="lp-panel-method" role="tabpanel" aria-labelledby="lp-tab-method" hidden={tab!=='method'}>{tab==='method'&&<MethodPortal key={client?.serverId||'own-method'}/>}</div>
   <div className="lp-panel" id="lp-panel-photos" role="tabpanel" aria-labelledby="lp-tab-photos" hidden={tab!=='photos'}>{visited.photos&&<ClientPhotoGallery key={client?.serverId||'own-gallery'} clientId={client?.serverId} t={t} locale={locale}/>}</div>
   <div className="lp-panel" id="lp-panel-memories" role="tabpanel" aria-labelledby="lp-tab-memories" hidden={tab!=='memories'}>{visited.memories&&<React.Suspense fallback={<p>{t('profileLoadingMemories')}</p>}><LazyMemoriesClient t={t} locale={locale} key={client?.serverId||'own-memories'}/></React.Suspense>}</div>
   
