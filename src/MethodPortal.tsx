@@ -20,7 +20,7 @@ function Progress({n,total}:{n:number;total:number}){const percent=total>0?Math.
 /* METHOD_GIFT_SESSION_STATE_V1 */
 function SessionGift({gift,completed=false}:{gift?:GiftInfo|null;completed?:boolean}){
  if(!gift?.title)return null;
- return <aside className="method-gift"><strong>🎁 Tu obsequio METHOD</strong><p>{gift.title}</p>{gift.description&&<p>{gift.description}</p>}<small>{completed?'Sesión realizada':gift.unlocked?'Obsequio desbloqueado':'Beneficio por reserva anticipada · pendiente de confirmar'}</small></aside>;
+ return <aside className="method-gift"><strong>🎁 Tu obsequio METHOD L´STUDIO</strong><p>{gift.title}</p>{gift.description&&<p>{gift.description}</p>}<small>{completed?'Sesión realizada':gift.unlocked?'Obsequio desbloqueado':'Beneficio por reserva anticipada · pendiente de confirmar'}</small></aside>;
 }
 export function MethodPortal(){
  const [programs,setPrograms]=useState<Program[]|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
