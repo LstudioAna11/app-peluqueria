@@ -1,0 +1,11 @@
+const fs=require("fs"),path=require("path");
+const before=" useEffect(()=>{const abort=new AbortController();setPrograms(null);setError('');call<{programs:Program[]}>('read',{},abort.signal).then(d=>{if(!abort.signal.aborted)setPrograms(d.programs);}).catch(e=>{if(!abort.signal.aborted)setError(errText(e));});return()=>abort.abort();},[revision]);";
+const after=" // METHOD_PORTAL_AUTO_REFRESH_V3\n useEffect(()=>{\n  const abort=new AbortController();const token=currentToken();let running=false;\n  setPrograms(null);setError('');\n  async function refresh(){\n   if(abort.signal.aborted||running||document.visibilityState==='hidden')return;\n   if(currentToken()!==token){setPrograms(null);setError('Vuelve a iniciar sesión o pulsa actualizar.');return;}\n   running=true;\n   try{const d=await call<{programs:Program[]}>('read',{},abort.signal);if(!abort.signal.aborted&&currentToken()===token){setPrograms(d.programs);setError('');}}\n   catch(e){if(!abort.signal.aborted){setError(errText(e));setPrograms(null);}}\n   finally{running=false;}\n  }\n  void refresh();const timer=window.setInterval(()=>void refresh(),15000);\n  function onVisible(){if(document.visibilityState==='visible')void refresh();}\n  document.addEventListener('visibilitychange',onVisible);\n  return()=>{abort.abort();window.clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);};\n },[revision]);";
+try{
+ const p='src/MethodPortal.tsx';let s=fs.readFileSync(p,'utf8');
+ if(s.includes('METHOD_PORTAL_AUTO_REFRESH_V3')){console.log('ACTUALIZACION AUTOMATICA YA INSTALADA.');process.exit(0);}
+ if(s.split(before).length!==2)throw Error('No se encontró el bloque de consulta original. No se ha modificado ningún archivo.');
+ const dest=path.join('respaldo-actualizacion-method-'+Date.now(),p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(p,dest);
+ try{fs.writeFileSync(p,s.replace(before,after));}catch(e){fs.copyFileSync(dest,p);throw e;}
+ console.log('ACTUALIZACION AUTOMATICA DEL PORTAL INSTALADA. Respaldo: '+dest);
+}catch(e){console.error('NO INSTALADO: '+e.message);process.exitCode
