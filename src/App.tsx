@@ -5750,12 +5750,13 @@ function StudioApp() {
           (isViabilityTest || isVisagismStudy);
         const detailImage = detailSub.imageUrl;
         const detailSelection = selectedServicesToBook.find(item => item.sub.id === detailSub.id);
-        // lst-color-integral-compact-v1: four lengths in one row, preserving catalog data.
+        // lst-all-variants-compact-v1: one compact layout for standard catalog variants.
         const normalizeColorLength = (value:string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-–—]+/g,' ').replace(/\s+/g,' ').trim();
         const compactColorVariants = detailSub.variants?.length === 4 && (
           detailNames.some(name => /\bcolor(?:acion)?\s+integral\b/.test(normalizeColorLength(name))) ||
           ['color corto','color medio','color largo','color extra largo'].every(name => detailSub.variants?.some(variant => normalizeColorLength(variant.name) === name))
         );
+        const compactVariantDescription = detailSub.variants?.find(variant=>variant.id===detailSelection?.variant?.id);
         const addonPending = addonError(selectedServicesToBook, catalog);
         const stylingPending = !!addonPending && selectedServicesToBook.some(item => {
           const owner = latestSub(item.sub);
@@ -5812,20 +5813,19 @@ function StudioApp() {
           {detailSub.hasVariants && detailSub.variants && detailSub.variants.length > 0 && (
             <section className="studio-ficha-section">
               <h2>{t('serviceOptionsTitle')}</h2>
-              <HighlightOptions key={detailSub.id} service={detailSub} language={catalogLanguage} title={detailTitle} selected={detailSelection?.variant} onSelect={variant => setSelectedServicesToBook(previous => previous.some(item => item.sub.id === detailSub.id) ? previous.map(item => item.sub.id === detailSub.id ? { ...item, sub:detailSub, variant } : item) : [...previous, { sub: detailSub, variant }])}><div className={compactColorVariants ? 'lst-color-variants-compact' : 'studio-service-variants-grid'} style={compactColorVariants ? {display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:4,width:'100%',minWidth:0,alignItems:'stretch'} : undefined}>
+              <HighlightOptions key={detailSub.id} service={detailSub} language={catalogLanguage} title={detailTitle} selected={detailSelection?.variant} onSelect={variant => setSelectedServicesToBook(previous => previous.some(item => item.sub.id === detailSub.id) ? previous.map(item => item.sub.id === detailSub.id ? { ...item, sub:detailSub, variant } : item) : [...previous, { sub: detailSub, variant }])}><div className="lst-all-variants-compact" style={{display:'grid',gridTemplateColumns:`repeat(${Math.max(1,Math.min(4,detailSub.variants.length))},minmax(0,1fr))`,gap:4,width:'100%',minWidth:0,alignItems:'stretch'}}>
                 {detailSub.variants.map(variant => (
                   <button key={variant.id} type="button" aria-pressed={detailSelection?.variant?.id === variant.id}
                     onClick={() => setSelectedServicesToBook(previous => previous.some(item => item.sub.id === detailSub.id) ? previous.map(item => item.sub.id === detailSub.id ? { ...item, sub:detailSub, variant } : item) : [...previous, { sub: detailSub, variant }])}
-                    className={compactColorVariants ? 'lst-color-variant-compact' : detailSelection?.variant?.id === variant.id ? 'studio-variant-chip studio-variant-chip-active' : 'studio-variant-chip'}
-                    aria-label={compactColorVariants ? variantText(variant,detailSub) + ' · ' + variant.duration : undefined}
-                    style={compactColorVariants ? {display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:3,width:'100%',minWidth:0,minHeight:52,boxSizing:'border-box',margin:0,padding:'6px 2px',border:'1.5px solid #C5A059',borderRadius:7,background:detailSelection?.variant?.id===variant.id?'#C5A059':'#322A25',color:detailSelection?.variant?.id===variant.id?'#29231F':'#E4C687',fontSize:11,lineHeight:1.2,textAlign:'center',whiteSpace:'normal',overflowWrap:'anywhere',cursor:'pointer'} : undefined}>
-                    <strong>{compactColorVariants && catalogLanguage==='es' ? variantText(variant, detailSub).replace(/^Color\s+/i,'') : variantText(variant, detailSub)}</strong>
-                    {!compactColorVariants && variantText(variant, detailSub, 'description') && <span>{variantText(variant, detailSub, 'description')}</span>}
-                    <span>{portalShowsPrices ? clientPrice(variant.price) + ' · ' : ''}{variant.duration}</span>
+                    className="lst-all-variant-compact"
+                    aria-label={variantText(variant,detailSub) + ' · ' + variant.duration}
+                    style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:4,width:'100%',minWidth:0,minHeight:52,boxSizing:'border-box',margin:0,padding:'6px 3px',border:'1.5px solid #C5A059',borderRadius:7,background:detailSelection?.variant?.id===variant.id?'#D6B16C':'#322A25',color:detailSelection?.variant?.id===variant.id?'#29231F':'#E4C687',fontSize:11,lineHeight:1.25,textAlign:'center',whiteSpace:'normal',overflowWrap:'anywhere',cursor:'pointer',boxShadow:detailSelection?.variant?.id===variant.id?'inset 0 0 0 1px #E4C687':'none'}}>
+                    <strong style={{fontWeight:700,color:'inherit'}}>{compactColorVariants && catalogLanguage==='es' ? variantText(variant, detailSub).replace(/^Color\s+/i,'') : variantText(variant, detailSub)}</strong>
+                    <span style={{color:'inherit',fontSize:11}}>{portalShowsPrices ? clientPrice(variant.price) + ' · ' : ''}{variant.duration}</span>
                   </button>
                 ))}
               </div></HighlightOptions>
-              {compactColorVariants && detailSelection?.variant && variantText(detailSelection.variant,detailSub,'description') && <p style={{margin:'10px 0 0',fontSize:12,lineHeight:1.5,color:'#D6CBB8',overflowWrap:'anywhere'}}>{variantText(detailSelection.variant,detailSub,'description')}</p>}
+              {compactVariantDescription && variantText(compactVariantDescription,detailSub,'description') && <p style={{margin:'10px 0 0',fontSize:12,lineHeight:1.5,color:'#D6CBB8',overflowWrap:'anywhere'}}>{variantText(compactVariantDescription,detailSub,'description')}</p>}
             </section>
           )}
           {detailSelection && renderFinishChoices(selectedServicesToBook,undefined,detailSub.id)}
