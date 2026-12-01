@@ -31,7 +31,7 @@ export function matrixReady(service:SubService):boolean{
  return lengths.every(length=>intensities.every(intensity=>service.variants!.filter(v=>{const axes=variantAxes(v);return axes?.length===length&&axes.intensity===intensity;}).length===1));
 }
 export function HighlightOptions({service,selected,onSelect,children,language = 'es',title}:{language?:string;title?:string;service:SubService;selected:ServiceVariant|null|undefined;onSelect:(variant:ServiceVariant)=>void;children:React.ReactNode}){
- if(!matrixReady(service))return <>{children}{isHighlights(service)&&<HighlightComparison key={service.id} service={service} language={language} title={title}/>}</>;
+ if(!matrixReady(service))return <>{children}{supportsIntensity(service)&&<HighlightComparison key={service.id} service={service} language={language} title={title}/>}</>;
  const axes=selected?variantAxes(selected):null;
  const technique=title || techniqueName(service);
  const localizedLength = {Medio:'medium', Largo:'long', Extralargo:'extraLong'} as const;
@@ -43,7 +43,7 @@ export function HighlightOptions({service,selected,onSelect,children,language = 
     return <button key={variant.id} type="button" aria-label={technique+' · '+catalogLabel(language, localizedLength[length])+' · '+intensity+' · '+catalogLabel(language, intensity==='SOFT'?'softLight':'fullLight')} aria-pressed={selected?.id===variant.id} onClick={()=>onSelect(variant)}><strong>{intensity}</strong><span>{catalogLabel(language, intensity==='SOFT'?'soft':'full')}</span></button>;
    })}</div>
   </fieldset>)}</div>
-  {isHighlights(service)&&<HighlightComparison key={service.id} service={service} language={language} title={title}/>}
+  {supportsIntensity(service)&&<HighlightComparison key={service.id} service={service} language={language} title={title}/>}
  </div>;
 }
 export function setupDraft(service:SubService):Cell[]|null{
@@ -130,7 +130,7 @@ function Editor({service,onApply,initial,renderBreakdown}:EditorProps & {initial
   })}</div>
   {error&&<p role="alert">{error}</p>}{done&&<p role="status">Opciones preparadas. Pulsa «Guardar catálogo» para guardarlas en el servidor.</p>}
   <button type="button" onClick={()=>{try{onApply(applySetup(service,cells));setError('');setDone(true);}catch(value){setError(value instanceof Error?value.message:'Revisa los datos.');}}}>Aplicar opciones al catálogo</button>
- {isHighlights(service)&&<HighlightComparisonEditor key={service.id} service={service} onApply={onApply}/>}
+ {supportsIntensity(service)&&<HighlightComparisonEditor key={service.id} service={service} onApply={onApply}/>}
  </details>;
 }
 export function HighlightsVariantEditor({service,onApply,renderBreakdown}:EditorProps){
