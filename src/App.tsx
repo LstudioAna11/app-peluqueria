@@ -5831,9 +5831,34 @@ function StudioApp() {
           {detailSelection && renderFinishChoices(selectedServicesToBook,undefined,detailSub.id)}
           {detailSelection ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, background: '#322A25', border: '1px solid rgba(255, 248, 238, 0.08)', borderRadius: 10, padding: '12px 14px' }}>
-                <span style={{ color: '#E4C687', fontSize: 13 }}>{selectedServicesToBook.length.toLocaleString(portalLocale)} {t(selectedServicesToBook.length === 1 ? 'categoryServiceSingular' : 'servicesCount')}</span>
-                <button type="button" onClick={() => setSelectedServicesToBook(previous => previous.filter(item => item.sub.id !== detailSub.id))} style={{ background: 'none', border: 'none', color: '#D6CBB8', fontSize: 12, cursor: 'pointer', padding: '10px', minHeight: 44 }}>{t('remove')}</button>
+              {/* lst-selection-detail-clear-v1: current service and full booking selection are separate. */}
+              <div style={{ background: '#322A25', border: '1px solid rgba(255, 248, 238, 0.08)', borderRadius: 10, padding: '12px 14px', display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span aria-hidden="true" style={{ color: '#E4C687', fontSize: 17 }}>✓</span>
+                  <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                    <strong style={{ display: 'block', color: '#E4C687', fontSize: 14 }}>{detailTitle}</strong>
+                    {detailSelection.variant && <span style={{ display: 'block', color: '#FFF8EE', fontSize: 13, marginTop: 3 }}>{variantText(detailSelection.variant, detailSub)}</span>}
+                    <span style={{ display: 'block', fontSize: 12, color: '#D6CBB8', marginTop: 3 }}>{detailSub.hasVariants && detailSub.variants?.length && !detailSelection.variant ? t('chooseOption') : (detailSelection.variant?.duration || detailSub.duration)}{portalShowsPrices && (!detailSub.hasVariants || !detailSub.variants?.length || detailSelection.variant) && <> · {clientPrice(detailSelection.variant?.price || detailSub.price)}</>}</span>
+                  </div>
+                  <button type="button" aria-label={t('remove') + ' ' + detailTitle} onClick={() => setSelectedServicesToBook(previous => previous.filter(item => item.sub.id !== detailSub.id))} style={{ background: 'none', border: 'none', color: '#D6CBB8', fontSize: 12, cursor: 'pointer', padding: '10px', minHeight: 44 }}>{t('remove')}</button>
+                </div>
+                <details key={detailSub.id} style={{ borderTop: '1px solid rgba(197,160,89,.25)', paddingTop: 6 }}>
+                  <summary style={{ color: '#E4C687', fontSize: 13, cursor: 'pointer', padding: '10px 0', lineHeight: 1.4 }}>{catalogLanguage === 'es' ? 'Ver servicios seleccionados' : t('reviewSelection')} ({selectedServicesToBook.length.toLocaleString(portalLocale)})</summary>
+                  <div style={{ display: 'grid', gap: 0 }}>
+                    {selectedServicesToBook.map(item => {
+                      const sub = latestSub(item.sub);
+                      const name = portalServiceTitle(sub);
+                      const variant = sub.variants?.find(option => option.id === item.variant?.id) || item.variant;
+                      return <div key={sub.id} style={{ display: 'flex', gap: 8, alignItems: 'center', borderTop: '1px solid rgba(197,160,89,.16)', padding: '6px 0' }}>
+                        <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontSize: 13, lineHeight: 1.5, color: '#FFF8EE' }}>
+                          {name}{variant && <span style={{ display: 'block', color: '#E4C687' }}>{variantText(variant, sub)}</span>}
+                          <span style={{ display: 'block', fontSize: 12, color: '#D6CBB8' }}>{sub.hasVariants && sub.variants?.length && !variant ? t('chooseOption') : (variant?.duration || sub.duration)}{portalShowsPrices && (!sub.hasVariants || !sub.variants?.length || variant) && <> · {clientPrice(variant?.price || sub.price)}</>}</span>
+                        </div>
+                        <button type="button" aria-label={t('remove') + ' ' + name} onClick={() => setSelectedServicesToBook(previous => previous.filter(selected => selected.sub.id !== sub.id))} style={{ minHeight: 44, padding: '8px', background: 'none', border: 0, color: '#E4C687', fontSize: 12, cursor: 'pointer' }}>{t('remove')}</button>
+                      </div>;
+                    })}
+                  </div>
+                </details>
               </div>
               {/* lst-completa-experiencia-v1: un único botón principal; acceso al catálogo conservado */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
