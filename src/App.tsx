@@ -184,6 +184,34 @@ export async function persistVerifiedAppointmentMove(token:string,reference:stri
   const saved=await load();if(!matches(saved))throw new Error('No se ha confirmado la nueva fecha. Conservamos la selección para reintentar.');return saved;
 }
 
+function NextVisitEditor({value,onChange,visits}:{value:string;onChange:(value:string)=>void;visits:ClientRecord["pastVisits"]}){
+  const iso=(v:string)=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v.trim());const d=m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):v.slice(0,10);const parsed=new Date(d+"T12:00:00Z");return /^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===d?d:"";};
+  const old=/^Del (\d{2}\/\d{2}\/\d{4}) al (\d{2}\/\d{2}\/\d{4})\nServicio: ([^\n]+)(?:\nObjetivo: ([\s\S]*))?$/.exec(value);
+  const [from,setFrom]=useState(old?iso(old[1]):"");
+  const [to,setTo]=useState(old?iso(old[2]):"");
+  const [service,setService]=useState(old?.[3]||"");
+  const [reason,setReason]=useState(old?.[4]||"");
+  const [message,setMessage]=useState("");
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const last=(visits||[]).filter(v=>String(v.service||"").trim()).map(v=>iso(String(v.date||""))).filter(d=>d&&d<=today).sort().pop();
+  const add=(day:string,weeks:number)=>{const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+weeks*7);return d.toISOString().slice(0,10);};
+  const field:React.CSSProperties={display:"block",width:"100%",boxSizing:"border-box",padding:10,marginTop:5,border:"1px solid #8C6A4B",borderRadius:6,background:"#29231F",color:"#FFF8EE",fontSize:14,colorScheme:"dark"};
+  const btn:React.CSSProperties={padding:"10px 12px",border:"1px solid #C5A059",borderRadius:6,background:"transparent",color:"#E4C687",cursor:"pointer"};
+  const valid=!!iso(from)&&!!iso(to)&&from<=to&&!!service.trim();
+  return <section style={{border:"1px solid #8C6A4B",borderRadius:10,padding:14,marginBottom:16,display:"grid",gap:10}}>
+    <h4 style={{margin:0,color:"#E4C687"}}>Próxima visita recomendada</h4>
+    <small>Seguimiento personalizado, con o sin METHOD. Esta recomendación será visible para la clienta.</small>
+    {last&&<><small>Intervalo desde la última visita registrada: {last.split("-").reverse().join("/")}</small><div style={{display:"flex",flexWrap:"wrap",gap:6}}>{[[3,4],[4,6],[6,8],[8,12],[12,16],[20,24]].map(([a,b])=><button key={a} type="button" style={btn} onClick={()=>{setFrom(add(last,a));setTo(add(last,b));setMessage("");}}>{a}–{b} semanas</button>)}</div></>}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10}}><label>Desde<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setMessage("");}} style={field}/></label><label>Hasta<input type="date" min={from||undefined} value={to} onChange={e=>{setTo(e.target.value);setMessage("");}} style={field}/></label></div>
+    <label>Servicio recomendado<input value={service} maxLength={150} onChange={e=>{setService(e.target.value);setMessage("");}} placeholder="Mantenimiento del color" style={field}/></label>
+    <label>Motivo de la recomendación<textarea rows={2} maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);setMessage("");}} placeholder="Preservar la luminosidad y belleza del color." style={field}/></label>
+    <button type="button" disabled={!valid} style={{...btn,opacity:valid?1:0.5}} onClick={()=>{const format=(d:string)=>d.split("-").reverse().join("/");onChange("Del "+format(from)+" al "+format(to)+"\nServicio: "+service.trim()+(reason.trim()?"\nObjetivo: "+reason.trim():""));setMessage("Recomendación preparada. Pulsa Guardar pasaporte para publicarla.");}}>Preparar recomendación</button>
+    <label>Texto visible para la clienta<textarea value={value||""} onChange={e=>{onChange(e.target.value);setMessage("");}} rows={4} style={field} placeholder="Sin recomendación. Puedes escribir una manualmente."/></label>
+    {message&&<small role="status" style={{color:"#E4C687"}}>{message}</small>}
+    <small>Para retirar una recomendación, vacía el texto visible y guarda el pasaporte.</small>
+  </section>;
+}
+
 export type PassportState={revision:string;passport:Record<string,any>|null;visits:Record<string,any>[]};
 export async function fetchPassportState(token:string,clientId:string):Promise<PassportState>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
@@ -6156,6 +6184,7 @@ function StudioApp() {
                   rows={3} style={{ display: 'block', width: '100%', boxSizing: 'border-box', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', padding: '10px', fontSize: '14px' }}/>
               </div>
             </details>
+            <NextVisitEditor key={passportDraft.serverId||passportDraft.registroId} value={passportDraft.proximaVisitaSugerida||""} visits={passportDraft.pastVisits} onChange={value=>setPassportDraft(current=>current?{...current,proximaVisitaSugerida:value}:current)}/>
             <h4 style={{ color: '#E4C687' }}>Historial de visitas</h4>
             {(passportDraft.pastVisits || []).map((visit, index) => <div key={index} style={{ backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', padding: '14px', borderRadius: '8px', marginBottom: '12px' }}>
               {(['date', 'service', 'stylist', 'notes'] as const).map(field => <label key={field} style={{ display: 'block', marginBottom: '10px', fontSize: '12px' }}>{({ date: 'Fecha', service: 'Servicio realizado', stylist: 'Profesional', notes: 'Notas para la clienta' })[field]}<input type="text" value={visit[field]} onChange={e => setPassportDraft({ ...passportDraft, pastVisits: (passportDraft.pastVisits || []).map((item, i) => i === index ? { ...item, [field]: e.target.value } : item) })} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', marginTop: '5px', backgroundColor: '#322A25', border: '1px solid #C5A059', borderRadius: '6px', color: '#FFF8EE' }} /></label>)}
