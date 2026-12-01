@@ -42,7 +42,7 @@ import { calculateServiceDeposit, validateServiceDeposit, type ServiceDepositPol
 import { rememberCatalogPhoto, restoreCatalogPhotos, clearCatalogPhotos, forgetCatalogPhoto, verifyCatalogPhotoUrl } from './catalogPhotoDrafts';
 import { prepareCatalogImage, catalogImageSizeMessage } from './catalogImage';
 import type {createClient} from '@supabase/supabase-js';
-import { AddonChoices, addonError, type AddonGroup } from './ServiceAddons';
+import { AddonChoices, addonError, addonOptionIsStyling, type AddonGroup } from './ServiceAddons';
 import QuickEmailPreview from './QuickEmailPreview'; // lst-quick-email-preview-v1
 import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Home, Scissors, CalendarDays, User, LogOut, BookOpen, ArrowRight, ArrowLeft, UserRoundSearch, Sparkles, Info, ChevronLeft, ChevronRight, ChevronDown, ImagePlus, Trash2, Globe, MapPin, MessageCircle, Clock3, Instagram, Facebook, Music2 } from 'lucide-react';
@@ -5760,7 +5760,7 @@ function StudioApp() {
         const addonPending = addonError(selectedServicesToBook, catalog);
         const stylingPending = !!addonPending && selectedServicesToBook.some(item => {
           const owner = latestSub(item.sub);
-          return owner.addonGroups?.some(group => group.mode === 'required' && /peinad|styling/i.test(group.title) &&
+          return owner.addonGroups?.some(group => group.mode === 'required' && (/peinad|styl[yi]ng/i.test(group.title) || catalog.some(category => category.subservices.some(service => service.active !== false && service.id !== owner.id && group.serviceIds.includes(service.id) && addonOptionIsStyling(service)))) &&
             !selectedServicesToBook.some(choice => {
               const service = latestSub(choice.sub);
               return service.id !== owner.id && group.serviceIds.includes(service.id) && service.active !== false &&
