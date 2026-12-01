@@ -45,66 +45,58 @@ export function AddonEditor({sub,catalog,onChange}:{sub:SubService;catalog:Catal
     </>}
   </section>;
 }
-// lst-compact-addons-v1: one compact selection for all selected services.
-export function AddonChoices({owner,owners,catalog,items,setItems,showPrices,language = 'es',serviceTitle = sub => sub.bookingName || sub.name,variantTitle = variant => variant.name,showSelected = true,excludeSelectedId,removeLabel = 'Quitar',children}:{language?:string;serviceTitle?:(sub:SubService)=>string;variantTitle?:(variant:ServiceVariant,sub:SubService)=>string;owner?:SubService;owners?:SubService[];catalog:CatalogCategory[];items:Item[];setItems:React.Dispatch<React.SetStateAction<Item[]>>;showPrices:boolean;showSelected?:boolean;excludeSelectedId?:string;removeLabel?:string;children?:React.ReactNode}){
-  const l = (key: Parameters<typeof catalogLabel>[1]) => catalogLabel(language, key);
-  const all = catalog.flatMap(category => category.subservices);
-  const ownerList = owners ?? (owner ? [owner] : []);
-  const groups = ownerList.flatMap(current => (current.addonGroups || []).map(group => ({
-    owner:current,group,options:all.filter(sub => sub.id !== current.id && sub.active !== false && group.serviceIds.includes(sub.id))
-  })));
-  const offered = new Map<string,SubService>();
-  for(const entry of groups.filter(entry=>entry.group.mode!=='included')){
-    for(const sub of entry.options)offered.set(sub.id,sub);
-  }
-  const chosen = items.filter(item=>item.sub.id!==excludeSelectedId);
-  const pending = groups.filter(({group,options})=>{
-    if(group.mode!=='required')return false;
-    const selected = items.filter(item=>options.some(sub=>sub.id===item.sub.id));
-    return !selected.length || selected.some(item=>{
-      const sub=options.find(option=>option.id===item.sub.id)!;
-      return !!(sub.hasVariants&&sub.variants?.length&&!sub.variants.some(variant=>variant.id===item.variant?.id));
-    });
-  });
-  const pendingStyling=pending.some(({group})=>/peinad|styling/i.test(group.title));
+// lst-compact-addons-v2: only configured offers, grouped by catalog category.
+type LegacyAddonOffer = {owner:SubService;kind:'styling'|'toner';mode:'required'|'optional';options:SubService[];select:(sub:SubService,variant:ServiceVariant|null)=>void};
+export function AddonChoices({owner,owners,optionalOwnerIds,legacyOffers=[],catalog,items,setItems,showPrices,language='es',serviceTitle=sub=>sub.bookingName||sub.name,variantTitle=variant=>variant.name,categoryTitle=category=>category.portalTitle||category.title,showSelected=true,excludeSelectedId,removeLabel='Quitar'}:{language?:string;serviceTitle?:(sub:SubService)=>string;variantTitle?:(variant:ServiceVariant,sub:SubService)=>string;categoryTitle?:(category:CatalogCategory)=>string;owner?:SubService;owners?:SubService[];optionalOwnerIds?:string[];legacyOffers?:LegacyAddonOffer[];catalog:CatalogCategory[];items:Item[];setItems:React.Dispatch<React.SetStateAction<Item[]>>;showPrices:boolean;showSelected?:boolean;excludeSelectedId?:string;removeLabel?:string}){
+  const l=(key:Parameters<typeof catalogLabel>[1])=>catalogLabel(language,key);
+  const all=catalog.flatMap(category=>category.subservices);
+  const ownerList=owners??(owner?[owner]:[]);
+  const optionalIds=new Set(optionalOwnerIds??ownerList.map(current=>current.id));
+  const groups=ownerList.flatMap(current=>(current.addonGroups||[]).filter(group=>group.mode==='required'||optionalIds.has(current.id)).map(group=>({owner:current,group,options:all.filter(sub=>sub.id!==current.id&&sub.active!==false&&group.serviceIds.includes(sub.id))})));
+  const complete=(options:SubService[])=>{
+    const selected=items.filter(item=>options.some(sub=>sub.id===item.sub.id));
+    return selected.length>0&&selected.every(item=>{const sub=options.find(option=>option.id===item.sub.id)!;return !sub.hasVariants||!sub.variants?.length||sub.variants.some(variant=>variant.id===item.variant?.id);});
+  };
+  const pending=groups.filter(entry=>entry.group.mode==='required'&&!complete(entry.options));
+  const pendingLegacy=legacyOffers.filter(entry=>entry.mode==='required'&&!complete(entry.options));
+  const pendingStyling=pending.some(({group})=>/peinad|styling/i.test(group.title))||pendingLegacy.some(entry=>entry.kind==='styling');
+  const offered=new Map<string,SubService>();
+  for(const entry of groups.filter(entry=>entry.group.mode!=='included'&&(optionalIds.has(entry.owner.id)||!complete(entry.options))))for(const sub of entry.options)offered.set(sub.id,sub);
+  for(const entry of legacyOffers.filter(entry=>optionalIds.has(entry.owner.id)||!complete(entry.options)))for(const sub of entry.options)offered.set(sub.id,sub);
   const included=[...new Set(groups.filter(({group})=>group.mode==='included').map(({group})=>group.title.trim()).filter(Boolean))];
-  const needsOption=(sub:SubService)=>!items.some(item=>item.sub.id===sub.id);
-  const choices=[...offered.values()].filter(sub=>sub.id!==excludeSelectedId && (showSelected || needsOption(sub))).map(sub=>({
-    sub,variants:(sub.hasVariants&&sub.variants?.length?sub.variants:[null]).filter(variant=>!items.some(item=>item.sub.id===sub.id&&(item.variant?.id??null)===(variant?.id??null)))
-  })).filter(entry=>entry.variants.length);
-  const token=(sub:SubService,variant:ServiceVariant|null)=>JSON.stringify([sub.id,variant?.id??null]);
+  const pendingLabels=[...new Set([...pending.map(({group,owner})=>`${group.title.trim()||l('required')} · ${serviceTitle(owner)}`),...pendingLegacy.map(entry=>`${entry.kind==='styling'?l('chooseStyling'):l('required')} · ${serviceTitle(entry.owner)}`)])];
+  const categoryRows=catalog.map(category=>({category,services:category.subservices.filter(sub=>offered.has(sub.id)&&sub.id!==excludeSelectedId&&(showSelected||!items.some(item=>item.sub.id===sub.id)))})).filter(entry=>entry.services.length);
+  const requiredIds=new Set([...pending.flatMap(entry=>entry.options.map(sub=>sub.id)),...pendingLegacy.flatMap(entry=>entry.options.map(sub=>sub.id))]);
   const details=(sub:SubService,variant:ServiceVariant|null)=>[showPrices?catalogPrice(variant?.price||sub.price,language):'',variant?.duration||sub.duration].filter(Boolean).join(' · ');
-  const experience=experienceCopy(language,'general');
-  const addLabel=language==='es'?(items.some(item=>offered.has(item.sub.id)&&item.sub.id!==excludeSelectedId)?'Añadir o cambiar complemento':'Añadir complemento'):l('select');
-  const selectStyle:React.CSSProperties={width:'100%',minWidth:0,boxSizing:'border-box',minHeight:44,padding:'8px 10px',background:'#221D19',color:'#FFF8EE',border:'1px solid #A88A55',borderRadius:7,fontSize:13};
-  const pendingLabels=[...new Set(pending.map(({group,owner})=>`${group.title.trim()||l('required')} · ${serviceTitle(owner)}`))];
-  if(!groups.length&&!children&&(!showSelected||!chosen.length))return null;
-  return <section className="lst-compact-addons-v1" tabIndex={-1} data-addon-pending={pending.length?(pendingStyling?'styling':'required'):undefined} style={{display:'grid',gap:9,padding:'12px 0',borderTop:'1px solid rgba(197,160,89,.35)',borderBottom:'1px solid rgba(197,160,89,.35)',minWidth:0}}>
-    <h3 style={{display:'flex',alignItems:'center',gap:7,color:'#E4C687',fontSize:15,fontWeight:500,margin:0}}><Sparkles size={16} aria-hidden="true"/>{experience.title}</h3>
+  const select=(sub:SubService,variant:ServiceVariant|null)=>{
+    const legacy=legacyOffers.find(entry=>(optionalIds.has(entry.owner.id)||!complete(entry.options))&&entry.options.some(option=>option.id===sub.id));
+    if(legacy){legacy.select(sub,variant);return;}
+    setItems(previous=>previous.some(item=>item.sub.id===sub.id)?previous.map(item=>item.sub.id===sub.id?{...item,sub,variant}:item):[...previous,{sub,variant}]);
+  };
+  const remove=(id:string)=>setItems(previous=>previous.filter(item=>item.sub.id!==id));
+  const selectStyle:React.CSSProperties={minWidth:0,maxWidth:'100%',width:'100%',minHeight:40,boxSizing:'border-box',padding:'6px',background:'#221D19',color:'#FFF8EE',border:'1px solid #A88A55',borderRadius:5,fontSize:12};
+  const actionStyle:React.CSSProperties={background:'none',border:0,color:'#E4C687',fontSize:20,cursor:'pointer',width:44,minWidth:44,minHeight:44,padding:0};
+  if(!categoryRows.length&&!included.length&&!pendingLabels.length)return null;
+  return <section className="lst-compact-addons-v2" tabIndex={-1} data-addon-pending={pendingLabels.length?(pendingStyling?'styling':'required'):undefined} style={{display:'grid',gap:10,padding:'12px 0',borderTop:'1px solid rgba(197,160,89,.35)',borderBottom:'1px solid rgba(197,160,89,.35)',minWidth:0}}>
+    <h3 style={{display:'flex',alignItems:'center',gap:7,color:'#E4C687',fontSize:15,fontWeight:700,margin:0}}><Sparkles size={16} aria-hidden="true"/>{experienceCopy(language,'general').title}</h3>
     {!!included.length&&<p style={{margin:0,fontSize:12,color:'#D6CBB8'}}>{included.join(' · ')} · {l('packageIncluded')}</p>}
-    {!!pending.length&&<div role="status" style={{fontSize:12,color:'#E4C687',lineHeight:1.5}}><strong>{l('required')} · {l('chooseOptionFirst')}</strong>{pendingLabels.map(title=><div key={title}>{title}</div>)}{pending.some(entry=>!entry.options.length)&&<p role="alert" style={{margin:0}}>{l('noOptions')}</p>}</div>}
-    {showSelected&&chosen.map(item=><div key={item.sub.id} style={{display:'flex',alignItems:'center',gap:7,minWidth:0,borderBottom:'1px solid rgba(197,160,89,.2)',padding:'3px 0'}}>
-      <span aria-hidden="true" style={{color:'#E4C687',flexShrink:0}}>✓</span>
-      <span style={{flex:1,minWidth:0,fontSize:13,lineHeight:1.35,color:'#FFF8EE',overflowWrap:'anywhere'}}>{serviceTitle(item.sub)}{item.variant?' · '+variantTitle(item.variant,item.sub):''}</span>
-      <small style={{color:'#D6CBB8',fontSize:11,textAlign:'end',flexShrink:0,maxWidth:'35%'}}>{details(item.sub,item.variant)}</small>
-      <button type="button" aria-label={`${removeLabel}: ${serviceTitle(item.sub)}`} title={removeLabel} onClick={()=>setItems(previous=>previous.filter(selected=>selected.sub.id!==item.sub.id))} style={{background:'none',border:0,color:'#D6CBB8',fontSize:20,cursor:'pointer',width:44,minWidth:44,minHeight:44,padding:0}}>×</button>
+    {!!pendingLabels.length&&<div role="status" style={{fontSize:12,color:'#E4C687',lineHeight:1.5}}><strong>{l('required')} · {l('chooseOptionFirst')}</strong>{pendingLabels.map(title=><div key={title}>{title}</div>)}{[...pending,...pendingLegacy].some(entry=>!entry.options.length)&&<p role="alert" style={{margin:0}}>{l('noOptions')}</p>}</div>}
+    {categoryRows.map(({category,services})=><div key={category.id} style={{minWidth:0}}>
+      <h4 style={{fontSize:13,fontWeight:700,color:'#E4C687',margin:'2px 0 3px',lineHeight:1.4}}>{categoryTitle(category)}</h4>
+      {services.map(sub=>{
+        const chosen=items.find(item=>item.sub.id===sub.id);
+        const variants=sub.hasVariants&&sub.variants?.length?sub.variants:[];
+        const validVariant=variants.find(variant=>variant.id===chosen?.variant?.id);
+        return <div key={sub.id} style={{display:'flex',alignItems:'center',gap:7,padding:'2px 0',borderBottom:'1px solid rgba(197,160,89,.16)',minWidth:0}}>
+          <span aria-hidden="true" style={{color:'#E4C687',width:12,flexShrink:0}}>{chosen?'✓':''}</span>
+          <div style={{flex:1,minWidth:0,fontSize:13,color:'#FFF8EE',lineHeight:1.35,overflowWrap:'anywhere'}}>{serviceTitle(sub)}{requiredIds.has(sub.id)&&<small style={{display:'block',fontSize:10,color:'#D6CBB8'}}>{l('required')}</small>}</div>
+          {variants.length?<div style={{flex:'1 1 43%',minWidth:0}}><select aria-label={serviceTitle(sub)} value={validVariant?.id||''} style={selectStyle} onChange={event=>{const variant=variants.find(option=>option.id===event.target.value);if(variant)select(sub,variant);}}>
+            <option value="" disabled>{l('select')}</option>
+            {variants.map(variant=><option key={variant.id} value={variant.id}>{variantTitle(variant,sub)} · {details(sub,variant)}</option>)}
+          </select></div>:<small style={{color:'#D6CBB8',fontSize:11,maxWidth:'34%',textAlign:'end'}}>{details(sub,null)}</small>}
+          {chosen?<button type="button" title={removeLabel} aria-label={`${removeLabel}: ${serviceTitle(sub)}`} style={actionStyle} onClick={()=>remove(sub.id)}>×</button>:variants.length?<span style={{width:4}}/>:<button type="button" aria-label={`${l('select')}: ${serviceTitle(sub)}`} title={l('select')} style={actionStyle} onClick={()=>select(sub,null)}>＋</button>}
+        </div>;
+      })}
     </div>)}
-    {!!choices.length&&<label style={{display:'grid',gap:5,fontSize:12,color:'#E4C687'}}>
-      <span>{addLabel} · {pending.length?l('required'):l('optional')}</span>
-      <select aria-label={experience.title} value="" style={selectStyle} onChange={event=>{
-        const value=event.target.value;
-        if(!value)return;
-        for(const entry of choices){
-          const variant=entry.variants.find(option=>token(entry.sub,option)===value);
-          if(variant===undefined)continue;
-          setItems(previous=>previous.some(item=>item.sub.id===entry.sub.id)?previous.map(item=>item.sub.id===entry.sub.id?{...item,sub:entry.sub,variant}:item):[...previous,{sub:entry.sub,variant}]);
-          break;
-        }
-      }}>
-        <option value="">＋ {addLabel}</option>
-        {choices.map(({sub,variants})=>sub.hasVariants&&sub.variants?.length?<optgroup key={sub.id} label={serviceTitle(sub)}>{variants.map(variant=><option key={token(sub,variant)} value={token(sub,variant)}>{variant?variantTitle(variant,sub):serviceTitle(sub)} · {details(sub,variant)}</option>)}</optgroup>:<option key={sub.id} value={token(sub,null)}>{serviceTitle(sub)} · {details(sub,null)}</option>)}
-      </select>
-    </label>}
-    {children}
   </section>;
 }
