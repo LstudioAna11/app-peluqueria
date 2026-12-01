@@ -3730,34 +3730,39 @@ function StudioApp() {
       return [...next, { sub, variant }];
     });
   };
-  const renderFinishChoices = (items: { sub: SubService; variant: ServiceVariant | null }[], onlyKind?: FinishKind) => <>
-    {items.map(item=>latestSub(item.sub)).filter(owner=>owner.addonGroups!==undefined).map(owner=><AddonChoices key={owner.id} owner={owner} catalog={catalog} items={selectedServicesToBook} setItems={setSelectedServicesToBook} showPrices={portalShowsPrices} language={catalogLanguage} serviceTitle={portalServiceTitle} variantTitle={variantText}/>)}
-
-    {items.map(item => latestSub(item.sub)).map(owner => (['styling', 'toner'] as const).map(kind => {
-      if (onlyKind && kind !== onlyKind) return null;
-      const policy = finishPolicy(owner, kind);
-      if (isFinish(owner, kind) || policy !== 'required' && policy !== 'optional') return null;
-      const candidates = finishCandidates(owner, kind);
-      const message = kind === 'styling' ? owner.stylingMessage : owner.tonerMessage;
-      return <section key={owner.id + kind} style={{ marginTop: 16, padding: 14, border: '1px solid #C5A059', borderRadius: 10 }}>
-        <h3 style={{ fontSize: 15, color: '#FFF8EE', margin: '0 0 8px' }}>{portalServiceTitle(owner)} · {serviceCardLabel(catalogLanguage, kind)}</h3>
-        <p style={{ fontSize: 13, color: '#E4C687', lineHeight: 1.5 }}>{(catalogLanguage === 'es' && message?.trim()) || (policy === 'required' ? catalogUi('chooseOptionFirst') : catalogUi('optional') + ' · ' + catalogUi('chargedSeparately'))}</p>
-        {!candidates.length && <p role="alert" style={{ color: '#FFF8EE', fontSize: 13 }}>{catalogUi('noOptions')}</p>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
-          {candidates.map(sub => <div key={sub.id} style={{ padding: 10, background: '#29231F', borderRadius: 8 }}>
-            <strong style={{ color: '#FFF8EE', fontSize: 14 }}>{portalServiceTitle(sub)}</strong>
-            <p style={{ fontSize: 12, color: '#D6CBB8' }}>{serviceText(sub, 'description')}</p>
-            {(sub.hasVariants && sub.variants?.length ? sub.variants : [null]).map(variant => {
-              const selected = selectedServicesToBook.some(i => i.sub.id === sub.id && (i.variant?.id || '') === (variant?.id || ''));
-              return <button key={variant?.id || sub.id} type="button" aria-pressed={selected} onClick={() => selectFinish(owner, kind, sub, variant)} style={{ display: 'block', width: '100%', minHeight: 48, padding: 10, marginTop: 6, borderRadius: 8, border: '1px solid #C5A059', background: selected ? '#C5A059' : '#322A25', color: selected ? '#121212' : '#FFF8EE', cursor: 'pointer' }}>
-                {selected ? '✓ ' : ''}{variant ? variantText(variant, sub) : catalogUi('select')}{portalShowsPrices ? ' · ' + clientPrice(variant?.price || sub.price) : ''} · {variant?.duration || sub.duration}
-              </button>;
-            })}
-          </div>)}
-        </div>
-      </section>;
-    }))}
-  </>;
+  const renderFinishChoices = (items: { sub: SubService; variant: ServiceVariant | null }[], onlyKind?: FinishKind, detailId?: string) => {
+    const owners = items.map(item=>latestSub(item.sub));
+    // Legacy finish policies retain their existing compatibility/replacement rules.
+    const legacy = owners.flatMap(owner => (['styling','toner'] as const).flatMap(kind=>{
+      if(onlyKind&&kind!==onlyKind)return [];
+      const policy=finishPolicy(owner,kind);
+      if(isFinish(owner,kind)||(policy!=='required'&&policy!=='optional'))return [];
+      return [{owner,kind,policy,candidates:finishCandidates(owner,kind)}];
+    }));
+    const seenLegacy=new Set<string>();
+    const legacyRows = legacy.filter(({owner,kind,policy,candidates})=>{
+      const key=JSON.stringify([kind,policy,candidates.map(sub=>sub.id).sort(),kind==='styling'?owner.stylingMessage:owner.tonerMessage]);
+      if(seenLegacy.has(key))return false;
+      seenLegacy.add(key);return true;
+    }).map(({owner,kind,policy,candidates})=>{
+      const message=kind==='styling'?owner.stylingMessage:owner.tonerMessage;
+      const choices=candidates.flatMap(sub=>(sub.hasVariants&&sub.variants?.length?sub.variants:[null]).map(variant=>({sub,variant,key:JSON.stringify([sub.id,variant?.id??null])}))).filter(({sub,variant})=>sub.id!==detailId&&!selectedServicesToBook.some(item=>item.sub.id===sub.id&&(item.variant?.id??null)===(variant?.id??null)));
+      const complete=selectedServicesToBook.some(item=>candidates.some(candidate=>candidate.id===item.sub.id));
+      if(!choices.length&&complete)return null;
+      return <div key={owner.id+':'+kind} style={{display:'grid',gap:4,minWidth:0}}>
+        <label style={{display:'grid',gap:4,fontSize:12,color:'#E4C687'}}>
+          <span>{serviceCardLabel(catalogLanguage,kind)} · {portalServiceTitle(owner)} · {catalogUi(policy==='required'?'required':'optional')}</span>
+          {!!choices.length&&<select value="" onChange={event=>{const choice=choices.find(entry=>entry.key===event.target.value);if(choice)selectFinish(owner,kind,choice.sub,choice.variant);}} style={{width:'100%',minWidth:0,minHeight:44,boxSizing:'border-box',padding:'8px 10px',background:'#221D19',color:'#FFF8EE',border:'1px solid #A88A55',borderRadius:7,fontSize:13}}>
+            <option value="">＋ {catalogUi('select')}</option>
+            {choices.map(({sub,variant,key})=><option key={key} value={key}>{portalServiceTitle(sub)}{variant?' · '+variantText(variant,sub):''}{portalShowsPrices?' · '+clientPrice(variant?.price||sub.price):''} · {variant?.duration||sub.duration}</option>)}
+          </select>}
+        </label>
+        {!complete&&<small style={{color:'#D6CBB8',fontSize:12}}>{(catalogLanguage==='es'&&message?.trim())||(policy==='required'?catalogUi('chooseOptionFirst'):catalogUi('optional')+' · '+catalogUi('chargedSeparately'))}</small>}
+        {!candidates.length&&<p role="alert" style={{margin:0,color:'#FFF8EE',fontSize:12}}>{catalogUi('noOptions')}</p>}
+      </div>;
+    }).filter(Boolean);
+    return <AddonChoices owners={owners} catalog={catalog} items={selectedServicesToBook} setItems={setSelectedServicesToBook} showPrices={portalShowsPrices} language={catalogLanguage} serviceTitle={portalServiceTitle} variantTitle={variantText} showSelected={!!detailId} excludeSelectedId={detailId} removeLabel={t('remove')}>{legacyRows.length?legacyRows:null}</AddonChoices>;
+  };
 
   const [catalogTranslationLang, setCatalogTranslationLang] = useState('en');
   const serviceText = (sub: SubService, field: keyof ServiceTranslation) => {
@@ -5828,7 +5833,7 @@ function StudioApp() {
               </div></HighlightOptions>
             </section>
           )}
-          {detailSelection && renderFinishChoices(selectedServicesToBook)}
+          {detailSelection && renderFinishChoices(selectedServicesToBook,undefined,detailSub.id)}
           {detailSelection ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, background: '#322A25', border: '1px solid rgba(255, 248, 238, 0.08)', borderRadius: 10, padding: '12px 14px' }}>
