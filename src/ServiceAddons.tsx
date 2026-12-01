@@ -92,8 +92,11 @@ export function AddonChoices({owner,owners,optionalOwnerIds,legacyOffers=[],cata
     <h3 style={{display:'flex',alignItems:'center',gap:7,color:'#E4C687',fontSize:15,fontWeight:700,margin:0}}><Sparkles size={16} aria-hidden="true"/>{experienceCopy(language,'general').title}</h3>
     {!!included.length&&<p style={{margin:0,fontSize:12,color:'#D6CBB8'}}>{included.join(' · ')} · {l('packageIncluded')}</p>}
     {hasPending&&<div role="status" style={{fontSize:12,color:'#E4C687',lineHeight:1.5}}><strong>{l('required')} · {l('chooseOptionFirst')}</strong>{pendingLabels.map(title=><div key={title} style={{fontWeight:600}}>{title}</div>)}{[...pending,...pendingLegacy].some(entry=>!entry.options.length)&&<p role="alert" style={{margin:0}}>{l('noOptions')}</p>}</div>}
-    {categoryRows.map(({category,services})=><div key={category.id} style={{minWidth:0}}>
-      <h4 style={{fontSize:13,fontWeight:700,color:'#E4C687',margin:'2px 0 3px',lineHeight:1.4}}>{categoryTitle(category)}{services.every(sub=>requiredIds.has(sub.id))?' · '+l('required'):services.every(sub=>!requiredIds.has(sub.id))?' · '+l('optional'):''}</h4>
+    {/* lst-addon-category-disclosure-v1 */}
+    <style>{`details.lst-addon-disclosure > summary { list-style:none; } details.lst-addon-disclosure > summary::-webkit-details-marker { display:none; } details.lst-addon-disclosure > summary::after { content:''; width:8px; height:8px; border-right:1.5px solid #E4C687; border-bottom:1.5px solid #E4C687; transform:rotate(45deg); flex-shrink:0; margin:0 3px 4px 8px; } details.lst-addon-disclosure[open] > summary::after { transform:rotate(225deg); margin-bottom:0; } details.lst-addon-disclosure > summary:focus-visible { outline:2px solid #E4C687; outline-offset:2px; }`}</style>
+    {categoryRows.map(({category,services})=><details className="lst-addon-disclosure" key={(excludeSelectedId||owner?.id||'booking')+':'+category.id} open={services.some(sub=>requiredIds.has(sub.id)||items.some(item=>item.sub.id===sub.id))} style={{minWidth:0,border:'1px solid rgba(197,160,89,.25)',borderRadius:8,background:'rgba(255,248,238,.025)'}}>
+      <summary style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',fontSize:13,fontWeight:700,color:'#E4C687',cursor:'pointer',padding:'10px 12px',minHeight:44,boxSizing:'border-box',lineHeight:1.4}}><span style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}>{categoryTitle(category)}{services.every(sub=>requiredIds.has(sub.id))?' · '+l('required'):services.every(sub=>!requiredIds.has(sub.id))?' · '+l('optional'):''}</span>{services.some(sub=>items.some(item=>item.sub.id===sub.id))&&<span aria-hidden="true" style={{fontSize:13,color:'#E4C687'}}>✓</span>}</summary>
+      <div style={{padding:'0 10px 6px',borderTop:'1px solid rgba(197,160,89,.16)',minWidth:0}}>
       {services.map(sub=>{
         const chosen=items.find(item=>item.sub.id===sub.id);
         const variants=sub.hasVariants&&sub.variants?.length?sub.variants:[];
@@ -108,6 +111,7 @@ export function AddonChoices({owner,owners,optionalOwnerIds,legacyOffers=[],cata
           {chosen?<button type="button" title={removeLabel} aria-label={`${removeLabel}: ${serviceTitle(sub)}`} style={actionStyle} onClick={()=>remove(sub.id)}>×</button>:variants.length?<span style={{width:4}}/>:<button type="button" aria-label={`${l('select')}: ${serviceTitle(sub)}`} title={l('select')} style={actionStyle} onClick={()=>select(sub,null)}>＋</button>}
         </div>;
       })}
-    </div>)}
+      </div>
+    </details>)}
   </section>;
 }
