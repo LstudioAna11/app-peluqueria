@@ -1429,10 +1429,11 @@ function StudioApp() {
   // lst-agenda-pantalla-v1 — una única altura para la rejilla, el arrastre y el ajuste de duración.
   // lst-agenda-fija-lateral-v2
   // lst-agenda-fixed-v3
-  const [agendaDensity,setAgendaDensity]=useState<'fit'|'compact'|'normal'|'large'>(()=>{try{const v=localStorage.getItem('lst-agenda-density-v3');return v==='compact'||v==='large'||v==='normal'||v==='fit'?v:'fit';}catch{return 'fit';}});
-  useEffect(()=>{try{localStorage.setItem('lst-agenda-density-v3',agendaDensity);}catch{}},[agendaDensity]);
-  const [agendaFitRow,setAgendaFitRow]=useState(12);
-  const agendaRowHeight = compactAgenda ? 44 : agendaDensity==='fit' ? agendaFitRow : agendaDensity==='compact' ? 23 : agendaDensity==='large' ? 40 : 30;
+  // lst-agenda-normal-15-v1: nueva preferencia, normal por defecto; no recuperar el modo fijo anterior.
+  const [agendaDensity,setAgendaDensity]=useState<'fit'|'compact'|'normal'|'large'>(()=>{try{const v=localStorage.getItem('lst-agenda-normal-15-v1');return v==='compact'||v==='large'||v==='normal'?v:'normal';}catch{return 'normal';}});
+  useEffect(()=>{try{localStorage.setItem('lst-agenda-normal-15-v1',agendaDensity==='fit'?'normal':agendaDensity);}catch{}},[agendaDensity]);
+  const [,setAgendaFitRow]=useState(12);
+  const agendaRowHeight = compactAgenda ? 44 : agendaDensity==='compact' ? 23 : agendaDensity==='large' ? 40 : 30;
 
   const [agendaNow, setAgendaNow] = useState(() => new Date());
   useEffect(() => {
@@ -4876,7 +4877,7 @@ function StudioApp() {
       if (!best || !days[best.column] || !hoursList[best.row]) return null;
       return {day:days[best.column],time:hoursList[best.row]};
     };
-    return <><AgendaStateLegend/><div className={"studio-agenda-grid"+(!compactAgenda&&agendaDensity==='fit'&&agendaRowHeight<12?" lst-fit-dense":"")}
+    return <><AgendaStateLegend/><div className="studio-agenda-grid"
       onDragOverCapture={event => {
         if (!agendaDragIdRef.current) return;
         event.preventDefault(); event.stopPropagation();
@@ -4902,7 +4903,7 @@ function StudioApp() {
         const rect=event.currentTarget.getBoundingClientRect();
         if (event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) setAgendaDropPreview(null);
       }}
-      style={{ display: 'grid', gridTemplateColumns: !compactAgenda&&agendaDensity==='fit' ? '44px repeat(' + days.length + ', minmax(0, 1fr))' : '52px repeat(' + days.length + ', minmax(105px, 1fr))',
+      style={{ display: 'grid', gridTemplateColumns: '52px repeat(' + days.length + ', minmax(105px, 1fr))',
       gridTemplateRows: 'auto repeat(' + hoursList.length + ', ' + agendaRowHeight + 'px)', gap: '2px',
       minWidth: days.length > 1 ? '700px' : '280px' }}>
       <div style={{ gridRow: 1, gridColumn: 1, color: '#D8C29A', padding: '8px', fontSize: '12px' }}>Hora</div>
@@ -4911,7 +4912,7 @@ function StudioApp() {
         borderBottom: '1px solid #C5A059' }}><strong>{day.name}</strong><div>{day.dateFormatted}</div>
       </div>)}
       {hoursList.map((time, row) => <React.Fragment key={time}>
-        <div className={"lst-fit-hour"+(time.endsWith(':00')||time.endsWith(':30')?"":" lst-fit-hour-minor")} title={time} style={{ gridRow: row + 2, gridColumn: 1, color: '#D8C29A', fontSize: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{time}</div>
+        <div className="lst-fit-hour" title={time} style={{ gridRow: row + 2, gridColumn: 1, color: '#D8C29A', fontSize: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{time}</div>
         {days.map((day, column) => {
           const key = formatDateKey(day.dateObj);
           const holiday = isDateBlockedByHoliday(key);

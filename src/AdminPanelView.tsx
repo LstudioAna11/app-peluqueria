@@ -696,7 +696,7 @@ export default function AdminPanelView(props: Props) {
  },[adminTab,promotionsOpen,agendaExpanded,agendaSummaryOpen,agendaMenuFolded,props.agendaDensity,hoursList.length,agendaViewMode,props.clientForAppointment]);
  const holidayWriteRef = useRef(false);
  const [holidayWriteBusy, setHolidayWriteBusy] = useState(false);
- return (<div className={`studio-admin-shell ${!promotionsOpen && agendaExpanded && adminTab === 'agenda' ? 'studio-agenda-expanded' : ''} ${!promotionsOpen && adminTab === 'agenda' ? 'lst-agenda-workspace lst-agenda-fija-lateral lst-agenda-fixed-v3' : ''} ${!promotionsOpen&&adminTab==='agenda'&&props.agendaDensity==='fit'?'lst-agenda-fit-mode':''} ${agendaMenuFolded&&!promotionsOpen&&adminTab==='agenda'?'lst-agenda-menu-folded':''}`} style={{ maxWidth: '1680px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '25px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+ return (<div className={`studio-admin-shell ${!promotionsOpen && agendaExpanded && adminTab === 'agenda' ? 'studio-agenda-expanded' : ''} ${!promotionsOpen && adminTab === 'agenda' ? 'lst-agenda-workspace lst-agenda-fija-lateral lst-agenda-fixed-v3' : ''} ${agendaMenuFolded&&!promotionsOpen&&adminTab==='agenda'?'lst-agenda-menu-folded':''}`} style={{ maxWidth: '1680px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '25px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <style>{`
             .studio-desktop-nav { display: none; }
             
@@ -1270,7 +1270,7 @@ export default function AdminPanelView(props: Props) {
                 </section>
 
 
-                  <label className="lst-agenda-density">Tamaño <select aria-label="Tamaño de agenda" value={props.agendaDensity} onChange={e=>props.setAgendaDensity(e.target.value as 'fit'|'compact'|'normal'|'large')}><option value="fit">Ajustar a pantalla</option><option value="compact">Compacta</option><option value="normal">Normal</option><option value="large">Ampliada</option></select></label>
+                  <label className="lst-agenda-density">Tamaño <select aria-label="Tamaño de agenda" value={props.agendaDensity} onChange={e=>props.setAgendaDensity(e.target.value as 'compact'|'normal'|'large')}>{/* lst-agenda-normal-15-v1: solo tamaños desplazables */}<option value="compact">Compacta</option><option value="normal">Normal</option><option value="large">Ampliada</option></select></label>
 
                   <details className="studio-agenda-help"><summary>Ayuda</summary><p>Pulsa un hueco disponible para crear una cita o un bloqueo. Pulsa una cita para abrir su detalle. Los cierres y horarios se gestionan en Configuración.</p></details>
               </section>
