@@ -641,7 +641,7 @@ export default function AdminPanelView(props: Props) {
               </button>
               {nextSummary&&<button type="button" disabled={!nextSummary} onClick={() => { if (nextSummary) setViewApptModal(nextSummary); }}>
                 <small>{ongoingSummary ? 'En horario de cita' : 'Próxima cita confirmada'}</small><strong>{nextSummary?.time || '—'}</strong>
-                <small>{nextSummary ? nextSummary.clientName : 'Sin más citas confirmadas hoy'}</small>
+                <small style={{ fontWeight: 700 }}>{nextSummary ? nextSummary.clientName : 'Sin más citas confirmadas hoy'}</small>
               </button>}
               {!nextSummary&&<p className="studio-summary-empty">Sin más citas confirmadas hoy</p>}
               </div><div className="studio-summary-pending">
