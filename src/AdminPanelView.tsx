@@ -4,6 +4,8 @@ import ProductInventory from './Products';
 import ClientRecordDetail from './ClientRecordDetail';
 import {StraighteningProductConfig,isStraighteningSupplement} from './StraighteningProduct'; // lst-straightening-product-v1
 import { cashQuickServices } from './cashQuickServices';
+// lst-online-booking-alerts-v1
+import {OnlineBookingBadge,OnlineBookingPanel,OnlineBookingToast,type OnlineAlerts} from './OnlineBookingAlerts';
 import { AgendaSlotAlerts } from './SlotAlerts';
 import CatalogServiceOrder,{moveCatalogService} from './CatalogServiceOrder'; // lst-service-order-controls-v1
 import {HighlightsVariantEditor, hasAdditionalHighlightModes} from './HighlightOptions'; // lst-soft-full-length-picker-v1
@@ -55,6 +57,7 @@ const LazyCrmView=React.lazy(()=>import('./CrmView'));
 
 
 interface Props {
+  onlineBookingAlerts: OnlineAlerts;
  onLogout: () => void;
  onPromotionsSaved?: () => Promise<unknown>;
  bookingName: (sub: SubService) => string;
@@ -534,6 +537,7 @@ function StudioBackupPanel({hasUnsavedChanges}:{hasUnsavedChanges:boolean}){
 }
 
 export default function AdminPanelView(props: Props) {
+ const openOnlineBooking=(appointment:Appointment)=>{props.setAdminTab('agenda');props.setFechaSeleccionada(new Date(appointment.dateKey+'T12:00:00'));props.setAgendaViewMode('day');props.setViewApptModal(appointment);};
  const [npsPeriod,setNpsPeriod]=useState<'30d'|'90d'|'all'>('30d');
  const { onLogout, onPromotionsSaved, bookingName, appointmentServiceNames, compactVisitText, AGENDA_SWATCHES, DEFAULT_BRAND_LOGO, DEFAULT_HEADER_LOGO, FINISH_COPY, activeEmployees, adminCatalogSearch, adminCatalogStatus, adminTab, agendaExpanded, agendaLayoutRef, agendaSwatch, agendaViewMode, anioMini, appointmentSearch, appointmentSearchQuery, appointmentSearchResults, appointments, attemptClock, bizConfig, bookingAttempts, busquedaCliente, cambiarMesMiniCal, catalog, catalogEditorId, catalogEditorTab, catalogHasChanges, catalogSavedMsg, clientStatusBusy, clientStatusError, clientStatusFilter, clientsPageCount, configHasPendingChanges, configSubTab, crmPeriod, crmView, dashboardEnd, dashboardStart, demandEnd, demandFilter, demandStart, detractorReplies, diaSeleccionadoObj, diasRejillaMini, effectiveClientsPage, emailConfigStatus, employeePhotoBusy, enableDoubleBooking, enableOutOfHours, expandedCategories, expandedClientId, fallbackHeaderLogo, fechaSeleccionada, feedbackList, feedbackRatingFilter, feedbackStatusBusy, filteredClientRows, formatDateKey, googleCalendarConnected, googleCalendarSyncActive, handleAddCategorySubmit, handleAddSubserviceSubmit, handleAddVariant, handleCategoryPhotoDelete, handleCategoryPhotoSelect, handleCellClick, handleClientStatus, handleDeleteClient, handleDeleteCategory, handleDeleteSubservice, handleDeleteVariant, handleFeedbackResolution, onSaveClientNotes, handleGuardarNuevoCliente, handleMoveCategory, handleSaveCatalogMaster, handleSaveSection, handleServicePhotoDelete, handleServicePhotoSelect, handleToggleVariants, handleUpdateCategoryCode, handleUpdateCategoryTitle, headerLogoSrc, holidaysList, hoursList, isActiveAppointment, isAddingCategory, isAddingClient, isAddingSub, isDateBlockedByHoliday, isFinish, isTimeSlotOccupied, listaClientes, logoUploadBusy, logoUploadMessage, lostDemandsList, mailboxError, mailboxFilter, mesMini, newCatCode, newCatTitle, newHolidayEnd, newHolidayReason, newHolidayStart, newHolidayType, newSubAchieved, newSubAlertBadge, newSubAlertText, newSubDesc, newSubDur, newSubIncludes, newSubName, newSubPrice, newSubPriceType, newVariantDuration, newVariantName, newVariantPrice, nombresMeses, normalizeCatalogSearch, normalizeEmail, novoApellidos, novoDiagnostico, novoEmail, novoEmailMode, novoTitularId, novoParentesco, novoNacimiento, novoNombre, novoPin, novoTelefono, openPassportEditor, opportunityPage, opportunitySearch, opportunityStatus, photoUploadBusy, renderAgendaLinks, renderDurationAgenda, returnToAppointmentId, saveErrorMsg, saveState, savedMsg, semanaActual, setAdminCatalogSearch, setAdminCatalogStatus, setAdminTab, setAgendaExpanded, setAgendaSidePanel, setAgendaSwatch, setAgendaViewMode, setAppointmentSearch, setBookingAttempts, setBusquedaCliente, setCatalog, setCatalogEditorId, setCatalogEditorTab, setClientDetailsDraft, setClientStatusFilter, setClientsPage, setConfigSubTab, setCrmPeriod, setCrmView, setCurrentScreen, setDashboardEnd, setDashboardStart, setDemandEnd, setDemandFilter, setDemandStart, setDetractorReplies, setEnableDoubleBooking, setEnableOutOfHours, setExpandedCategories, setExpandedClientId, setFechaSeleccionada, setFeedbackRatingFilter, setGoogleCalendarConnected, setGoogleCalendarSyncActive, setHolidaysList, setIsAddingCategory, setIsAddingClient, setIsAddingSub, setLogoUploadMessage, setLostDemandsList, setMailboxFilter, setMesNavegacion, setModalServices, setNewCatCode, setNewCatTitle, setNewHolidayEnd, setNewHolidayReason, setNewHolidayStart, setNewHolidayType, setNewSubAchieved, setNewSubAlertBadge, setNewSubAlertText, setNewSubDesc, setNewSubDur, setNewSubIncludes, setNewSubName, setNewSubPrice, setNewSubPriceType, setNewVariantDuration, setNewVariantName, setNewVariantPrice, setNovoApellidos, setNovoDiagnostico, setNovoEmail, setNovoEmailMode, setNovoTitularId, setNovoParentesco, setNovoNacimiento, setNovoNombre, setNovoPin, setNovoTelefono, setOpportunityPage, setOpportunitySearch, setOpportunityStatus, setPendingPanelFilter, setPreviewServiceId, setPreviewVariantId, setReturnToAppointmentId, setSelectedServicesToBook, setTempConfig, setViewApptModal, t, tempConfig, timeBlocks, trafficEvents, updateEmployee, updateSubserviceField, uploadEmployeePhoto, uploadStudioLogo, visibleClientRows, whatsappConfigStatus, workingRanges } = props;
   const [portalBlockedIds,setPortalBlockedIds]=useState<string[]>([]);
@@ -895,6 +899,7 @@ export default function AdminPanelView(props: Props) {
               .lst-agenda-workspace .studio-calendar-tools { top:8px; gap:8px !important; }
             }
           `}</style>
+          <OnlineBookingToast alerts={props.onlineBookingAlerts} serviceNames={appointmentServiceNames} open={openOnlineBooking}/>
           <div className="studio-admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(212, 175, 55, 0.2)', paddingBottom: '15px' }}>
             <div style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}><img src={headerLogoSrc} alt={bizConfig.name} decoding="async" className="studio-admin-brand" style={{width:140,height:36,objectFit:'contain',mixBlendMode:'screen'}} onError={fallbackHeaderLogo}/><div>
               <h2 style={{ color: '#E4C687', fontSize: '28px', margin: '0 0 3px 0', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em' }}>{t('adminMasterTitle')}</h2>
@@ -954,6 +959,7 @@ export default function AdminPanelView(props: Props) {
                 <div className="lst-agenda-control-row">
                 <ParkingPanel inventoryOnly/>
 <div className="studio-agenda-toolbar" role="group" aria-label="Controles de agenda">
+                  <OnlineBookingPanel alerts={props.onlineBookingAlerts} serviceNames={appointmentServiceNames} open={openOnlineBooking}/>
                   <button type="button" onClick={() => setFechaSeleccionada(new Date())} style={{ padding: '9px 14px', border: '1px solid #C5A059', borderRadius: 8, cursor: 'pointer' }}>Hoy</button>
                   <div className="studio-agenda-view-switch" role="group" aria-label="Vista de agenda" style={{ display: 'flex', gap: 4 }}>
                     {(['day', 'week'] as const).map(view => <button type="button" key={view} aria-pressed={agendaViewMode === view} onClick={() => setAgendaViewMode(view)} style={{ padding: '9px 14px', border: '1px solid rgba(228,198,135,.35)', borderRadius: 8, cursor: 'pointer' }}>{view === 'day' ? 'Día' : 'Semana'}</button>)}
@@ -1032,12 +1038,12 @@ export default function AdminPanelView(props: Props) {
                   </div>
                   <details><summary style={{ color: '#E4C687', cursor: 'pointer', padding: '12px 0' }}>Ver también el listado de citas ({mobileDayAppointments.length})</summary>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {mobileDayAppointments.map(appointment => <button type="button" key={appointment.id} className="studio-mobile-appointment" onClick={() => setViewApptModal(appointment)}>
+                  {mobileDayAppointments.map(appointment => <button type="button" key={appointment.id} className={"studio-mobile-appointment"+(props.onlineBookingAlerts.isNew(appointment)?" lst-online-unreviewed":"")} onClick={() => setViewApptModal(appointment)}>
                     <div style={{ flexShrink: 0, color: '#E4C687', fontSize: 18, fontWeight: 700 }}>{appointment.time}
                       {!!appointment.durationMinutes && <small style={{ fontSize: 11, fontWeight: 400 }}>{appointment.durationMinutes} min</small>}
                     </div>
                     <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
-                      <strong>{appointment.clientName || 'Sin nombre'}</strong>
+                      <strong>{appointment.clientName || 'Sin nombre'}</strong> <OnlineBookingBadge appointment={appointment} alerts={props.onlineBookingAlerts}/>
                       <small>{appointmentServiceNames(appointment) || 'Sin servicio indicado'}</small>{appointment.voucherId&&<small style={{color:'#D8B980'}}>Bono · {appointment.voucher?.title||'Aplicado'}</small>}
                       {appointment.professionalName && <small>{appointment.professionalName}</small>}
                       <small style={{ color: '#E4C687' }}>{mobileAppointmentStatus(appointment)}</small>
