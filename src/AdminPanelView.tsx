@@ -17,7 +17,7 @@ import {BookingLinksPanel} from './BookingLinks';
 import BirthdayPanel from './BirthdayPanel';
 import ClientExcelExport from './ClientExcelExport';
 import {clientVisitSummary} from './clientListSummary';
-import {captureOfflineSnapshot} from './OfflineIntranet';
+import {captureOfflineSnapshot,OfflineHeaderButton} from './OfflineIntranet';
 import {privateStorage} from './PrivateSessionGate';
 import { StudioNews, VoucherPanel, voucherServiceOptions, NpsSummary, feedbackGroup, feedbackGroupLabel, feedbackInPeriod } from './App';
 import * as StudioAppFeatures from './App';
@@ -57,6 +57,7 @@ const LazyCrmView=React.lazy(()=>import('./CrmView'));
 
 
 interface Props {
+  liveHeaderStatus: React.ReactNode;
   onlineBookingAlerts: OnlineAlerts;
  onLogout: () => void;
  onPromotionsSaved?: () => Promise<unknown>;
@@ -1049,9 +1050,29 @@ export default function AdminPanelView(props: Props) {
   .lst-agenda-fixed-v3 .lst-agenda-range-center h3 {font-size:clamp(17px,1.55vw,22px)!important;line-height:1.2!important;white-space:normal;flex:0 1 auto;}
   .lst-agenda-fixed-v3 .lst-agenda-range-center button {min-height:25px!important;min-width:27px!important;flex-basis:27px;}
 }
+
+/* lst-header-compact-v5: una fila de marca y acciones, otra para la semana. Solo escritorio. */
+.lst-header-live-slot,.lst-header-offline-button {display:none;}
+@media screen and (min-width:1100px) {
+  .lst-offline-toolbar:has(+ .lst-offline-content .lst-agenda-fixed-v3 .lst-header-offline-button) {display:none!important;}
+  div:has(> .lst-agenda-fixed-v3) > .studio-live-status {display:none!important;}
+  .lst-agenda-fixed-v3 .studio-admin-header {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;grid-template-rows:auto auto;column-gap:8px!important;row-gap:9px!important;padding:0 0 4px!important;align-items:center;}
+  .lst-agenda-fixed-v3 .lst-header-live-slot {display:block;grid-column:1;grid-row:1;min-width:0;align-self:center;}
+  .lst-agenda-fixed-v3 .lst-header-live-slot .studio-live-status {padding:0!important;gap:6px!important;font-size:12px!important;max-width:100%;overflow-wrap:anywhere;}
+  .lst-agenda-fixed-v3 .lst-header-live-slot .studio-live-status button {min-height:28px!important;padding:4px 8px!important;font-size:11px!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-brand-center-v4 {grid-column:2;grid-row:1;gap:12px!important;max-width:100%;}
+  .lst-agenda-fixed-v3 .lst-agenda-brand-center-v4 .studio-admin-brand {width:clamp(170px,19vw,228px)!important;height:42px!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-header-actions {grid-column:3;grid-row:1;justify-self:stretch;justify-content:flex-end;gap:6px!important;flex-wrap:wrap;}
+  .lst-agenda-fixed-v3 .lst-header-offline-button {display:inline-flex!important;align-items:center;justify-content:center;min-height:29px!important;padding:4px 9px!important;font-size:11px!important;white-space:nowrap;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center {grid-column:1/-1;grid-row:2;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center .studio-agenda-date-navigation {gap:9px!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center h3 {font-size:clamp(14px,1.3vw,16px)!important;font-weight:600!important;line-height:1.2!important;margin:0!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center button {min-height:23px!important;min-width:24px!important;flex-basis:24px;font-size:18px!important;}
+}
           `}</style>
           <OnlineBookingToast alerts={props.onlineBookingAlerts} serviceNames={appointmentServiceNames} open={openOnlineBooking}/>
           <div className="studio-admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(212, 175, 55, 0.2)', paddingBottom: '15px' }}>
+            {!promotionsOpen && adminTab==='agenda' && <div className="lst-header-live-slot">{props.liveHeaderStatus}</div>}
             <div className="lst-agenda-brand-center-v4" style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}><img src={headerLogoSrc} alt={bizConfig.name} decoding="async" className="studio-admin-brand" style={{width:140,height:36,objectFit:'contain',mixBlendMode:'screen'}} onError={fallbackHeaderLogo}/><div>
               <h2 style={{ color: '#E4C687', fontSize: '28px', margin: '0 0 3px 0', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em' }}>{t('adminMasterTitle')}</h2>
 
@@ -1065,6 +1086,7 @@ export default function AdminPanelView(props: Props) {
                   </nav>
             </div>}
             <div className="lst-agenda-header-actions">
+            {!promotionsOpen && adminTab==='agenda' && <OfflineHeaderButton/>}
             {!promotionsOpen && adminTab==='agenda' && !agendaExpanded && agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-expanded={!agendaMenuFolded} onClick={()=>setAgendaMenuFolded(v=>!v)}>{agendaMenuFolded?'Mostrar menú':'Plegar menú'}</button>}
             <button type="button" onClick={onLogout} style={{ background: 'none', border: '1px solid rgba(234, 220, 199, 0.4)', color: '#E4C687', padding: '6px 14px', borderRadius: '20px', fontSize: '11px', cursor: 'pointer' }}>
               {t('logout')}

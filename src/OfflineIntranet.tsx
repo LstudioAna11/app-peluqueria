@@ -14,6 +14,12 @@ const stamp = (date:string) => date ? new Date(date).toLocaleString('es-ES',{tim
 const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
 const button:React.CSSProperties = {padding:'11px 16px',border:'1px solid #B9955F',borderRadius:8,background:'#3E342C',color:'#F3E7D5',cursor:'pointer'};
 
+// lst-header-compact-v5: acceso a la consulta local desde la cabecera de agenda.
+const OfflineHeaderContext=React.createContext(false);
+export function OfflineHeaderButton(){
+  const available=React.useContext(OfflineHeaderContext);
+  return available?<button className="lst-header-offline-button" type="button" style={button} onClick={enterOfflineConsultation}>Consulta sin conexión</button>:null;
+}
 export function OfflineIntranet({children,unlocked,onLogout}:{children:React.ReactNode;unlocked:boolean;onLogout:()=>void}) {
   const [offline,setOffline] = useState(offlineConsultation);
   const [tab,setTab] = useState<'agenda'|'clients'>('agenda');
@@ -43,8 +49,8 @@ export function OfflineIntranet({children,unlocked,onLogout}:{children:React.Rea
   };
   if(!active)return <>{children}</>;
   return <>
-    {!offline && <div style={{background:'#29231F',color:'#E4C687',padding:'8px 16px',textAlign:'right'}}><button type="button" style={button} onClick={enterOfflineConsultation}>Consulta sin conexión</button></div>}
-    <div hidden={offline} style={{display:offline?'none':undefined}}>{children}</div>
+    {!offline && <div className="lst-offline-toolbar" style={{background:'#29231F',color:'#E4C687',padding:'8px 16px',textAlign:'right'}}> <button type="button" style={button} onClick={enterOfflineConsultation}>Consulta sin conexión</button></div>}
+    <div className="lst-offline-content" hidden={offline} style={{display:offline?'none':undefined}}><OfflineHeaderContext.Provider value={!offline}>{children}</OfflineHeaderContext.Provider></div>
     {offline && <main style={{minHeight:'100vh',background:'#29231F',color:'#F3E7D5',padding:20,fontFamily:'Arial, sans-serif'}}>
       <div style={{maxWidth:900,margin:'0 auto',display:'grid',gap:16}}>
         <div role="status" style={{border:'1px solid #B9955F',borderRadius:12,padding:18}}><h1 style={{fontSize:24,margin:'0 0 10px',color:'#E4C687'}}>Intranet · Solo consulta</h1>
