@@ -1428,8 +1428,9 @@ function StudioApp() {
   }, []);
   // lst-agenda-pantalla-v1 — una única altura para la rejilla, el arrastre y el ajuste de duración.
   // lst-agenda-fija-lateral-v2
-  const [agendaDensity,setAgendaDensity]=useState<'fit'|'compact'|'normal'|'large'>(()=>{try{const v=localStorage.getItem('lst-agenda-density-v2');return v==='compact'||v==='large'||v==='normal'||v==='fit'?v:'fit';}catch{return 'fit';}});
-  useEffect(()=>{try{localStorage.setItem('lst-agenda-density-v2',agendaDensity);}catch{}},[agendaDensity]);
+  // lst-agenda-fixed-v3
+  const [agendaDensity,setAgendaDensity]=useState<'fit'|'compact'|'normal'|'large'>(()=>{try{const v=localStorage.getItem('lst-agenda-density-v3');return v==='compact'||v==='large'||v==='normal'||v==='fit'?v:'fit';}catch{return 'fit';}});
+  useEffect(()=>{try{localStorage.setItem('lst-agenda-density-v3',agendaDensity);}catch{}},[agendaDensity]);
   const [agendaFitRow,setAgendaFitRow]=useState(12);
   const agendaRowHeight = compactAgenda ? 44 : agendaDensity==='fit' ? agendaFitRow : agendaDensity==='compact' ? 23 : agendaDensity==='large' ? 40 : 30;
 

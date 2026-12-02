@@ -655,44 +655,48 @@ export default function AdminPanelView(props: Props) {
             </div>
           </section>);
  const [promotionsOpen, setPromotionsOpen] = useState(false);
- // lst-agenda-fija-lateral-v2: calcular la altura real de la rejilla, sin alterar los intervalos.
+ // lst-agenda-fixed-v3: calcular desde la altura efectiva del contenedor, no desde el scroll del documento.
  useEffect(()=>{
    if(adminTab!=='agenda'||promotionsOpen)return;
-   const scroll=agendaScrollRef.current, controls=agendaControlsRef.current, right=agendaRightRef.current;
+   const scroll=agendaScrollRef.current,controls=agendaControlsRef.current,right=agendaRightRef.current;
    if(!scroll||!controls||!right)return;
-   const shell=scroll.closest('.studio-admin-shell');
-   const header=shell?.querySelector('.studio-admin-header');
-   const status=shell?.parentElement?.querySelector('.studio-live-status');
+   const shell=scroll.closest<HTMLElement>('.studio-admin-shell');
+   if(!shell)return;
+   const root=shell.parentElement;
+   const header=shell.querySelector('.studio-admin-header');
+   const status=root?.querySelector('.studio-live-status');
+   const desktop=window.matchMedia('(min-width:1100px) and (min-height:400px)');
    let frame=0;
+   const px=(v:string)=>parseFloat(v)||0;
    const update=()=>{
-     if(!window.matchMedia('(min-width:701px)').matches){scroll.style.removeProperty('--lst-agenda-height');props.setAgendaFitRow(30);return;}
-     const desktop=window.matchMedia('(min-width:1100px)').matches;
-     const top=scroll.getBoundingClientRect().top+window.scrollY;
-     const available=Math.max(150,Math.floor(window.innerHeight-top-40));
-     scroll.style.setProperty('--lst-agenda-height',available+'px');
-     const rightTop=right.getBoundingClientRect().top+window.scrollY;
-     right.style.setProperty('--lst-side-height',Math.max(150,Math.floor(window.innerHeight-rightTop-40))+'px');
-     if(!desktop||props.agendaDensity!=='fit'){props.setAgendaFitRow(30);return;}
+     if(!window.matchMedia('(min-width:701px)').matches){scroll.style.removeProperty('--lst-agenda-height');right.style.removeProperty('--lst-side-height');props.setAgendaFitRow(30);return;}
+     if(!desktop.matches||props.agendaDensity!=='fit'){
+       const available=Math.max(150,Math.floor(window.innerHeight-scroll.getBoundingClientRect().top-18));
+       scroll.style.setProperty('--lst-agenda-height',available+'px');
+       right.style.setProperty('--lst-side-height',Math.max(150,Math.floor(window.innerHeight-right.getBoundingClientRect().top-18))+'px');
+       props.setAgendaFitRow(30);return;
+     }
+     scroll.style.removeProperty('--lst-agenda-height');right.style.removeProperty('--lst-side-height');
      const grid=scroll.querySelector<HTMLElement>('.studio-agenda-grid');
      if(!grid||!grid.firstElementChild||!hoursList.length)return;
-     const scrollRect=scroll.getBoundingClientRect(), gridRect=grid.getBoundingClientRect();
-     const headerHeight=grid.firstElementChild.getBoundingClientRect().height;
-     const gridStyle=getComputedStyle(grid), scrollStyle=getComputedStyle(scroll);
-     const px=(v:string)=>parseFloat(v)||0;
-     const overhead=gridRect.top-scrollRect.top+headerHeight+px(gridStyle.paddingTop)+px(gridStyle.paddingBottom)+px(scrollStyle.paddingBottom)+px(scrollStyle.borderBottomWidth)+3;
-     const row=Math.max(7,Math.min(44,Math.floor((available-overhead)/hoursList.length)));
-     props.setAgendaFitRow(old=>old===row?old:row);
+     const gridRect=grid.getBoundingClientRect(),scrollRect=scroll.getBoundingClientRect();
+     const gs=getComputedStyle(grid),ss=getComputedStyle(scroll);
+     const heading=Math.max(...Array.from(grid.children).slice(0,1+(agendaViewMode==='week'?semanaActual.length:1)).map(el=>el.getBoundingClientRect().height));
+     const overhead=gridRect.top-scrollRect.top+heading+px(gs.paddingTop)+px(gs.paddingBottom)+px(gs.borderBottomWidth)+px(gs.borderTopWidth)+px(ss.paddingBottom)+px(ss.borderBottomWidth)+1;
+     const available=scrollRect.height-overhead;
+     const row=Math.max(1,Math.floor((available/hoursList.length)*100)/100);
+     props.setAgendaFitRow(prev=>Math.abs(prev-row)<0.009?prev:row);
+     scroll.scrollTop=0;scroll.scrollLeft=0;
    };
    const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
    const observer=new ResizeObserver(schedule);
-   [controls,header,status,scroll.querySelector('.asl-legend'),scroll.querySelector('.studio-agenda-grid > div:first-child'),scroll.parentElement].forEach(el=>{if(el)observer.observe(el);});
+   [root,shell,header,status,controls,scroll,scroll.querySelector('.asl-legend'),scroll.querySelector('.studio-agenda-grid > div:first-child')].forEach(el=>{if(el)observer.observe(el);});
    window.addEventListener('resize',schedule);schedule();
-   if(props.agendaDensity==='fit')scroll.scrollTop=0;
    return()=>{cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',schedule);};
  },[adminTab,promotionsOpen,agendaExpanded,agendaSummaryOpen,agendaMenuFolded,props.agendaDensity,hoursList.length,agendaViewMode,props.clientForAppointment]);
  const holidayWriteRef = useRef(false);
  const [holidayWriteBusy, setHolidayWriteBusy] = useState(false);
- return (<div className={`studio-admin-shell ${!promotionsOpen && agendaExpanded && adminTab === 'agenda' ? 'studio-agenda-expanded' : ''} ${!promotionsOpen && adminTab === 'agenda' ? 'lst-agenda-workspace lst-agenda-fija-lateral' : ''} ${!promotionsOpen&&adminTab==='agenda'&&props.agendaDensity==='fit'?'lst-agenda-fit-mode':''} ${agendaMenuFolded&&!promotionsOpen&&adminTab==='agenda'?'lst-agenda-menu-folded':''}`} style={{ maxWidth: '1680px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '25px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+ return (<div className={`studio-admin-shell ${!promotionsOpen && agendaExpanded && adminTab === 'agenda' ? 'studio-agenda-expanded' : ''} ${!promotionsOpen && adminTab === 'agenda' ? 'lst-agenda-workspace lst-agenda-fija-lateral lst-agenda-fixed-v3' : ''} ${!promotionsOpen&&adminTab==='agenda'&&props.agendaDensity==='fit'?'lst-agenda-fit-mode':''} ${agendaMenuFolded&&!promotionsOpen&&adminTab==='agenda'?'lst-agenda-menu-folded':''}`} style={{ maxWidth: '1680px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '25px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <style>{`
             .studio-desktop-nav { display: none; }
             
@@ -981,6 +985,57 @@ export default function AdminPanelView(props: Props) {
   .lst-agenda-fit-mode .studio-agenda-scroll [data-agenda-resize],.lst-agenda-fit-mode .studio-agenda-scroll [data-block-resize] { height:6px!important; font-size:8px!important; }
 }
 @media print { .lst-agenda-fija-lateral .lst-agenda-right { max-height:none!important; overflow:visible!important; } .lst-agenda-fija-lateral .studio-agenda-scroll { max-height:none!important; overflow:visible!important; } }
+
+/* lst-agenda-fixed-v3: cabecera centrada y espacio de trabajo fijo, solo en ordenador. */
+.lst-agenda-range-center {display:none;}
+.lst-agenda-header-actions {display:contents;}
+@media screen and (min-width:1100px) {
+  .lst-agenda-fixed-v3 .studio-admin-header {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);align-items:center;gap:8px;}
+  .lst-agenda-fixed-v3 .lst-agenda-header-actions {display:flex;justify-content:flex-end;align-items:center;gap:5px;flex-wrap:wrap;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center {display:flex;justify-content:center;min-width:0;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center .studio-agenda-date-navigation {display:flex;align-items:center;justify-content:center;gap:12px!important;flex:0 1 auto;min-width:0;width:100%;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center h3 {font-family:'Garet','Poppins',Arial,sans-serif!important;font-size:clamp(17px,1.65vw,24px)!important;font-weight:600!important;letter-spacing:0!important;line-height:1.2!important;color:#F1D8A3!important;text-shadow:none!important;text-wrap:balance;text-align:center;flex:0 1 auto;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center button {flex:0 0 29px;min-height:29px!important;min-width:29px!important;font-size:23px!important;line-height:1;}
+  .lst-agenda-fixed-v3 .lst-agenda-top .lst-agenda-range-inline {display:none!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-top .studio-agenda-toolbar {justify-content:flex-start;}
+  .lst-agenda-fixed-v3 .studio-desktop-nav > p {letter-spacing:1px!important;margin-bottom:3px!important;padding:0 4px!important;}
+  .lst-agenda-fixed-v3 .studio-desktop-nav > button {min-height:29px!important;padding:4px 6px!important;font-size:12px!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-right,.lst-agenda-fixed-v3 .lst-agenda-right > *, .lst-agenda-fixed-v3 .lst-agenda-quick > * {min-width:0;max-width:100%;box-sizing:border-box;}
+  .lst-agenda-fixed-v3 .lst-agenda-right .studio-calendar-tools > div {min-width:0;}
+  .lst-agenda-fixed-v3 .studio-calendar-tools .studio-mini-day {min-width:0!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-right .studio-day-summary small {overflow-wrap:anywhere;}
+  .lst-agenda-fixed-v3 .lst-agenda-quick .lst-online-controls {flex-wrap:wrap;}
+  .lst-agenda-fixed-v3 .lst-agenda-quick .lst-online-button {white-space:normal;}
+  .lst-agenda-fixed-v3 .lst-agenda-quick #agenda-search {min-width:0!important;box-sizing:border-box;}
+  .lst-agenda-fixed-v3 .lst-agenda-quick .lst-agenda-density select {max-width:calc(100% - 45px);}
+}
+@media screen and (min-width:1100px) and (min-height:400px) {
+  body:has(.lst-agenda-fixed-v3.lst-agenda-fit-mode) {overflow:hidden;}
+  div:has(> .lst-agenda-fixed-v3.lst-agenda-fit-mode) {height:100dvh!important;min-height:0!important;max-height:100dvh!important;box-sizing:border-box!important;padding:4px 6px!important;overflow:clip;}
+  div:has(> .lst-agenda-fixed-v3.lst-agenda-fit-mode) > .studio-live-status {flex:0 0 auto;padding:0 8px!important;gap:5px!important;font-size:10px!important;}
+  div:has(> .lst-agenda-fixed-v3.lst-agenda-fit-mode) > .studio-live-status button {min-height:23px!important;padding:2px 6px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode {flex:1 1 0;min-height:0;height:auto!important;grid-template-rows:auto minmax(0,1fr);align-items:stretch!important;box-sizing:border-box;padding:3px 4px!important;gap:4px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode > .studio-desktop-nav {grid-row:2;align-self:start;position:static!important;max-height:100%!important;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;gap:2px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode > .studio-admin-content {grid-row:2;display:flex;flex-direction:column;min-height:0;min-width:0;padding:4px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-layout {flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-calendar-main {min-height:0;height:100%;box-sizing:border-box;gap:3px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-top {flex:0 0 auto;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-scroll {flex:1 1 0;min-height:0;max-height:none!important;height:auto!important;overflow:hidden!important;overscroll-behavior:none!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-grid {row-gap:0!important;min-height:0;box-sizing:border-box;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-grid > div:first-child,.lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-day-heading {position:static!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-slot {box-sizing:border-box;min-height:0!important;min-width:0!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-appointment {padding:1px 3px!important;gap:0!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-appointment > div:first-child {gap:1px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-agenda-appointment > div:first-child > strong {font-size:9px!important;line-height:1.1!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-right {height:100%;max-height:none!important;min-height:0;overflow-y:auto;overflow-x:hidden;gap:3px;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-right > .studio-calendar-tools {gap:3px!important;padding:5px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-day-summary {gap:2px;margin-bottom:2px;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-summary-pending {margin-bottom:3px;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .studio-summary-pending button {padding:3px!important;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick {gap:3px;padding:5px;flex:0 0 auto;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick .pk-inventory {grid-template-columns:minmax(0,1fr);gap:2px;}
+  .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick .pk-stock,.lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick .lst-online-button {min-height:23px!important;padding:2px 4px!important;}
+}
           `}</style>
           <OnlineBookingToast alerts={props.onlineBookingAlerts} serviceNames={appointmentServiceNames} open={openOnlineBooking}/>
           <div className="studio-admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(212, 175, 55, 0.2)', paddingBottom: '15px' }}>
@@ -989,10 +1044,19 @@ export default function AdminPanelView(props: Props) {
 
             </div>
             </div>
+            {!promotionsOpen && adminTab==='agenda' && <div className="lst-agenda-range-center">
+                  <nav aria-label="Navegar por fechas de agenda" className="studio-agenda-date-navigation">
+                    <button type="button" aria-label={agendaViewMode==='week'?'Semana anterior':'Día anterior'} onClick={() => { const d=new Date(fechaSeleccionada);d.setDate(d.getDate()-(agendaViewMode==='week'?7:1));setFechaSeleccionada(d); }}>‹</button>
+                    <h3 aria-live="polite">{rangeLabel}</h3>
+                    <button type="button" aria-label={agendaViewMode==='week'?'Semana siguiente':'Día siguiente'} onClick={() => { const d=new Date(fechaSeleccionada);d.setDate(d.getDate()+(agendaViewMode==='week'?7:1));setFechaSeleccionada(d); }}>›</button>
+                  </nav>
+            </div>}
+            <div className="lst-agenda-header-actions">
             {!promotionsOpen && adminTab==='agenda' && !agendaExpanded && agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-expanded={!agendaMenuFolded} onClick={()=>setAgendaMenuFolded(v=>!v)}>{agendaMenuFolded?'Mostrar menú':'Plegar menú'}</button>}
             <button type="button" onClick={onLogout} style={{ background: 'none', border: '1px solid rgba(234, 220, 199, 0.4)', color: '#E4C687', padding: '6px 14px', borderRadius: '20px', fontSize: '11px', cursor: 'pointer' }}>
               {t('logout')}
             </button>
+            </div>
           </div>
           <nav className="studio-mobile-nav" aria-label="Navegación de 360studio" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8px' }}>
@@ -1048,7 +1112,7 @@ export default function AdminPanelView(props: Props) {
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#D6CBB8', fontSize: 12 }}>Fecha
                     <input aria-label="Elegir fecha de la agenda" type="date" value={formatDateKey(fechaSeleccionada)} onChange={event => { if (event.target.value) setFechaSeleccionada(new Date(event.target.value + 'T12:00:00')); }} style={{ padding: 8, background: '#221D19', color: '#FFF8EE', border: '1px solid rgba(196,154,88,.4)', borderRadius: 8, minWidth: 140 }} />
                   </label>
-                  <nav aria-label="Navegar por fechas de agenda" className="studio-agenda-date-navigation">
+                  <nav aria-label="Navegar por fechas de agenda" className="studio-agenda-date-navigation lst-agenda-range-inline">
                     <button type="button" aria-label={agendaViewMode==='week'?'Semana anterior':'Día anterior'} onClick={() => { const d=new Date(fechaSeleccionada);d.setDate(d.getDate()-(agendaViewMode==='week'?7:1));setFechaSeleccionada(d); }}>‹</button>
                     <h3 aria-live="polite">{rangeLabel}</h3>
                     <button type="button" aria-label={agendaViewMode==='week'?'Semana siguiente':'Día siguiente'} onClick={() => { const d=new Date(fechaSeleccionada);d.setDate(d.getDate()+(agendaViewMode==='week'?7:1));setFechaSeleccionada(d); }}>›</button>
