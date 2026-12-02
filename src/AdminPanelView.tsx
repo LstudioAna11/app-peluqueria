@@ -1036,10 +1036,23 @@ export default function AdminPanelView(props: Props) {
   .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick .pk-inventory {grid-template-columns:minmax(0,1fr);gap:2px;}
   .lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick .pk-stock,.lst-agenda-fixed-v3.lst-agenda-fit-mode .lst-agenda-quick .lst-online-button {min-height:23px!important;padding:2px 4px!important;}
 }
+
+/* lst-agenda-brand-center-v4: dos líneas centradas, compactas, sin alterar la vista móvil. */
+@media screen and (min-width:1100px) {
+  .lst-agenda-fixed-v3 .studio-admin-header {grid-template-columns:minmax(0,1fr) minmax(0,4fr) minmax(0,1fr)!important;grid-template-rows:auto auto;column-gap:6px!important;row-gap:2px!important;padding:0 0 3px!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-brand-center-v4 {grid-column:2;grid-row:1;justify-self:center;justify-content:center;flex-wrap:nowrap!important;gap:12px!important;min-width:0;}
+  .lst-agenda-fixed-v3 .lst-agenda-brand-center-v4 .studio-admin-brand {width:clamp(170px,19vw,228px)!important;height:42px!important;max-width:65%;object-fit:contain;image-rendering:auto;flex-shrink:0;}
+  .lst-agenda-fixed-v3 .lst-agenda-brand-center-v4 h2 {font-size:clamp(24px,2.1vw,30px)!important;color:#F1D8A3!important;line-height:1.05!important;letter-spacing:.035em!important;white-space:nowrap;margin:0!important;text-shadow:none!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-header-actions {grid-column:3;grid-row:1;justify-self:end;min-width:0;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center {grid-column:1/-1;grid-row:2;justify-self:center;width:100%;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center .studio-agenda-date-navigation {width:auto;max-width:100%;gap:10px!important;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center h3 {font-size:clamp(17px,1.55vw,22px)!important;line-height:1.2!important;white-space:normal;flex:0 1 auto;}
+  .lst-agenda-fixed-v3 .lst-agenda-range-center button {min-height:25px!important;min-width:27px!important;flex-basis:27px;}
+}
           `}</style>
           <OnlineBookingToast alerts={props.onlineBookingAlerts} serviceNames={appointmentServiceNames} open={openOnlineBooking}/>
           <div className="studio-admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(212, 175, 55, 0.2)', paddingBottom: '15px' }}>
-            <div style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}><img src={headerLogoSrc} alt={bizConfig.name} decoding="async" className="studio-admin-brand" style={{width:140,height:36,objectFit:'contain',mixBlendMode:'screen'}} onError={fallbackHeaderLogo}/><div>
+            <div className="lst-agenda-brand-center-v4" style={{display:'flex',alignItems:'center',gap:14,flexWrap:'wrap'}}><img src={headerLogoSrc} alt={bizConfig.name} decoding="async" className="studio-admin-brand" style={{width:140,height:36,objectFit:'contain',mixBlendMode:'screen'}} onError={fallbackHeaderLogo}/><div>
               <h2 style={{ color: '#E4C687', fontSize: '28px', margin: '0 0 3px 0', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em' }}>{t('adminMasterTitle')}</h2>
 
             </div>
