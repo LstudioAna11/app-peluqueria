@@ -223,22 +223,24 @@ export function StudioNews({admin=false,serviceOptions=[],onService,promotionCar
       .lst-news-footer{display:flex;justify-content:flex-end;margin-top:3px}
       @media(max-width:420px){.lst-news-portal h2{font-size:20px}.lst-news-feature{min-height:245px}.lst-news-feature-content{padding:58px 18px 16px}.lst-news-feature-content>h3{font-size:23px}.lst-news-portal .lst-news-article .lst-news-inner{padding:18px}}
     
-      /* lst-news-article-dark-v1 */
+      
+      /* lst-news-article-chocolate-v2 */
       .lst-news .lst-news-article,
       .lst-news .lst-news-portal .lst-news-article {
-        background: #2A211D;
+        background: #4B3026;
         color: #F3EBDD;
-        border-color: #8A6B43;
+        border-color: #B68B58;
       }
       .lst-news .lst-news-article .lst-news-cover,
       .lst-news .lst-news-portal .lst-news-article .lst-news-cover {
-        background: #2A211D;
+        background: #4B3026;
       }
       .lst-news .lst-news-article h3,
-      .lst-news .lst-news-portal .lst-news-article h3 { color: #E4C687; }
-      .lst-news .lst-news-article small { color: #D5B98C; }
-      .lst-news .lst-news-article .lst-news-lead { color: #E4D1B4; }
+      .lst-news .lst-news-portal .lst-news-article h3 { color: #F0CE91; }
+      .lst-news .lst-news-article small { color: #E7C99A; }
+      .lst-news .lst-news-article .lst-news-lead { color: #F0DCC2; }
       .lst-news .lst-news-article .lst-news-body { color: #F3EBDD; }
+
 `}</style>
     <header className="lst-news-header"><div><h2>{admin?t('newsAdminHeading'):t('portalNews')}</h2><p className="lst-news-sub">{admin?t('newsAdminIntro'):t('newsIntro')}</p></div><div className="lst-news-actions">
       {admin&&<button type="button" disabled={writing||uploading||busy} className="lst-news-primary" onClick={()=>{setDraft(emptyNews());setPreview(false);setError('');setMessage('');setDeleting(null);}}>{t('newsNew')}</button>}
