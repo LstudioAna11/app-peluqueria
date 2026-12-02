@@ -697,15 +697,11 @@ export default function AdminPanelView(props: Props) {
  },[adminTab,promotionsOpen,agendaExpanded,agendaSummaryOpen,agendaMenuFolded,props.agendaDensity,hoursList.length,agendaViewMode,props.clientForAppointment]);
  const holidayWriteRef = useRef(false);
  const [holidayWriteBusy, setHolidayWriteBusy] = useState(false);
- return (<div className={`studio-admin-shell ${!promotionsOpen && agendaExpanded && adminTab === 'agenda' ? 'studio-agenda-expanded' : ''} ${!promotionsOpen && adminTab === 'agenda' ? 'lst-agenda-workspace lst-agenda-fija-lateral lst-agenda-fixed-v3' : ''} ${agendaMenuFolded&&!promotionsOpen&&adminTab==='agenda'?'lst-agenda-menu-folded':''}`} style={{ maxWidth: '1680px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '25px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+ return (<div className={`studio-admin-shell ${!promotionsOpen && agendaExpanded && adminTab === 'agenda' ? 'lst-agenda-right-folded' : ''} ${!promotionsOpen && adminTab === 'agenda' ? 'lst-agenda-workspace lst-agenda-fija-lateral lst-agenda-fixed-v3' : ''} ${agendaMenuFolded&&!promotionsOpen&&adminTab==='agenda'?'lst-agenda-menu-folded':''}`} style={{ maxWidth: '1680px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '25px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <style>{`
             .studio-desktop-nav { display: none; }
             
-            .studio-agenda-expanded .studio-desktop-nav,
-            .studio-agenda-expanded .studio-mobile-nav,
-            .studio-agenda-expanded .studio-calendar-tools { display: none !important; }
-            .studio-agenda-expanded { grid-template-columns: minmax(0, 1fr) !important; max-width: 100% !important; }
-            .studio-agenda-expanded .studio-agenda-layout { grid-template-columns: minmax(0, 1fr) !important; }
+
             .studio-agenda-day-heading.studio-agenda-today { background: #C49A58 !important; color: #29231F !important; border-bottom: 2px solid #B98A3E !important; }
             .studio-agenda-slot.studio-agenda-today { background: rgba(201, 158, 82, 0.16) !important; }
             .studio-mini-day { border-radius: 50% !important; width: 25px; height: 25px; padding: 0 !important; justify-self: center; }
@@ -918,7 +914,7 @@ export default function AdminPanelView(props: Props) {
               .lst-agenda-workspace .lst-agenda-menu-toggle { display:inline-flex; align-items:center; }
               .lst-agenda-workspace.lst-agenda-menu-folded { grid-template-columns:minmax(0,1fr) !important; }
               .lst-agenda-workspace.lst-agenda-menu-folded > .studio-desktop-nav { display:none !important; }
-              .lst-agenda-workspace.studio-agenda-expanded { grid-template-columns:minmax(0,1fr) !important; }
+
               .lst-agenda-workspace .studio-calendar-tools { top:8px; gap:8px !important; }
             }
 
@@ -939,7 +935,7 @@ export default function AdminPanelView(props: Props) {
   .lst-agenda-fija-lateral .studio-desktop-nav > button { min-height:31px!important; padding:5px 7px!important; }
   .lst-agenda-fija-lateral .studio-admin-content { padding:5px!important; }
   .lst-agenda-fija-lateral .studio-agenda-layout { grid-template-columns:minmax(0,1fr) clamp(205px,19vw,252px)!important; gap:6px!important; align-items:start!important; }
-  .lst-agenda-fija-lateral .studio-agenda-layout.summary-closed,.lst-agenda-fija-lateral.studio-agenda-expanded .studio-agenda-layout { grid-template-columns:minmax(0,1fr) clamp(205px,19vw,252px)!important; }
+  .lst-agenda-fija-lateral .studio-agenda-layout.summary-closed { grid-template-columns:minmax(0,1fr) clamp(205px,19vw,252px)!important; }
   .lst-agenda-fija-lateral .studio-calendar-main { gap:4px!important; }
   .lst-agenda-fija-lateral .lst-agenda-top .studio-agenda-toolbar { display:flex; flex-wrap:wrap; gap:4px!important; align-items:center; }
   .lst-agenda-fija-lateral .lst-agenda-top .studio-agenda-toolbar button { min-height:27px!important; padding:3px 6px!important; font-size:11px!important; }
@@ -1069,6 +1065,16 @@ export default function AdminPanelView(props: Props) {
   .lst-agenda-fixed-v3 .lst-agenda-range-center h3 {font-size:clamp(14px,1.3vw,16px)!important;font-weight:600!important;line-height:1.2!important;margin:0!important;}
   .lst-agenda-fixed-v3 .lst-agenda-range-center button {min-height:23px!important;min-width:24px!important;flex-basis:24px;font-size:18px!important;}
 }
+/* lst-agenda-independent-panels-v1: izquierda y derecha se pliegan por separado. */
+@media (min-width:701px) {
+  .lst-agenda-workspace.lst-agenda-right-folded .lst-agenda-right {display:none!important;}
+}
+@media (min-width:1100px) {
+  .lst-agenda-fija-lateral.lst-agenda-right-folded .studio-agenda-layout {grid-template-columns:minmax(0,1fr)!important;}
+  .lst-agenda-workspace .studio-agenda-toolbar .lst-agenda-menu-toggle {display:inline-flex!important;white-space:nowrap;}
+}
+@media (max-width:700px) { .lst-agenda-right-toggle {display:none!important;} }
+
           `}</style>
           <OnlineBookingToast alerts={props.onlineBookingAlerts} serviceNames={appointmentServiceNames} open={openOnlineBooking}/>
           <div className="studio-admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(212, 175, 55, 0.2)', paddingBottom: '15px' }}>
@@ -1087,7 +1093,7 @@ export default function AdminPanelView(props: Props) {
             </div>}
             <div className="lst-agenda-header-actions">
             {!promotionsOpen && adminTab==='agenda' && <OfflineHeaderButton/>}
-            {!promotionsOpen && adminTab==='agenda' && !agendaExpanded && agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-expanded={!agendaMenuFolded} onClick={()=>setAgendaMenuFolded(v=>!v)}>{agendaMenuFolded?'Mostrar menú':'Plegar menú'}</button>}
+
             <button type="button" onClick={onLogout} style={{ background: 'none', border: '1px solid rgba(234, 220, 199, 0.4)', color: '#E4C687', padding: '6px 14px', borderRadius: '20px', fontSize: '11px', cursor: 'pointer' }}>
               {t('logout')}
             </button>
@@ -1106,8 +1112,8 @@ export default function AdminPanelView(props: Props) {
             </details>
           </nav>
 
-          <nav className="studio-desktop-nav" aria-label="Menú lateral de 360studio">
-            {!promotionsOpen && adminTab==='agenda' && !agendaExpanded && !agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-expanded={!agendaMenuFolded} onClick={()=>setAgendaMenuFolded(v=>!v)}>{agendaMenuFolded?'Mostrar menú':'Plegar menú'}</button>}
+          <nav id="lst-studio-management-nav" className="studio-desktop-nav" aria-label="Menú lateral de 360studio">
+            {!promotionsOpen && adminTab==='agenda' && !agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-controls="lst-studio-management-nav" aria-expanded={true} onClick={()=>setAgendaMenuFolded(true)}>Plegar menú</button>}
             <p style={{ color: '#C9BCA9', fontSize: '11px', letterSpacing: '2px', padding: '0 12px', margin: '0 0 12px' }}>GESTIÓN DEL STUDIO</p>
             {([['agenda', 'Agenda Maestra'], ['clients', 'Clientes'], ['catalog', 'Catálogo'], ['cash', 'Caja'], ['products', 'Productos'], ['config', 'Configuración'], ['detractors', `Buzón (${feedbackList.filter(f => !f.resolvedAt).length})`], ['crm', 'CRM e informes'], ['demands', 'Demanda perdida'], ['news', 'Novedades'], ['vouchers', 'Bonos'], ['club', 'L’Studio Club']] as const).map(([tab, label]) => <React.Fragment key={tab}><button type="button" key={tab} aria-current={!promotionsOpen && adminTab === tab ? 'page' : undefined} onClick={() => { setPromotionsOpen(false); setAdminTab(tab); }} style={{ width: '100%', textAlign: 'left', minHeight: '48px', padding: '14px', backgroundColor: !promotionsOpen && adminTab === tab ? 'rgba(201, 158, 82, 0.16)' : 'transparent', color: !promotionsOpen && adminTab === tab ? '#F3D994' : '#FFF8EE', border: !promotionsOpen && adminTab === tab ? '1px solid rgba(228, 198, 135, 0.45)' : '1px solid transparent', borderRadius: '9px', fontSize: '14px', cursor: 'pointer' }}>{label}</button></React.Fragment>)}
           <button type="button" aria-current={promotionsOpen ? "page" : undefined} onClick={() => { setAgendaExpanded(false); setPromotionsOpen(true); }} style={{minHeight:48,padding:14,borderRadius:9,border:"1px solid #C5A059",background:promotionsOpen ? "#C49A58" : "#322A25",color:promotionsOpen ? "#221D19" : "#FFF8EE",cursor:"pointer"}}>Promociones</button>
@@ -1140,6 +1146,7 @@ export default function AdminPanelView(props: Props) {
                 <details className="studio-mobile-summary"><summary>Resumen de hoy · {todaySummary.length} citas · {approvalSummaryCount + paymentSummaryCount} gestiones pendientes</summary>{renderCompactDaySummary()}</details>
                 <div className="lst-agenda-controls lst-agenda-top" ref={agendaControlsRef}>
 <div className="studio-agenda-toolbar" role="group" aria-label="Controles de agenda">
+                  {agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-controls="lst-studio-management-nav" aria-expanded={false} onClick={()=>setAgendaMenuFolded(false)}>Mostrar menú</button>}
                   <button type="button" onClick={() => setFechaSeleccionada(new Date())} style={{ padding: '9px 14px', border: '1px solid #C5A059', borderRadius: 8, cursor: 'pointer' }}>Hoy</button>
                   <div className="studio-agenda-view-switch" role="group" aria-label="Vista de agenda" style={{ display: 'flex', gap: 4 }}>
                     {(['day', 'week'] as const).map(view => <button type="button" key={view} aria-pressed={agendaViewMode === view} onClick={() => setAgendaViewMode(view)} style={{ padding: '9px 14px', border: '1px solid rgba(228,198,135,.35)', borderRadius: 8, cursor: 'pointer' }}>{view === 'day' ? 'Día' : 'Semana'}</button>)}
@@ -1154,7 +1161,7 @@ export default function AdminPanelView(props: Props) {
                   </nav>
                   <button className="studio-new-appointment" type="button" onClick={openMobileBooking} style={{ padding: '9px 16px', border: '1px solid #C5A059', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap' }}>+ Nueva cita</button>
                   <button ref={summaryToggle} className="studio-summary-toggle" type="button" aria-expanded={agendaSummaryOpen&&!agendaExpanded} aria-controls="studio-agenda-summary" onClick={()=>{if(agendaExpanded){setAgendaExpanded(false);setAgendaSummaryOpen(true);}else setAgendaSummaryOpen(v=>!v);}} style={{padding:'9px 12px',border:'1px solid #806340',borderRadius:8,cursor:'pointer'}}>Resumen{approvalSummaryCount+paymentSummaryCount>0?' · '+(approvalSummaryCount+paymentSummaryCount)+' pendientes':''}</button>
-                  <button type="button" aria-pressed={agendaExpanded} aria-label={agendaExpanded ? 'Volver a vista normal' : 'Ampliar agenda'} title={agendaExpanded ? 'Volver a vista normal' : 'Ampliar agenda'} onClick={() => setAgendaExpanded(previous => !previous)} style={{ display: 'grid', placeItems: 'center', marginInlineStart: 'auto', padding: 9, minWidth: 40, border: '1px solid rgba(196,154,88,.3)', borderRadius: 8, cursor: 'pointer' }}>{agendaExpanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}</button>
+                  <button className="lst-agenda-right-toggle" type="button" aria-expanded={!agendaExpanded} aria-controls="lst-studio-agenda-right" title={agendaExpanded?'Mostrar panel derecho':'Plegar panel derecho y ampliar agenda'} onClick={()=>setAgendaExpanded(previous=>!previous)} style={{display:'inline-flex',alignItems:'center',gap:5,marginInlineStart:'auto',padding:9,minWidth:40,border:'1px solid rgba(196,154,88,.3)',borderRadius:8,cursor:'pointer',whiteSpace:'nowrap'}}>{agendaExpanded?<Minimize2 size={16} aria-hidden="true"/>:<Maximize2 size={16} aria-hidden="true"/>}{agendaExpanded?'Mostrar derecha':'Plegar derecha'}</button>
                 </div>
                 </div>
                 <section className="studio-mobile-daily-agenda" aria-label="Agenda diaria móvil">
@@ -1196,7 +1203,7 @@ export default function AdminPanelView(props: Props) {
                   {renderDurationAgenda(agendaViewMode === 'week' ? semanaActual : [diaSeleccionadoObj])}
                 </div>
               </div>
-              <div className="lst-agenda-right" ref={agendaRightRef}>
+              <div id="lst-studio-agenda-right" className="lst-agenda-right" ref={agendaRightRef}>
               <aside hidden={!agendaSummaryOpen} id="studio-agenda-summary" aria-label="Resumen de agenda" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();closeSummary();}}} className="studio-calendar-tools" style={{ width: '280px', backgroundColor: '#322A25', border: '1px solid #3A312A', borderRadius: '12px', padding: '16px', boxShadow: '0 10px 30px rgba(0, 0, 0, 0.22)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                 <header className="studio-summary-header"><strong>Resumen</strong><button type="button" aria-label="Cerrar resumen" onClick={closeSummary}>×</button></header>
                 {renderCompactDaySummary()}
