@@ -1213,7 +1213,7 @@ Deno.serve(async (req: Request) => {
       if(req.method!=='POST')return json({error:'Método no permitido'},405);
       if(!isAdmin&&(!tokenRow.client_id||tokenRow.role!=='client'))return json({error:'Sesión de clienta necesaria'},403);
       const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-      const columns='id,title,summary,category,image_url,status,start_date,end_date,action,service_id,created_at,updated_at';
+      const columns='id,title,summary,category,image_url,status,start_date,end_date,action,service_id,created_at,updated_at,appearance';
       let query=admin.from('studio_news').select(action==='news-detail'?columns+',body':columns,{count:'exact'});
       if(!isAdmin)query=query.eq('status','published').or(`start_date.is.null,start_date.lte.${today}`).or(`end_date.is.null,end_date.gte.${today}`);
       if(action==='news-detail'){
@@ -1243,7 +1243,9 @@ Deno.serve(async (req: Request) => {
         return json({ok:true});
       }
       const d=body.item||{};
-      const item={title:String(d.title||'').trim(),summary:String(d.summary||'').trim(),body:String(d.body||'').trim(),category:String(d.category||''),image_url:String(d.image_url||'').trim(),status:String(d.status||''),start_date:d.start_date||null,end_date:d.end_date||null,action:String(d.action||'none'),service_id:d.service_id?String(d.service_id):null};
+      // lst-news-appearance-v1
+      if(d.appearance!==undefined&&!['dark','taupe','cream','chocolate'].includes(d.appearance))return json({error:'Estilo de publicación no válido'},400);
+      const item={...(d.appearance!==undefined?{appearance:d.appearance}:{}),title:String(d.title||'').trim(),summary:String(d.summary||'').trim(),body:String(d.body||'').trim(),category:String(d.category||''),image_url:String(d.image_url||'').trim(),status:String(d.status||''),start_date:d.start_date||null,end_date:d.end_date||null,action:String(d.action||'none'),service_id:d.service_id?String(d.service_id):null};
       if(!item.title||item.title.length>100||!item.summary||item.summary.length>240||!item.body||item.body.length>6000)return json({error:'Completa título (100), resumen (240) y texto (6000 caracteres).'},400);
       if(!['servicios','cuidados','studio','avisos'].includes(item.category)||!['draft','published'].includes(item.status)||!['none','service','booking'].includes(item.action))return json({error:'Tipo de publicación no válido'},400);
       const validDate=(v:unknown)=>v===null||(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v);

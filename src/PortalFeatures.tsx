@@ -1,3 +1,4 @@
+import {newsStyle,NewsStylePicker,NewsSummary,NewsBody} from './NewsEditorial';
 import {MethodPortal} from './MethodPortal';
 import spanish from './portalSpanish';
 import { ClientProductRoutine } from './Products';
@@ -135,7 +136,7 @@ type NewsOption={id:string;label:string};
 const newsToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const newsDate=(date:string,locale='es-ES')=>new Intl.DateTimeFormat(locale,{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Madrid'}).format(new Date(date.slice(0,10)+'T12:00:00Z'));
 function newsState(item:studioApi.StudioNewsSummary){return item.status==='draft'?'newsStateDraft':item.start_date&&item.start_date>newsToday()?'newsStateScheduled':item.end_date&&item.end_date<newsToday()?'newsStateEnded':'newsStatePublished';}
-const emptyNews=():studioApi.StudioNews=>({id:crypto.randomUUID(),title:'',summary:'',body:'',category:'studio',image_url:'',status:'draft',start_date:null,end_date:null,action:'none',service_id:null,created_at:'',updated_at:''});
+const emptyNews=():studioApi.StudioNews=>({id:crypto.randomUUID(),title:'',summary:'',body:'',category:'studio',appearance:'dark',image_url:'',status:'draft',start_date:null,end_date:null,action:'none',service_id:null,created_at:'',updated_at:''});
 export function StudioNews({admin=false,serviceOptions=[],onService,promotionCards,t=(key)=>spanish[key],locale}:{t?:(key:string)=>string;locale?:string;admin?:boolean;serviceOptions?:NewsOption[];onService?:(id:string,action:'service'|'booking')=>void;promotionCards?:React.ReactNode}){
   const newsCategory=(category:studioApi.StudioNews['category'])=>admin?NEWS_CATEGORIES[category]:t(({servicios:'newsServices',cuidados:'newsCare',studio:'newsLife',avisos:'newsNotices'})[category]);
   const [view,setView]=useState<'latest'|'list'|'detail'>(admin?'list':'latest');
@@ -180,9 +181,9 @@ export function StudioNews({admin=false,serviceOptions=[],onService,promotionCar
     catch(e){if(mounted.current)report(e);}
     finally{photoLock.current=false;if(mounted.current)setUploading(false);}
   };
-  const article=(item:studioApi.StudioNews,forPreview=false)=><article className="lst-news-article">
+  const article=(item:studioApi.StudioNews,forPreview=false)=><article className="lst-news-article" data-news-style={newsStyle(item.appearance)} data-news-notice={item.category==='avisos'?'true':undefined}>
     {item.image_url&&<img src={item.image_url} alt={item.title} loading="lazy" decoding="async" className="lst-news-cover"/>}
-    <div className="lst-news-inner"><small>{newsCategory(item.category)}</small><h3>{item.title||(admin?t('newsTitleLabel'):t('portalNews'))}</h3><p className="lst-news-lead">{item.summary}</p><p className="lst-news-body">{item.body||(admin?t('newsBodyPlaceholder'):'')}</p>
+    <div className="lst-news-inner"><small>{newsCategory(item.category)}</small><h3>{item.title||(admin?t('newsTitleLabel'):t('portalNews'))}</h3><NewsSummary item={item}/><NewsBody body={item.body||(admin?t('newsBodyPlaceholder'):'')}/>
       {item.action!=='none'&&item.service_id&&(forPreview||serviceOptions.some(s=>s.id===item.service_id))&&<button type="button" disabled={forPreview} className="lst-news-primary" onClick={()=>{if(!forPreview)onService?.(item.service_id!,item.action as 'service'|'booking');}}>{item.action==='booking'?t('chooseAndBook'):t('viewService')} <ArrowRight size={15}/></button>}
     </div></article>;
   // No empty placeholder or loading flash on the portal home. Keep all hooks above this return.
@@ -222,27 +223,39 @@ export function StudioNews({admin=false,serviceOptions=[],onService,promotionCar
       .lst-news-portal .lst-news-feature button{color:#F1D7B1;border-bottom:1px solid rgba(228,198,151,.55);min-height:44px;border-radius:0;padding:7px 0;gap:12px;font-size:11px}
       .lst-news-footer{display:flex;justify-content:flex-end;margin-top:3px}
       @media(max-width:420px){.lst-news-portal h2{font-size:20px}.lst-news-feature{min-height:245px}.lst-news-feature-content{padding:58px 18px 16px}.lst-news-feature-content>h3{font-size:23px}.lst-news-portal .lst-news-article .lst-news-inner{padding:18px}}
-      /* lst-news-article-taupe-v3 */
-      .lst-news .lst-news-article,
-      .lst-news .lst-news-portal .lst-news-article,
-      .lst-news-admin .lst-news-preview .lst-news-article,
-      .lst-news-admin .lst-news-client-preview .lst-news-article {
-        background: #B8AA9E;
-        color: #302720;
-        border-color: #99836A;
-      }
-      .lst-news .lst-news-article .lst-news-cover,
-      .lst-news .lst-news-portal .lst-news-article .lst-news-cover { background: #B8AA9E; }
-      .lst-news .lst-news-article h3,
-      .lst-news .lst-news-portal .lst-news-article h3,
-      .lst-news-admin .lst-news-preview .lst-news-article h3 { color: #533B27; }
-      .lst-news .lst-news-article small,
-      .lst-news-admin .lst-news-preview .lst-news-article small,
-      .lst-news-admin .lst-news-client-preview .lst-news-article small { color: #594B40; }
-      .lst-news .lst-news-article .lst-news-lead { color: #302720; }
-      .lst-news .lst-news-article .lst-news-body,
-      .lst-news-admin .lst-news-client-preview .lst-news-article .lst-news-body { color: #302720; }
-      /* fin lst-news-article-taupe-v3 */
+      /* lst-news-editorial-v1 */
+      .lst-news [data-news-style]{--news-bg:#29231F;--news-text:#F3EBDD;--news-title:#E4C687;--news-subtle:#D8C8B5;--news-line:#AD8C58;--news-chip:#40352A}
+      .lst-news [data-news-style="taupe"]{--news-bg:#B8AA9E;--news-text:#302720;--news-title:#533B27;--news-subtle:#4B3B30;--news-line:#776451;--news-chip:#C9BCAF}
+      .lst-news [data-news-style="cream"]{--news-bg:#F4EBDD;--news-text:#382D25;--news-title:#654625;--news-subtle:#62503E;--news-line:#A38A68;--news-chip:#E8DCCB}
+      .lst-news [data-news-style="chocolate"]{--news-bg:#4B3026;--news-text:#F3EBDD;--news-title:#F0CE91;--news-subtle:#E7C99A;--news-line:#B68B58;--news-chip:#604034}
+      .lst-news .lst-news-article[data-news-style],.lst-news .lst-news-feature[data-news-style],.lst-news-portal .lst-news-card[data-news-style]{background:var(--news-bg);color:var(--news-text);border:1px solid var(--news-line);border-radius:14px;overflow:hidden}
+      .lst-news .lst-news-article[data-news-style] .lst-news-cover,.lst-news .lst-news-feature[data-news-style]>img{position:static;inset:auto;display:block;width:100%;height:auto;max-height:360px;aspect-ratio:16/9;object-fit:cover;object-position:center;background:var(--news-bg);z-index:auto}
+      .lst-news .lst-news-feature[data-news-style]{display:flex;flex-direction:column;align-items:stretch;min-height:0;isolation:auto}
+      .lst-news .lst-news-feature[data-news-style]::after{display:none}
+      .lst-news .lst-news-article[data-news-style] .lst-news-inner,.lst-news .lst-news-feature[data-news-style] .lst-news-feature-content{padding:clamp(20px,4vw,36px);gap:16px;align-items:stretch}
+      .lst-news [data-news-style] h3,.lst-news .lst-news-article[data-news-style] h3,.lst-news .lst-news-feature[data-news-style] h3,.lst-news-portal .lst-news-card[data-news-style] h3{color:var(--news-title);font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;line-height:1.25;font-weight:400}
+      .lst-news .lst-news-article[data-news-style] h3,.lst-news .lst-news-feature[data-news-style] h3{font-size:clamp(23px,4.2vw,32px);max-width:none}
+      .lst-news .lst-news-article[data-news-style] small,.lst-news .lst-news-feature[data-news-style] small,.lst-news-portal .lst-news-card[data-news-style] small{color:var(--news-subtle);font-size:11px}
+      .lst-news .lst-news-article[data-news-style] .lst-news-inner>small,.lst-news .lst-news-feature[data-news-style] .lst-news-feature-content>small{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+      .lst-news .lst-news-article[data-news-style] .lst-news-lead,.lst-news .lst-news-feature[data-news-style] .lst-news-lead,.lst-news-portal .lst-news-card[data-news-style] .lst-news-lead{color:var(--news-text);font-size:14px;line-height:1.7;display:block;max-width:none;overflow:visible}
+      .lst-news .lst-news-article[data-news-style] .lst-news-body{color:var(--news-text);font-size:14px;line-height:1.8;white-space:pre-wrap;max-width:65ch}
+      .lst-news [data-news-notice="true"] .lst-news-inner,.lst-news [data-news-notice="true"] .lst-news-feature-content{text-align:center;align-items:center}
+      .lst-news [data-news-notice="true"] .lst-news-primary{align-self:center}
+      .lst-news [data-news-style] .lst-news-signature{border-top:1px solid var(--news-line);color:var(--news-title);font-family:Georgia,serif;font-size:16px;line-height:1.6;white-space:pre-wrap;padding-top:16px;margin-top:3px!important;width:100%;text-align:center}
+      .lst-news .lst-news-closure{display:grid;gap:10px;justify-items:center;width:100%;text-align:center}
+      .lst-news .lst-news-closure-label{color:var(--news-subtle);font-size:12px;line-height:1.5}
+      .lst-news .lst-news-dates-editorial{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+      .lst-news .lst-news-date-editorial{min-width:100px;padding:12px 16px;border:1px solid var(--news-line);border-radius:10px;background:var(--news-chip);display:grid;gap:2px;justify-items:center;color:var(--news-title)}
+      .lst-news .lst-news-date-editorial strong{font-family:Georgia,serif;font-size:32px;line-height:1.1;font-weight:400}
+      .lst-news .lst-news-date-editorial span{font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+      .lst-news .lst-news-date-editorial small{font-size:11px;color:var(--news-text)}
+      .lst-news .lst-news-feature[data-news-style] .lst-news-feature-content>button,.lst-news-portal .lst-news-card[data-news-style] button{color:var(--news-title);border-color:var(--news-line)}
+      .lst-news .lst-news-style-picker{display:grid;gap:8px}
+      .lst-news .lst-news-style-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:7px}
+      .lst-news .lst-news-style-swatches button{border:1px solid #AD8C58;min-height:42px;font-size:11px;padding:8px 4px}
+      .lst-news .lst-news-style-swatches button[aria-pressed="true"]{outline:2px solid #E4C687;outline-offset:2px;font-weight:700}
+      @media(max-width:420px){.lst-news .lst-news-article[data-news-style] .lst-news-inner,.lst-news .lst-news-feature[data-news-style] .lst-news-feature-content{padding:20px 16px;gap:14px}.lst-news .lst-news-date-editorial{min-width:86px;padding:12px}.lst-news .lst-news-style-swatches{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      /* fin lst-news-editorial-v1 */
 `}</style>
     <header className="lst-news-header"><div><h2>{admin?t('newsAdminHeading'):t('portalNews')}</h2><p className="lst-news-sub">{admin?t('newsAdminIntro'):t('newsIntro')}</p></div><div className="lst-news-actions">
       {admin&&<button type="button" disabled={writing||uploading||busy} className="lst-news-primary" onClick={()=>{setDraft(emptyNews());setPreview(false);setError('');setMessage('');setDeleting(null);}}>{t('newsNew')}</button>}
@@ -256,7 +269,7 @@ export function StudioNews({admin=false,serviceOptions=[],onService,promotionCar
       <label>{t('newsTitleLabel')}<input required maxLength={100} value={draft.title} onChange={e=>change({title:e.target.value})} placeholder={t('newsTitlePlaceholder')}/></label>
       <label>{t('newsSummaryLabel')}<textarea required maxLength={240} rows={2} value={draft.summary} onChange={e=>change({summary:e.target.value})}/></label>
       <label>{t('newsBodyLabel')}<textarea required maxLength={6000} rows={7} value={draft.body} onChange={e=>change({body:e.target.value})}/></label>
-      <div className="lst-news-fields"><label>Sección<select value={draft.category} onChange={e=>change({category:e.target.value as studioApi.StudioNews['category']})}>{Object.entries(NEWS_CATEGORIES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Visibilidad<select value={draft.status} onChange={e=>change({status:e.target.value as 'draft'|'published'})}><option value="draft">Borrador · solo intranet</option><option value="published">Publicar en el portal</option></select></label></div>
+      <NewsStylePicker value={draft.appearance} onChange={appearance=>{change({appearance});setPreview(true);}}/><div className="lst-news-fields"><label>Sección<select value={draft.category} onChange={e=>change({category:e.target.value as studioApi.StudioNews['category']})}>{Object.entries(NEWS_CATEGORIES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Visibilidad<select value={draft.status} onChange={e=>change({status:e.target.value as 'draft'|'published'})}><option value="draft">Borrador · solo intranet</option><option value="published">Publicar en el portal</option></select></label></div>
       <div className="lst-news-fields"><label>{t('newsStartLabel')}<input type="date" value={draft.start_date||''} onChange={e=>change({start_date:e.target.value||null})}/></label><label>{t('newsEndLabel')}<input type="date" min={draft.start_date||undefined} value={draft.end_date||''} onChange={e=>change({end_date:e.target.value||null})}/></label></div>
       <small>{t('newsDatesHelp')}</small>
       <label>{t('newsImageLabel')}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';void upload(file);}}/></label>
@@ -268,16 +281,16 @@ export function StudioNews({admin=false,serviceOptions=[],onService,promotionCar
     </fieldset>{uploading&&<p role="status">{t('newsPreparingPhoto')}</p>}{preview&&<div className="lst-news-preview"><small>{t('newsPortalPreview')}</small>{article(draft,true)}</div>}</form>}
     {busy&&<p role="status" className="lst-news-status">{t('portalLoading')}</p>}
     {view==='detail'&&detail?article(detail):!admin&&view==='latest'?<>
-      {list?.items.slice(0,1).map(item=><article key={item.id} className="lst-news-feature">
+      {list?.items.slice(0,1).map(item=><article key={item.id} className="lst-news-feature" data-news-style={newsStyle(item.appearance)} data-news-notice={item.category==='avisos'?'true':undefined}>
         {item.image_url&&<img src={item.image_url} alt="" loading="lazy" decoding="async"/>}
-        <div className="lst-news-feature-content"><small>{newsCategory(item.category)}</small><h3>{item.title}</h3><p>{item.summary}</p>
+        <div className="lst-news-feature-content"><small>{newsCategory(item.category)}</small><h3>{item.title}</h3><NewsSummary item={item}/>
           <button type="button" disabled={busy} aria-label={t('newsRead')+' · '+item.title} onClick={()=>void open(item.id)}>{t('newsRead')} <ArrowRight size={15}/></button>
         </div>
       </article>)}
       {!!list?.total&&<div className="lst-news-footer"><button type="button" onClick={()=>{setPage(0);setView('list');}}>{t('newsAll')} <ArrowRight size={14}/></button></div>}
     </>:<>
       {!busy&&list?.items.length===0&&<p className="lst-news-empty">{admin?t('newsAdminEmpty'):t('newsEmpty')}</p>}
-      <div className="lst-news-grid">{list?.items.map(item=><article key={item.id} className="lst-news-card">
+      <div className="lst-news-grid">{list?.items.map(item=><article key={item.id} className="lst-news-card" data-news-style={newsStyle(item.appearance)}>
         {item.image_url&&<img src={item.image_url} alt={item.title} loading="lazy" decoding="async" className="lst-news-cover"/>}<div className="lst-news-inner"><small>{newsCategory(item.category)}{admin?' · '+t(newsState(item)):''}</small><h3>{item.title}</h3><p className="lst-news-lead">{item.summary}</p><small>{newsDate(item.start_date||item.created_at,locale)}</small>
         <div className="lst-news-actions"><button type="button" disabled={busy||writing||uploading} onClick={()=>void open(item.id,admin)}>{admin?t('newsEdit'):t('newsRead')} <ArrowRight size={14}/></button>{admin&&<button type="button" disabled={writing||uploading||busy} onClick={()=>setDeleting(deleting===item.id?null:item.id)}>Eliminar</button>}</div>
         {admin&&deleting===item.id&&<div role="group" aria-label={t('newsConfirmDelete')}><p>{t('newsDeleteAsk')}</p><div className="lst-news-actions"><button type="button" disabled={writing||uploading} onClick={()=>void remove(item)}>{t('newsYesDelete')}</button><button type="button" disabled={writing} onClick={()=>setDeleting(null)}>{t('newsKeep')}</button></div></div>}

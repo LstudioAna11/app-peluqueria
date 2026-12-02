@@ -397,7 +397,9 @@ export const uploadClientPhoto=(token:string,details:{clientId:string;takenOn:st
 export const deleteClientPhoto=(token:string,clientId:string,id:string)=>call<{ok:true;cleanupPending:boolean}>('client-photo',{method:'DELETE',token,body:{clientId,id}});
 
 // Studio news: only summaries in lists; full text is requested on opening.
+export type StudioNewsAppearance='dark'|'taupe'|'cream'|'chocolate';
 export interface StudioNews {
+  appearance?:StudioNewsAppearance;
   id:string;title:string;summary:string;body:string;category:'servicios'|'cuidados'|'studio'|'avisos';
   image_url:string;status:'draft'|'published';start_date:string|null;end_date:string|null;
   action:'none'|'service'|'booking';service_id:string|null;created_at:string;updated_at:string;

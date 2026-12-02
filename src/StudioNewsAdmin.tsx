@@ -1,3 +1,4 @@
+import {newsStyle,NewsStylePicker,NewsSummary,NewsBody} from './NewsEditorial';
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight} from 'lucide-react';
 import * as studioApi from './studioApi';
@@ -8,7 +9,7 @@ type NewsOption={id:string;label:string};
 const newsToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const newsDate=(date:string)=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Madrid'}).format(new Date(date.slice(0,10)+'T12:00:00Z'));
 function newsState(item:studioApi.StudioNewsSummary,today=newsToday()){return item.status==='draft'?'Borrador':item.start_date&&item.start_date>today?'Programada':item.end_date&&item.end_date<today?'Finalizada':'Publicada';}
-const emptyNews=():studioApi.StudioNews=>({id:crypto.randomUUID(),title:'',summary:'',body:'',category:'studio',image_url:'',status:'draft',start_date:null,end_date:null,action:'none',service_id:null,created_at:'',updated_at:''});
+const emptyNews=():studioApi.StudioNews=>({id:crypto.randomUUID(),title:'',summary:'',body:'',category:'studio',appearance:'dark',image_url:'',status:'draft',start_date:null,end_date:null,action:'none',service_id:null,created_at:'',updated_at:''});
 export default function StudioNewsAdmin({admin=true,serviceOptions=[],onService}:{admin?:boolean;serviceOptions?:NewsOption[];onService?:(id:string,action:'service'|'booking')=>void}){
   const [filter,setFilter]=useState('Publicada'),[search,setSearch]=useState('');
   const [view,setView]=useState<'latest'|'list'|'detail'>(admin?'list':'latest');
@@ -73,9 +74,9 @@ export default function StudioNewsAdmin({admin=true,serviceOptions=[],onService}
   const totalPages=Math.max(1,Math.ceil(filtered.length/8)),currentPage=Math.min(page,totalPages-1),visible=filtered.slice(currentPage*8,currentPage*8+8);
   const setTab=(state:string)=>{setFilter(state);setPage(0);setDeleting(null);};
   const publicationDates=(item:studioApi.StudioNewsSummary)=>item.start_date&&item.end_date?'Del '+newsDate(item.start_date)+' al '+newsDate(item.end_date):item.start_date?'Desde '+newsDate(item.start_date):item.end_date?'Hasta '+newsDate(item.end_date):'Sin límite de fechas';
-  const article=(item:studioApi.StudioNews,forPreview=false)=><article className="lst-news-article">
+  const article=(item:studioApi.StudioNews,forPreview=false)=><article className="lst-news-article" data-news-style={newsStyle(item.appearance)} data-news-notice={item.category==='avisos'?'true':undefined}>
     {item.image_url&&<img src={item.image_url} alt={item.title} loading="lazy" decoding="async" className="lst-news-cover"/>}
-    <div className="lst-news-inner"><small>{NEWS_CATEGORIES[item.category]}</small><h3>{item.title||'Título de la novedad'}</h3><p className="lst-news-lead">{item.summary}</p><p className="lst-news-body">{item.body||'Aquí aparecerá el texto completo.'}</p>
+    <div className="lst-news-inner"><small>{NEWS_CATEGORIES[item.category]}</small><h3>{item.title||'Título de la novedad'}</h3><NewsSummary item={item}/><NewsBody body={item.body||'Aquí aparecerá el texto completo.'}/>
       {item.action!=='none'&&item.service_id&&(forPreview||serviceOptions.some(s=>s.id===item.service_id))&&<button type="button" disabled={forPreview} className="lst-news-primary" onClick={()=>{if(!forPreview)onService?.(item.service_id!,item.action as 'service'|'booking');}}>{item.action==='booking'?'Elegir y reservar':'Ver servicio'} <ArrowRight size={15}/></button>}
     </div></article>;
   // No empty placeholder or loading flash on the portal home. Keep all hooks above this return.
@@ -129,27 +130,39 @@ export default function StudioNewsAdmin({admin=true,serviceOptions=[],onService}
       .lst-news-client-preview{max-width:740px;margin:0 auto}.lst-news-admin .lst-news-client-preview .lst-news-portal{border-top:0;padding-top:0}.lst-news-admin .lst-news-client-preview .lst-news-body{color:#302822}.lst-news-admin .lst-news-client-preview .lst-news-article small{color:#705B40}
       .lst-news-admin .lst-news-preview .lst-news-article{margin-top:10px}.lst-news-admin .lst-news-preview .lst-news-article small{color:#705B40}.lst-news-admin .lst-news-preview .lst-news-article h3{color:#876431}.lst-news-admin .lst-news-preview .lst-news-article .lst-news-primary{align-self:flex-start}
       @media(max-width:800px){.lst-news-admin .lst-news-grid{grid-template-columns:1fr}.lst-news-admin .lst-news-card .lst-news-cover{height:120px}}@media(max-width:480px){.lst-news-admin .lst-news-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.lst-news-admin .lst-news-header>.lst-news-actions{width:100%}.lst-news-admin .lst-news-header>.lst-news-actions>button{flex:1}.lst-news-admin .lst-news-card .lst-news-actions{gap:6px}.lst-news-admin .lst-news-card .lst-news-actions>button{font-size:11px;padding:8px}.lst-news-admin .lst-news-card .lst-news-cover{height:100px}}
-      /* lst-news-article-taupe-v3 */
-      .lst-news .lst-news-article,
-      .lst-news .lst-news-portal .lst-news-article,
-      .lst-news-admin .lst-news-preview .lst-news-article,
-      .lst-news-admin .lst-news-client-preview .lst-news-article {
-        background: #B8AA9E;
-        color: #302720;
-        border-color: #99836A;
-      }
-      .lst-news .lst-news-article .lst-news-cover,
-      .lst-news .lst-news-portal .lst-news-article .lst-news-cover { background: #B8AA9E; }
-      .lst-news .lst-news-article h3,
-      .lst-news .lst-news-portal .lst-news-article h3,
-      .lst-news-admin .lst-news-preview .lst-news-article h3 { color: #533B27; }
-      .lst-news .lst-news-article small,
-      .lst-news-admin .lst-news-preview .lst-news-article small,
-      .lst-news-admin .lst-news-client-preview .lst-news-article small { color: #594B40; }
-      .lst-news .lst-news-article .lst-news-lead { color: #302720; }
-      .lst-news .lst-news-article .lst-news-body,
-      .lst-news-admin .lst-news-client-preview .lst-news-article .lst-news-body { color: #302720; }
-      /* fin lst-news-article-taupe-v3 */
+      /* lst-news-editorial-v1 */
+      .lst-news [data-news-style]{--news-bg:#29231F;--news-text:#F3EBDD;--news-title:#E4C687;--news-subtle:#D8C8B5;--news-line:#AD8C58;--news-chip:#40352A}
+      .lst-news [data-news-style="taupe"]{--news-bg:#B8AA9E;--news-text:#302720;--news-title:#533B27;--news-subtle:#4B3B30;--news-line:#776451;--news-chip:#C9BCAF}
+      .lst-news [data-news-style="cream"]{--news-bg:#F4EBDD;--news-text:#382D25;--news-title:#654625;--news-subtle:#62503E;--news-line:#A38A68;--news-chip:#E8DCCB}
+      .lst-news [data-news-style="chocolate"]{--news-bg:#4B3026;--news-text:#F3EBDD;--news-title:#F0CE91;--news-subtle:#E7C99A;--news-line:#B68B58;--news-chip:#604034}
+      .lst-news .lst-news-article[data-news-style],.lst-news .lst-news-feature[data-news-style],.lst-news-portal .lst-news-card[data-news-style]{background:var(--news-bg);color:var(--news-text);border:1px solid var(--news-line);border-radius:14px;overflow:hidden}
+      .lst-news .lst-news-article[data-news-style] .lst-news-cover,.lst-news .lst-news-feature[data-news-style]>img{position:static;inset:auto;display:block;width:100%;height:auto;max-height:360px;aspect-ratio:16/9;object-fit:cover;object-position:center;background:var(--news-bg);z-index:auto}
+      .lst-news .lst-news-feature[data-news-style]{display:flex;flex-direction:column;align-items:stretch;min-height:0;isolation:auto}
+      .lst-news .lst-news-feature[data-news-style]::after{display:none}
+      .lst-news .lst-news-article[data-news-style] .lst-news-inner,.lst-news .lst-news-feature[data-news-style] .lst-news-feature-content{padding:clamp(20px,4vw,36px);gap:16px;align-items:stretch}
+      .lst-news [data-news-style] h3,.lst-news .lst-news-article[data-news-style] h3,.lst-news .lst-news-feature[data-news-style] h3,.lst-news-portal .lst-news-card[data-news-style] h3{color:var(--news-title);font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;line-height:1.25;font-weight:400}
+      .lst-news .lst-news-article[data-news-style] h3,.lst-news .lst-news-feature[data-news-style] h3{font-size:clamp(23px,4.2vw,32px);max-width:none}
+      .lst-news .lst-news-article[data-news-style] small,.lst-news .lst-news-feature[data-news-style] small,.lst-news-portal .lst-news-card[data-news-style] small{color:var(--news-subtle);font-size:11px}
+      .lst-news .lst-news-article[data-news-style] .lst-news-inner>small,.lst-news .lst-news-feature[data-news-style] .lst-news-feature-content>small{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+      .lst-news .lst-news-article[data-news-style] .lst-news-lead,.lst-news .lst-news-feature[data-news-style] .lst-news-lead,.lst-news-portal .lst-news-card[data-news-style] .lst-news-lead{color:var(--news-text);font-size:14px;line-height:1.7;display:block;max-width:none;overflow:visible}
+      .lst-news .lst-news-article[data-news-style] .lst-news-body{color:var(--news-text);font-size:14px;line-height:1.8;white-space:pre-wrap;max-width:65ch}
+      .lst-news [data-news-notice="true"] .lst-news-inner,.lst-news [data-news-notice="true"] .lst-news-feature-content{text-align:center;align-items:center}
+      .lst-news [data-news-notice="true"] .lst-news-primary{align-self:center}
+      .lst-news [data-news-style] .lst-news-signature{border-top:1px solid var(--news-line);color:var(--news-title);font-family:Georgia,serif;font-size:16px;line-height:1.6;white-space:pre-wrap;padding-top:16px;margin-top:3px!important;width:100%;text-align:center}
+      .lst-news .lst-news-closure{display:grid;gap:10px;justify-items:center;width:100%;text-align:center}
+      .lst-news .lst-news-closure-label{color:var(--news-subtle);font-size:12px;line-height:1.5}
+      .lst-news .lst-news-dates-editorial{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+      .lst-news .lst-news-date-editorial{min-width:100px;padding:12px 16px;border:1px solid var(--news-line);border-radius:10px;background:var(--news-chip);display:grid;gap:2px;justify-items:center;color:var(--news-title)}
+      .lst-news .lst-news-date-editorial strong{font-family:Georgia,serif;font-size:32px;line-height:1.1;font-weight:400}
+      .lst-news .lst-news-date-editorial span{font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+      .lst-news .lst-news-date-editorial small{font-size:11px;color:var(--news-text)}
+      .lst-news .lst-news-feature[data-news-style] .lst-news-feature-content>button,.lst-news-portal .lst-news-card[data-news-style] button{color:var(--news-title);border-color:var(--news-line)}
+      .lst-news .lst-news-style-picker{display:grid;gap:8px}
+      .lst-news .lst-news-style-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:7px}
+      .lst-news .lst-news-style-swatches button{border:1px solid #AD8C58;min-height:42px;font-size:11px;padding:8px 4px}
+      .lst-news .lst-news-style-swatches button[aria-pressed="true"]{outline:2px solid #E4C687;outline-offset:2px;font-weight:700}
+      @media(max-width:420px){.lst-news .lst-news-article[data-news-style] .lst-news-inner,.lst-news .lst-news-feature[data-news-style] .lst-news-feature-content{padding:20px 16px;gap:14px}.lst-news .lst-news-date-editorial{min-width:86px;padding:12px}.lst-news .lst-news-style-swatches{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      /* fin lst-news-editorial-v1 */
 `}</style>
     <header className="lst-news-header"><div><h2>Novedades del portal</h2><p className="lst-news-sub">Publica, programa y revisa lo que ven tus clientas.</p></div><div className="lst-news-actions">
       {admin&&<button type="button" disabled={writing||uploading||busy} className="lst-news-primary" onClick={()=>{setDraft(emptyNews());setPreview(false);setError('');setMessage('');setDeleting(null);}}>+ Nueva publicación</button>}
@@ -163,7 +176,7 @@ export default function StudioNewsAdmin({admin=true,serviceOptions=[],onService}
       <label>Título<input required maxLength={100} value={draft.title} onChange={e=>change({title:e.target.value})} placeholder="Una novedad para tu cabello"/></label>
       <label>Resumen de la tarjeta<textarea required maxLength={240} rows={2} value={draft.summary} onChange={e=>change({summary:e.target.value})}/></label>
       <label>Texto completo<textarea required maxLength={6000} rows={7} value={draft.body} onChange={e=>change({body:e.target.value})}/></label>
-      <div className="lst-news-fields"><label>Sección<select value={draft.category} onChange={e=>change({category:e.target.value as studioApi.StudioNews['category']})}>{Object.entries(NEWS_CATEGORIES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Visibilidad<select value={draft.status} onChange={e=>change({status:e.target.value as 'draft'|'published'})}><option value="draft">Borrador · solo intranet</option><option value="published">Publicar en el portal</option></select></label></div>
+      <NewsStylePicker value={draft.appearance} onChange={appearance=>{change({appearance});setPreview(true);}}/><div className="lst-news-fields"><label>Sección<select value={draft.category} onChange={e=>change({category:e.target.value as studioApi.StudioNews['category']})}>{Object.entries(NEWS_CATEGORIES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Visibilidad<select value={draft.status} onChange={e=>change({status:e.target.value as 'draft'|'published'})}><option value="draft">Borrador · solo intranet</option><option value="published">Publicar en el portal</option></select></label></div>
       <div className="lst-news-fields"><label>Publicar desde (opcional)<input type="date" value={draft.start_date||''} onChange={e=>change({start_date:e.target.value||null})}/></label><label>Mostrar hasta (opcional)<input type="date" min={draft.start_date||undefined} value={draft.end_date||''} onChange={e=>change({end_date:e.target.value||null})}/></label></div>
       <small>Las fechas siguen el horario de Elche. La fecha final está incluida. Sin fechas, una publicación activa se muestra hasta que la retires.</small>
       <label>Foto pública de la novedad (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';void upload(file);}}/></label>
@@ -175,9 +188,9 @@ export default function StudioNewsAdmin({admin=true,serviceOptions=[],onService}
     </fieldset>{uploading&&<p role="status">Optimizando y preparando la foto…</p>}{preview&&<div className="lst-news-preview"><small>Vista previa del portal</small>{article(draft,true)}</div>}</form>}
     {busy&&<p role="status" className="lst-news-status">Cargando novedades…</p>}
     {view==='detail'&&detail?<div className="lst-news-client-preview"><p className="lst-news-status">Vista de clienta · {newsState(detail,today)}{newsState(detail,today)!=='Publicada'?' · Esta publicación no se muestra actualmente en el portal.':''}</p><div className="lst-news-portal">{article(detail,true)}</div><p className="lst-news-status">Los botones de servicio y reserva están desactivados en esta vista previa.</p></div>:!admin&&view==='latest'?<>
-      {list?.items.slice(0,1).map(item=><article key={item.id} className="lst-news-feature">
+      {list?.items.slice(0,1).map(item=><article key={item.id} className="lst-news-feature" data-news-style={newsStyle(item.appearance)} data-news-notice={item.category==='avisos'?'true':undefined}>
         {item.image_url&&<img src={item.image_url} alt="" loading="lazy" decoding="async"/>}
-        <div className="lst-news-feature-content"><small>{NEWS_CATEGORIES[item.category]}</small><h3>{item.title}</h3><p>{item.summary}</p>
+        <div className="lst-news-feature-content"><small>{NEWS_CATEGORIES[item.category]}</small><h3>{item.title}</h3><NewsSummary item={item}/>
           <button type="button" disabled={busy} aria-label={'Descubrir: '+item.title} onClick={()=>void open(item.id)}>Descubrir <ArrowRight size={15}/></button>
         </div>
       </article>)}
