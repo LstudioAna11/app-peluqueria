@@ -222,25 +222,27 @@ export function StudioNews({admin=false,serviceOptions=[],onService,promotionCar
       .lst-news-portal .lst-news-feature button{color:#F1D7B1;border-bottom:1px solid rgba(228,198,151,.55);min-height:44px;border-radius:0;padding:7px 0;gap:12px;font-size:11px}
       .lst-news-footer{display:flex;justify-content:flex-end;margin-top:3px}
       @media(max-width:420px){.lst-news-portal h2{font-size:20px}.lst-news-feature{min-height:245px}.lst-news-feature-content{padding:58px 18px 16px}.lst-news-feature-content>h3{font-size:23px}.lst-news-portal .lst-news-article .lst-news-inner{padding:18px}}
-    
-      
-      /* lst-news-article-chocolate-v2 */
+      /* lst-news-article-taupe-v3 */
       .lst-news .lst-news-article,
-      .lst-news .lst-news-portal .lst-news-article {
-        background: #4B3026;
-        color: #F3EBDD;
-        border-color: #B68B58;
+      .lst-news .lst-news-portal .lst-news-article,
+      .lst-news-admin .lst-news-preview .lst-news-article,
+      .lst-news-admin .lst-news-client-preview .lst-news-article {
+        background: #B8AA9E;
+        color: #302720;
+        border-color: #99836A;
       }
       .lst-news .lst-news-article .lst-news-cover,
-      .lst-news .lst-news-portal .lst-news-article .lst-news-cover {
-        background: #4B3026;
-      }
+      .lst-news .lst-news-portal .lst-news-article .lst-news-cover { background: #B8AA9E; }
       .lst-news .lst-news-article h3,
-      .lst-news .lst-news-portal .lst-news-article h3 { color: #F0CE91; }
-      .lst-news .lst-news-article small { color: #E7C99A; }
-      .lst-news .lst-news-article .lst-news-lead { color: #F0DCC2; }
-      .lst-news .lst-news-article .lst-news-body { color: #F3EBDD; }
-
+      .lst-news .lst-news-portal .lst-news-article h3,
+      .lst-news-admin .lst-news-preview .lst-news-article h3 { color: #533B27; }
+      .lst-news .lst-news-article small,
+      .lst-news-admin .lst-news-preview .lst-news-article small,
+      .lst-news-admin .lst-news-client-preview .lst-news-article small { color: #594B40; }
+      .lst-news .lst-news-article .lst-news-lead { color: #302720; }
+      .lst-news .lst-news-article .lst-news-body,
+      .lst-news-admin .lst-news-client-preview .lst-news-article .lst-news-body { color: #302720; }
+      /* fin lst-news-article-taupe-v3 */
 `}</style>
     <header className="lst-news-header"><div><h2>{admin?t('newsAdminHeading'):t('portalNews')}</h2><p className="lst-news-sub">{admin?t('newsAdminIntro'):t('newsIntro')}</p></div><div className="lst-news-actions">
       {admin&&<button type="button" disabled={writing||uploading||busy} className="lst-news-primary" onClick={()=>{setDraft(emptyNews());setPreview(false);setError('');setMessage('');setDeleting(null);}}>{t('newsNew')}</button>}
