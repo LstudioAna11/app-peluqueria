@@ -71,6 +71,7 @@ const rawCall = async <T = Record<string, unknown>>(
   if (opts.token) headers["Authorization"] = `Bearer ${opts.token}`;
   const res = await fetch(`${EDGE_FUNCTION_URL}/${encodeURIComponent(action)}`, {
     method: opts.method || "POST",
+    ...(action === "branding" || action === "public-catalog" ? { cache: "no-store" as RequestCache } : {}),
     headers,
     body: opts.method === "GET" || opts.method === "HEAD" || opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });
@@ -357,7 +358,7 @@ export const submitFeedback = (token: string, feedback: { id: string; rating: nu
 export const updateFeedbackStatus = (token: string, id: string, resolved: boolean) =>
   call<{ ok: true; resolvedAt: string | null }>('feedback-status', { method: 'PUT', token, body: { id, resolved } });
 
-export const fetchPublicBranding = () => call<{ brandLogoUrl: string | null; headerLogoUrl: string | null }>('branding', { method: 'GET' });
+export const fetchPublicBranding = () => call<{ brandLogoUrl: string | null; headerLogoUrl: string | null; showPrices?: boolean }>('branding', { method: 'GET' });
 
 export const fetchOfficialHolidays = (token: string, year: number) => call<{days:any[];state:any}>('official-holidays',{token,body:{year}});
 export const refreshOfficialHolidays = (token: string, year: number) => call<any>('official-holidays-refresh',{token,body:{year}});

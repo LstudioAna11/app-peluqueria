@@ -440,7 +440,7 @@ export interface BusinessConfig {
 }
 
 const INITIAL_BUSINESS_CONFIG: BusinessConfig = {
-  showPrices: true,
+  showPrices: false,
   employees: [],
   advancePaymentEnabled: true,
   advancePaymentThresholdMinutes: 120,
@@ -1517,7 +1517,42 @@ function StudioApp() {
   const [tempConfig, setTempConfigState] = useState<BusinessConfig>(() => structuredClone(bizConfig));
   const [employeePhotoBusy, setEmployeePhotoBusy] = useState<string | null>(null);
   const employeePhotoBusyRef = useRef(false);
-  const portalShowsPrices = bizConfig.showPrices !== false;
+  // lst-portal-price-policy-v1: never trust cached or default prices in the portal.
+  const [portalPricePolicy, setPortalPricePolicy] = useState<{screen: string; visible: boolean} | null>(null);
+  const portalShowsPrices = portalPricePolicy?.screen === currentScreen && portalPricePolicy.visible === true;
+  useEffect(() => {
+    if (!studioApi.serverConfigured || currentScreen === 'adminPanel' || currentScreen === 'adminLogin') return;
+    let disposed = false;
+    let generation = 0;
+    const hide = () => { generation++; if (!disposed) setPortalPricePolicy(null); };
+    const refresh = (reset: boolean) => {
+      if (disposed) return;
+      if (reset) hide();
+      if (document.visibilityState === 'hidden' || !navigator.onLine) { hide(); return; }
+      const request = ++generation;
+      void statusWithTimeout(studioApi.fetchPublicBranding()).then(result => {
+        if (!disposed && request === generation) setPortalPricePolicy({screen: currentScreen, visible: result.showPrices === true});
+      }).catch(() => {
+        if (!disposed && request === generation) setPortalPricePolicy(null);
+      });
+    };
+    const resume = () => refresh(true);
+    const visibility = () => { if (document.visibilityState === 'visible') resume(); else hide(); };
+    resume();
+    const timer = window.setInterval(() => refresh(false), 30000);
+    window.addEventListener('focus', resume);
+    window.addEventListener('online', resume);
+    window.addEventListener('offline', hide);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      disposed = true; generation++;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('online', resume);
+      window.removeEventListener('offline', hide);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, [currentScreen]);
   const [professionalsLoading, setProfessionalsLoading] = useState(false);
   const [professionalsError, setProfessionalsError] = useState('');
   const [professionalsReload, setProfessionalsReload] = useState(0);
@@ -2631,7 +2666,7 @@ function StudioApp() {
     const preview = promotionPreview();
     return <section style={{ border: '1px solid #C99E52', borderRadius: 10, padding: 12, margin: '10px 0', color: '#E4C687', fontSize: 13 }}>
       <strong>Promoción: {selectedPromotion?.title || 'No disponible'}</strong>
-      {preview.discount ? <p>{preview.discount.serviceName}{preview.discount.variantName ? ' · ' + preview.discount.variantName : ''}: <del>{preview.discount.originalAmount.toFixed(2)} €</del> → <strong>{preview.discount.finalAmount.toFixed(2)} €</strong> (−{preview.discount.percent} %). Los otros servicios conservan su precio.</p> : <p role="status">{preview.error}</p>}
+      {preview.discount ? <p>{preview.discount.serviceName}{preview.discount.variantName ? ' · ' + preview.discount.variantName : ''}{portalShowsPrices ? <>: <del>{preview.discount.originalAmount.toFixed(2)} €</del> → <strong>{preview.discount.finalAmount.toFixed(2)} €</strong> (−{preview.discount.percent} %). Los otros servicios conservan su precio.</> : <> · Descuento del {preview.discount.percent} %.</>}</p> : <p role="status">{preview.error}</p>}
       <button type="button" onClick={() => { setSelectedPromotionId(null); setSelectedPromotionOrigin(null); }} style={{ minHeight: 44, background: 'transparent', border: '1px solid #67543C', color: '#FFF8EE', borderRadius: 6 }}>Continuar sin promoción</button>
     </section>;
   };
@@ -3430,7 +3465,9 @@ function StudioApp() {
     if (studioApi.serverConfigured && studioApi.currentToken() && studioApi.storedRole()) {
       void portalEntry.restore();
     } else if (studioApi.serverConfigured) {
-      studioApi.fetchPublicCatalog<{ catalog: { category?: CatalogCategory }[]; employees?: { id: string; name: string; role: string; photo: string; status: string }[] }>().then(data => {
+      studioApi.fetchPublicCatalog<{ catalog: { category?: CatalogCategory }[]; employees?: { id: string; name: string; role: string; photo: string; status: string }[]; showPrices?: boolean }>().then(data => {
+        // A public response must not overwrite an authenticated catalogue after login.
+        if (studioApi.currentToken()) return;
         if (Array.isArray(data?.employees) && data.employees.length) {
           setBizConfig(prev => {
             const merged = { ...prev, employees: data.employees as any };
@@ -3451,8 +3488,7 @@ function StudioApp() {
           }));
         if (!serverCatalog.length) return;
         setCatalog(serverCatalog);
-        privateStorage.setItem('lst_master_catalog', JSON.stringify(serverCatalog));
-        setSavedCatalogSnapshot(JSON.stringify(serverCatalog));
+        // Public catalogue may have blank prices; persist only the authenticated master catalogue.
       }).catch(() => undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -4742,6 +4778,7 @@ function StudioApp() {
   };
 
   const renderBookedServicePrice = (appointment: Appointment, item: { sub: SubService; variant: ServiceVariant | null;appointmentDiscount?:AppointmentDiscount }) => {
+    if (currentScreen !== 'adminPanel' && !portalShowsPrices) return <span style={{ display: 'block', color: '#E4C687', fontSize: 13 }}>{item.variant?.duration || item.sub.duration}</span>;
     if(item.appointmentDiscount){const adjustment=item.appointmentDiscount;return <span style={{display:'flex',flexWrap:'wrap',gap:7,color:'#E4C687',fontSize:13}}><del style={{color:'#D6CBB8'}}>{adjustment.originalPrice}</del><strong>{item.variant?.price??item.sub.price}</strong><span>· {adjustment.kind==='gift'?'Obsequio':adjustment.kind==='price'?'Precio de esta cita':'Descuento'} · {item.variant?.duration||item.sub.duration}</span></span>;} 
     const discount = appointment.promotion;
     const duration = item.variant?.duration || item.sub.duration;
