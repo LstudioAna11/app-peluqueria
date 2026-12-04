@@ -474,3 +474,6 @@ export const fetchControlSnapshot = async <T>(token:string):Promise<T> => {
 
 // lst-online-agenda-events-v2
 export const onlineAgendaEvents = <T>(token:string,eventId?:string) => call<T>('online-agenda-events',{token,body:eventId?{operation:'review',eventId}:{operation:'list'}});
+
+// lst-image-optimizer-v1
+export const imageOptimizerRequest = <T>(token:string,body:Record<string,unknown>) => call<T>('image-optimizer',{token,body});
