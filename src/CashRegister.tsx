@@ -9,6 +9,7 @@ import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
 import type { CashQuickService } from './cashQuickServices';
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
 import './cash-register.css';
+import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
 
 type Method = 'cash' | 'card' | 'bizum' | 'transfer' | 'courtesy' | 'mixed';
 type Kind = 'sale' | 'refund' | 'cash_in' | 'cash_out' | 'courtesy';
@@ -1096,8 +1097,20 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   const [confirmedSale, setConfirmedSale] = useState<{ movement: Movement; receivedCents: number | null }>();
   const confirmedSaleSection = useRef<HTMLElement>(null);
   const confirmationTitleId = useId();
-  const [retry, setRetry] = useState<Command>();
+  // lst-cash-recovery-v1: restore the same command after reopening the private session.
+  const [retry, setRetry] = useState<Command>(()=>{try{return readCashPending<Command>()}catch{return undefined}});
+  const [recoveryIssue,setRecoveryIssue]=useState('');
+  const [reviewRejected,setReviewRejected]=useState(false);
   const lock = useRef(false);
+  const refreshRecovery=useCallback(()=>{
+    try{const p=readCashPending<Command>();setRetry(old=>p||(old?.operation==='invoice'?old:undefined));setRecoveryIssue('');}
+    catch(e){setRecoveryIssue(e instanceof Error?e.message:'No se pudo consultar la recuperación de Caja.');}
+  },[]);
+  useEffect(()=>{
+    refreshRecovery();const changed=(e:StorageEvent)=>{if(e.key===null||e.key===cashRecoveryStorageKey())refreshRecovery();};
+    window.addEventListener(cashRecoveryEvent,refreshRecovery);window.addEventListener('storage',changed);
+    return()=>{window.removeEventListener(cashRecoveryEvent,refreshRecovery);window.removeEventListener('storage',changed);};
+  },[refreshRecovery]);
   const [opening, setOpening] = useState('');
   const [counted, setCounted] = useState('');
   const [terminal, setTerminal] = useState('');
@@ -1167,8 +1180,20 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
 
   async function send(command: Command) {
     if (lock.current) return;
-    lock.current = true;
+    lock.current=true;setBusy(true);
+    try{await withCashRecoveryLock(()=>sendLocked(command));}
+    catch(e){setError(e instanceof Error?e.message:'No se pudo preparar la recuperación de Caja.');refreshRecovery();}
+    finally{lock.current=false;setBusy(false);}
+  }
+  async function sendLocked(command:Command){
+    const existing=readCashPending<Command>();
+    if(existing&&(existing.id!==command.id||existing.operation!==command.operation))throw new Error('Resuelve primero la operación pendiente de Caja.');
+    if(existing&&appointmentId&&existing.appointmentId!==appointmentId)throw new Error('Abre Caja general para resolver la operación pendiente de otra cita.');
+    command=existing||command;
     const payload = { ...command, id: command.id || crypto.randomUUID() };
+    const persistent=payload.operation!=='invoice';
+    let sent=false;
+    setReviewRejected(false);
     const cashOperation = payload.operation === 'record-extras' ? payload.baseOperation : payload.operation;
     const isRecord = cashOperation === 'record' || cashOperation === 'record-discount' || cashOperation === 'record-courtesy' || cashOperation === 'record-named';
     setBusy(true);
@@ -1176,6 +1201,8 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     setNotice('');
     if (isRecord || payload.operation === 'close') setConfirmedSale(undefined);
     try {
+      if(persistent){await saveCashPending(payload);setRetry(payload);}
+      sent=true;
       const result = await request<{ ok: boolean; shiftId?: string; movement?: Omit<Movement, 'refunded'> }>(payload);
       if (!result.ok) throw new Error('La caja no ha confirmado el guardado.');
       if (payload.operation === 'record-extras' && (!Array.isArray(command.extras) ||
@@ -1196,6 +1223,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
           throw new Error('La caja no ha confirmado el reparto del cobro.');
         }
       }
+      if(persistent)await clearCashPending(payload);
       setRetry(undefined);
       const sale = isRecord && result.movement && (result.movement.kind === 'sale' || result.movement.kind === 'courtesy') && result.movement.id === payload.id
         ? { ...result.movement, refunded: false }
@@ -1228,23 +1256,32 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
       setLoading(true);
       setReload(value => value + 1);
     } catch (reason) {
-      const rejected = reason instanceof StudioApiError && reason.status < 500;
-      setRetry(rejected ? undefined : payload);
-      setError(rejected ? reason.message : 'No se pudo comprobar el guardado. Reintenta esta misma operación antes de registrar otra.');
-      if (rejected && reason.status === 409) {
-        setLoading(true);
-        setReload(value => value + 1);
-      }
-    } finally {
-      lock.current = false;
-      setBusy(false);
+      const rejected=sent&&reason instanceof StudioApiError&&[400,409,422].includes(reason.status);
+      if(persistent&&rejected&&!existing){
+        try{await clearCashPending(payload);setRetry(undefined);}
+        catch(e){setRetry(payload);setError('El servidor rechazó la operación, pero no se pudo liberar su registro protegido. Reintenta la misma operación.');return;}
+      }else if(persistent){
+        refreshRecovery();
+        if(rejected&&existing)setReviewRejected(true);
+      }else{setRetry(rejected?undefined:payload);}
+      setError(!sent?'No se ha enviado la operación. '+(reason instanceof Error?reason.message:'Revisa el almacenamiento protegido.'):
+        rejected?(reason as StudioApiError).message+(existing?' Comprueba los movimientos antes de liberar la recuperación.':''):
+        'No se pudo comprobar el guardado. Conservamos la operación; no vuelvas a cobrar físicamente. Reintenta solo el registro.');
+      if(rejected){setLoading(true);setReload(value=>value+1);}
     }
+  }
+  async function resolveRejected(){
+    if(!retry||!reviewRejected||lock.current||!window.confirm('¿Has comprobado en Movimientos, cierres y en el datáfono que no hay un cobro duplicado ni un registro pendiente de conciliar? Esto libera solamente la recuperación local; no cancela ni devuelve dinero.'))return;
+    const p=retry;lock.current=true;setBusy(true);
+    try{await withCashRecoveryLock(()=>clearCashPending(p));setRetry(undefined);setReviewRejected(false);setError('');setNotice('Recuperación liberada manualmente.');setReload(v=>v+1);}
+    catch(e){setError(e instanceof Error?e.message:'No se pudo liberar la recuperación.');}
+    finally{lock.current=false;setBusy(false);}
   }
 
   const shift = state?.shift;
   const activeShift = state?.openShift;
   const totals = state?.totals;
-  const blocked = busy || giftBusy || loading || !!retry;
+  const blocked = busy || giftBusy || loading || !!retry || !!recoveryIssue;
   const expected = shift && totals ? shift.opening_cents + totals.cash + totals.cashIn - totals.cashOut : 0;
   const appointmentCourtesy = state?.movements.some(movement => movement.kind === 'courtesy');
   const appointmentPaid = appointmentCourtesy || state?.movements.some(movement => movement.kind === 'sale' && !movement.refunded);
@@ -1488,7 +1525,16 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     {loading && <p className="cash-message" role="status">Consultando caja…</p>}
     {error && <p className="cash-message cash-error" role="alert">{error}</p>}
     {notice && <p className="cash-message cash-success" role="status"><Check size={16} aria-hidden="true" />{notice}</p>}
-    {retry && <button type="button" disabled={busy} onClick={() => void send(retry)}>Reintentar guardado</button>}
+    {recoveryIssue&&<div className="cash-message cash-error" role="alert">{recoveryIssue}<button type="button" onClick={()=>window.location.reload()}>Recargar sesión</button></div>}
+    {retry&&<section className="cash-card" style={{border:'1px solid #E5BFAB'}} aria-label="Recuperación de Caja">
+      <h3 style={{color:'#E5BFAB'}}>Operación pendiente de comprobar</h3>
+      <p>{retry.operation==='open'?'Apertura de caja':retry.operation==='close'?'Cierre de caja':retry.operation==='invoice'?'Número de factura':retry.kind==='refund'?'Devolución':retry.kind==='cash_in'?'Entrada de efectivo':retry.kind==='cash_out'?'Salida de efectivo':'Registro de cobro'}{typeof retry.amountCents==='number'?' · '+money(retry.amountCents):''}</p>
+      {retry.operation!=='invoice'&&<small>La operación se conserva protegida en este navegador. Reintenta el registro, no el pago físico.</small>}
+      {appointmentId&&retry.operation!=='invoice'&&retry.appointmentId!==appointmentId?<p>Abre Caja general para recuperar esta operación.</p>:<div className="cash-actions">
+        <button type="button" className="cash-primary" disabled={busy||!!recoveryIssue} onClick={()=>void send(retry)}>Comprobar / reintentar guardado</button>
+        {reviewRejected&&<button type="button" disabled={busy||!!recoveryIssue} onClick={()=>void resolveRejected()}>Liberar tras comprobar movimientos</button>}
+      </div>}
+    </section>}
     <div className="cash-panel" hidden={!appointment && cashTab !== 'checkout'}
       role={appointment ? undefined : 'tabpanel'} id={appointment ? undefined : cashPanelId + '-panel-checkout'}
       aria-labelledby={appointment ? undefined : cashPanelId + '-tab-checkout'}>

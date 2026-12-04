@@ -1,5 +1,6 @@
 // Only application data, never authentication tokens, is routed through this cache.
 const PRIVATE_KEYS = new Set([
+  'lst_cash_pending_v1',
   'lst_maintenance_pending',
   'lst_raffle_pending',
   'lst_club_pending', 'lst_memories_pending', 'lst_business_config', 'lst_studio_clientes_ids', 'lst_studio_appointments',
