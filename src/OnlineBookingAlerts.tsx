@@ -6,7 +6,9 @@ import {currentToken,storedRole,onlineAgendaEvents} from './studioApi';
 type AgendaEvent={id:string;appointment_id:string;kind:'created'|'changed'|'cancelled'|'restored';previous_start:string|null;starts_at:string;occurred_at:string;reviewed_at:string|null};
 type AgendaFeed={events:AgendaEvent[];pendingCount:number};
 const eventNames={created:'Nueva reserva',changed:'Cita modificada',cancelled:'Cita cancelada',restored:'Cita recuperada'};
-function eventTime(value:string){return value.slice(0,10).split('-').reverse().join('/')+' · '+value.slice(11,16);}
+const eventDateFormatter=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric'});
+const eventHourFormatter=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function eventTime(value:string){const date=new Date(value);return Number.isFinite(date.getTime())?eventDateFormatter.format(date)+' · '+eventHourFormatter.format(date):'Fecha no disponible';}
 
 const REVIEW_KEY='lst-online-reviewed-v1';
 const SOUND_KEY='lst-online-sound-v1';
@@ -18,10 +20,43 @@ export function useOnlineBookingAlerts(appointments:Appointment[],enabled:boolea
  const [reviewed,setReviewed]=useState(readReviews);
  const [feed,setFeed]=useState<AgendaFeed|null>(null);
  const [feedError,setFeedError]=useState('');
+ // lst-agenda-alerts-reliable-v1: preserve explicit review requests during polling.
  const busy=useRef(false), generation=useRef(0);
+ const reviews=useRef(new Map<string,string>());
+ const lastAutomatic=useRef(0);
  const enabledRef=useRef(enabled);enabledRef.current=enabled;
- const load=async(eventId?:string)=>{const token=currentToken();if(!enabledRef.current||!token||storedRole()!=='admin'||busy.current)return;busy.current=true;const g=generation.current;try{const result=await onlineAgendaEvents<AgendaFeed>(token,eventId);if(g===generation.current&&enabledRef.current&&currentToken()===token){setFeed(result);setFeedError('');}}catch{if(g===generation.current&&enabledRef.current)setFeedError('No se pudieron sincronizar los avisos. Reintenta.');}finally{busy.current=false;}};
- useEffect(()=>{generation.current++;if(!enabled){setFeed(null);setFeedError('');return;}void load();const refresh=()=>{if(!document.hidden)void load();};const t=window.setInterval(refresh,15000);window.addEventListener('focus',refresh);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);return()=>{generation.current++;window.clearInterval(t);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);};},[enabled]);
+ const load=async(eventId?:string):Promise<void>=>{
+   const token=currentToken();
+   if(!enabledRef.current||!token||storedRole()!=='admin')return;
+   if(!navigator.onLine){if(eventId)setFeedError('Sin conexión. Vuelve a marcar el aviso cuando se recupere.');return;}
+   if(busy.current){if(eventId)reviews.current.set(eventId,token);return;}
+   busy.current=true;const g=generation.current;
+   try{
+     const result=await onlineAgendaEvents<AgendaFeed>(token,eventId);
+     if(g===generation.current&&enabledRef.current&&currentToken()===token){setFeed(result);setFeedError('');}
+   }catch{
+     if(g===generation.current&&enabledRef.current&&currentToken()===token)setFeedError(eventId?'No se pudo confirmar la revisión. Actualiza los avisos antes de reintentar.':'No se pudieron sincronizar los avisos. Reintenta.');
+   }finally{
+     busy.current=false;
+     // Requests from a previous login or disabled view must never be replayed.
+     for(const [id,queuedToken] of reviews.current){
+       reviews.current.delete(id);
+       if(enabledRef.current&&queuedToken===currentToken()&&storedRole()==='admin'){void load(id);break;}
+     }
+   }
+ };
+ useEffect(()=>{
+   generation.current++;reviews.current.clear();lastAutomatic.current=0;
+   if(!enabled){setFeed(null);setFeedError('');return;}
+   const refresh=()=>{
+     if(document.hidden||!navigator.onLine||busy.current)return;
+     const now=Date.now();if(now-lastAutomatic.current<1000)return;
+     lastAutomatic.current=now;void load();
+   };
+   refresh();const t=window.setInterval(refresh,15000);
+   window.addEventListener('focus',refresh);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',refresh);
+   return()=>{generation.current++;reviews.current.clear();window.clearInterval(t);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',refresh);};
+ },[enabled]);
  const eventFor=(a:Appointment)=>feed?.events.find(e=>e.appointment_id===a.serverId&&e.kind==='created');
  const isUnread=(a:Appointment)=>{const e=eventFor(a);return e?!e.reviewed_at:!reviewed.has(key(a));};
  const [sound,setSound]=useState(()=>{try{return localStorage.getItem(SOUND_KEY)==='1';}catch{return false;}});
