@@ -59,6 +59,7 @@ import {MethodLinkAdmin} from './MethodPortal';
 import { HairAssessmentEditor } from './HairAssessment';
 import type { PromotionDiscount } from './promotionPricing';
 import { getBookingName, getAppointmentServiceNames, compactServiceText } from './serviceNames';
+import { hideServicePriceText } from './portalPrivatePriceText'; // lst-private-price-text-v1
 import { catalogServiceCopy, catalogVariantCopy, sameCatalogText, serviceCardLabel } from './portalServiceCopy';
 import { catalogLabel, catalogPrice, experienceCopy } from './portalCatalogLabels';
 import * as studioApi from './studioApi';
@@ -1675,8 +1676,9 @@ function StudioApp() {
   });
 
   const bookingName = (sub: SubService) => getBookingName(sub, catalog);
-  const appointmentServiceNames = (appointment: Appointment) => getAppointmentServiceNames(appointment, catalog);
-  const compactVisitText = (text: string) => compactServiceText(text, catalog);
+  const visibleServiceText = (text: string) => currentScreen === 'adminPanel' || portalShowsPrices ? text : hideServicePriceText(text);
+  const appointmentServiceNames = (appointment: Appointment) => visibleServiceText(getAppointmentServiceNames(appointment, catalog));
+  const compactVisitText = (text: string) => visibleServiceText(compactServiceText(text, catalog));
 
   const [savedCatalogSnapshot, setSavedCatalogSnapshot] = useState(() => JSON.stringify(catalog));
   const catalogHasChanges = JSON.stringify(catalog) !== savedCatalogSnapshot;
@@ -6267,7 +6269,7 @@ function StudioApp() {
                   (registeredAppointment.saturdayApproval?.status === 'pending' ? 'Está pendiente de la confirmación de Ana.' :
                     registeredAppointment.advancePayment?.status === 'pending' ? 'Está pendiente de comprobar tu reserva anticipada por Bizum.' : '¡Te esperamos!')
                 : 'Hola Ana, soy ' + registeredAppointment.clientName + '. He registrado una solicitud para el ' + date +
-                  ' a las ' + registeredAppointment.time + '. Servicios: ' + registeredAppointment.serviceSubcategory +
+                  ' a las ' + registeredAppointment.time + '. Servicios: ' + hideServicePriceText(getAppointmentServiceNames(registeredAppointment, catalog)) +
                   '. ¿Puedes revisar mi reserva?';
               window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
             }} style={{ padding: '12px', background: '#8FC98F', color: '#2C5538', border: '1px solid #3E6B47', borderRadius: '7px', cursor: 'pointer' }}>
