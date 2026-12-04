@@ -104,6 +104,23 @@ const call = async <T = Record<string, unknown>>(
   finally { if (pendingReads.get(key) === request) pendingReads.delete(key); }
 };
 
+// lst-server-logout-v1: revoke the current token, never another session.
+export async function revokeCurrentSession(token:string):Promise<void>{
+  if(!serverConfigured||!navigator.onLine)throw new Error('Sin conexión al servidor.');
+  const controller=new AbortController();
+  const timer=window.setTimeout(()=>controller.abort(),8000);
+  try{
+    const response=await fetch(EDGE_FUNCTION_URL+'/logout',{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+token},
+      body:'{}',cache:'no-store',signal:controller.signal,
+    });
+    if(response.status===401)return;
+    if(!response.ok)throw new Error('El servidor no ha confirmado la revocación.');
+    const result=await response.json();
+    if(result?.ok!==true)throw new Error('El servidor no ha confirmado la revocación.');
+  }finally{window.clearTimeout(timer);}
+}
+
 export type SyncSection = 'catalog' | 'settings' | 'closures' | 'timeBlocks' | 'clients' | 'appointments' | 'feedback';
 export const syncAll = <T>(token: string, sections?: SyncSection[]) =>
   call<T>('sync', {token, body: sections ? {sections: [...new Set(sections)].sort()} : undefined});

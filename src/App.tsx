@@ -4165,13 +4165,27 @@ function StudioApp() {
     }
   };
 
+  // lst-server-logout-v1: flush first, revoke only the current session, then lock local data.
+  const logoutBusyRef=useRef(false);
   const handleLogout = async () => {
     if (passportBusyRef.current || completionBusyRef.current || timeBlockSavingRef.current || adminBookingSavingRef.current || rescheduleSavingRef.current || adminStatusBusyRef.current || cancellationBusyRef.current || approvalSavingRef.current || visualBookingBusyRef.current || pendingBookingBusyRef.current || bizumSavingRef.current || deletingAppointmentRef.current || configSavingRef.current || catalogSavingRef.current || photoUploadBusyRef.current) {
       alert('Espera a que termine el guardado antes de cerrar sesión.');
       return;
     }
+    if(logoutBusyRef.current)return;
+    logoutBusyRef.current=true;
+    try {
+    const token=studioApi.currentToken();
     try { await flushPrivateCache(); }
     catch { alert('No se han guardado todos los datos locales protegidos. Mantén la sesión abierta y reintenta el guardado local antes de salir.'); return; }
+    if(studioApi.currentToken()!==token){alert('La sesión ha cambiado. Vuelve a intentarlo.');return;}
+    if(token&&studioApi.serverConfigured){
+      try{await studioApi.revokeCurrentSession(token);}
+      catch{
+        if(!window.confirm('No se ha podido confirmar el cierre en el servidor. ¿Salir de este dispositivo de todos modos? La sesión del servidor podría seguir vigente hasta caducar.'))return;
+      }
+    }
+    if(studioApi.currentToken()!==token){alert('La sesión ha cambiado. Vuelve a intentarlo.');return;}
     setSelectedVoucherId(null);
     clearStudioSession();
     if (studioApi.currentToken() || studioApi.storedRole() || studioApi.storedClientId()) {
@@ -4181,6 +4195,7 @@ function StudioApp() {
     // Reload resets all PINs, private views, open dialogs and in-memory drafts.
     // Business data and confirmed appointments remain stored in Supabase.
     window.location.reload();
+    } finally { logoutBusyRef.current=false; }
   };
 
   const handleDeleteAppointment = async (id: string, e?: React.MouseEvent) => {
