@@ -454,3 +454,6 @@ export const fetchControlSnapshot = async <T>(token:string):Promise<T> => {
  const response=await fetch(EDGE_FUNCTION_URL+'/control-snapshot',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+token},body:'{}',cache:'no-store',signal:AbortSignal.timeout(15000)});
  const data=await response.json();if(!response.ok)throw new StudioApiError(data.error||'No se pudo consultar el diagnóstico.',response.status);return data as T;
 };
+
+// lst-online-agenda-events-v2
+export const onlineAgendaEvents = <T>(token:string,eventId?:string) => call<T>('online-agenda-events',{token,body:eventId?{operation:'review',eventId}:{operation:'list'}});
