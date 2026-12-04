@@ -1531,35 +1531,46 @@ function StudioApp() {
   const [employeePhotoBusy, setEmployeePhotoBusy] = useState<string | null>(null);
   const employeePhotoBusyRef = useRef(false);
   // lst-portal-price-policy-v1: never trust cached or default prices in the portal.
+  // lst-portal-low-egress-v1: hidden prices use a slower foreground-only check.
   const [portalPricePolicy, setPortalPricePolicy] = useState<{screen: string; visible: boolean} | null>(null);
   const portalShowsPrices = portalPricePolicy?.screen === currentScreen && portalPricePolicy.visible === true;
   useEffect(() => {
     if (!studioApi.serverConfigured || currentScreen === 'adminPanel' || currentScreen === 'adminLogin') return;
     let disposed = false;
     let generation = 0;
-    const hide = () => { generation++; if (!disposed) setPortalPricePolicy(null); };
-    const refresh = (reset: boolean) => {
-      if (disposed) return;
-      if (reset) hide();
-      if (document.visibilityState === 'hidden' || !navigator.onLine) { hide(); return; }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const eligible = () => !disposed && document.visibilityState !== 'hidden' && navigator.onLine;
+    const stop = () => { clearTimeout(timer); timer = undefined; };
+    const hide = () => { stop(); generation++; if (!disposed) setPortalPricePolicy(null); };
+    const schedule = (delay: number) => {
+      stop();
+      if (eligible()) timer = setTimeout(refresh, delay);
+    };
+    const refresh = () => {
+      stop();
+      if (!eligible()) { hide(); return; }
       const request = ++generation;
       void statusWithTimeout(studioApi.fetchPublicBranding()).then(result => {
-        if (!disposed && request === generation) setPortalPricePolicy({screen: currentScreen, visible: result.showPrices === true});
+        if (disposed || request !== generation) return;
+        if (!eligible()) { hide(); return; }
+        const visible = result.showPrices === true;
+        setPortalPricePolicy({screen: currentScreen, visible});
+        schedule(visible ? 30000 : 120000);
       }).catch(() => {
-        if (!disposed && request === generation) setPortalPricePolicy(null);
+        if (disposed || request !== generation) return;
+        hide();
+        schedule(30000);
       });
     };
-    const resume = () => refresh(true);
-    const visibility = () => { if (document.visibilityState === 'visible') resume(); else hide(); };
-    resume();
-    const timer = window.setInterval(() => refresh(false), 30000);
+    const resume = () => { hide(); schedule(150); };
+    const visibility = () => { if (eligible()) resume(); else hide(); };
+    refresh();
     window.addEventListener('focus', resume);
     window.addEventListener('online', resume);
     window.addEventListener('offline', hide);
     document.addEventListener('visibilitychange', visibility);
     return () => {
-      disposed = true; generation++;
-      window.clearInterval(timer);
+      disposed = true; generation++; stop();
       window.removeEventListener('focus', resume);
       window.removeEventListener('online', resume);
       window.removeEventListener('offline', hide);
