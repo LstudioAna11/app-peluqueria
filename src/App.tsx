@@ -4987,6 +4987,18 @@ function StudioApp() {
 
   const renderDurationAgenda = (days: { name: string; dateObj: Date; dateFormatted: string }[]) => {
     const minutes = (time: string) => { const [hour, minute] = time.split(':').map(Number); return hour * 60 + minute; };
+    // lst-agenda-render-index-v1
+    // Índice local a este render: nunca sustituye las validaciones del guardado.
+    const visibleDays = new Map(days.map(day => [formatDateKey(day.dateObj), { holiday: isDateBlockedByHoliday(formatDateKey(day.dateObj)), appointments: [] as Appointment[], intervals: [] as {start:number;end:number}[], blocks: [] as typeof timeBlocks }]));
+    for (const item of appointments) {
+      const day = visibleDays.get(item.dateKey);
+      if (!day || !isActiveAppointment(item) || item.saturdayApproval?.status === 'rejected') continue;
+      const start = minutes(item.time);
+      day.appointments.push(item);
+      day.intervals.push({start,end:start+(item.durationMinutes||45)});
+    }
+    for (const block of timeBlocks) visibleDays.get(block.dateKey)?.blocks.push(block);
+    const slotMinutes = new Map(hoursList.map(time => [time, minutes(time)]));
     const clockParts=new Intl.DateTimeFormat('en',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(agendaNow);
     const clock=(kind:string)=>clockParts.find(p=>p.type===kind)?.value||'';
     const nowKey=[clock('year'),clock('month'),clock('day')].join('-');
@@ -5045,12 +5057,13 @@ function StudioApp() {
         <div className="lst-fit-hour" title={time} style={{ gridRow: row + 2, gridColumn: 1, color: '#D8C29A', fontSize: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{time}</div>
         {days.map((day, column) => {
           const key = formatDateKey(day.dateObj);
-          const holiday = isDateBlockedByHoliday(key);
+          const indexedDay = visibleDays.get(key)!;
+          const holiday = indexedDay.holiday;
           const regularWorking = !holiday && isAgendaTimeWorking(day.dateObj, time);
           const working = !holiday && (enableOutOfHours || regularWorking);
-          const blocked = timeBlockConflict(key,time);
-          const occupied = appointments.some(item => isActiveAppointment(item) && item.dateKey === key && item.saturdayApproval?.status !== 'rejected' &&
-            minutes(time) >= minutes(item.time) && minutes(time) < minutes(item.time) + (item.durationMinutes || 45));
+          const slotMinute = slotMinutes.get(time)!;
+          const blocked = indexedDay.blocks.some(block => block.id !== undefined && slotMinute < minutes(block.time) + block.durationMinutes && slotMinute + 1 > minutes(block.time));
+          const occupied = indexedDay.intervals.some(interval => slotMinute >= interval.start && slotMinute < interval.end);
           return <button key={key} data-agenda-drop-slot="true" data-agenda-drop-row={row} data-agenda-drop-column={column} className={`studio-agenda-slot ${key === nowKey ? 'studio-agenda-today' : ''} ${holiday?'is-closed':blocked?'is-blocked':!regularWorking?'is-outside':occupied?'is-occupied':'is-free'}`} type="button" disabled={!working || blocked || (occupied && !enableDoubleBooking)}
             title={holiday?'Cierre o festivo':blocked?'Bloqueo de agenda':!regularWorking?(working?'Fuera de horario · Reserva excepcional habilitada':'Fuera de horario'):occupied?'Ocupado':'Disponible'}
             aria-label={day.name + ' ' + day.dateFormatted + ' ' + time + (holiday?' Cierre o festivo':blocked?' Bloqueo de agenda':!regularWorking?(working?' Fuera de horario · Reserva excepcional habilitada':' Fuera de horario'):occupied?(enableDoubleBooking?' Ocupado · Solape habilitado':' Ocupado'):' Disponible · Crear cita')}
@@ -5058,7 +5071,7 @@ function StudioApp() {
             onDrop={event => handleDrop(event, day.dateObj, day.name, time)}
             style={{ gridRow: row + 2, gridColumn: column + 2, border: '1px solid rgba(234, 220, 199, 0.35)', borderRadius: '1px',
               background: holiday ? '#3D2C29' : !regularWorking ? '#27221E' : '#332B24', color: '#FFF8EE', cursor: working ? 'pointer' : 'default',
-              padding: '2px', fontSize: '10px' }} data-studio-state={holiday?'closed':timeBlockConflict(key,time)?'blocked':isAgendaTimeWorking(day.dateObj,time)?'available':'off-hours'}>{holiday && row===0 ? 'Cerrado' : ''}</button>;
+              padding: '2px', fontSize: '10px' }} data-studio-state={holiday?'closed':blocked?'blocked':regularWorking?'available':'off-hours'}>{holiday && row===0 ? 'Cerrado' : ''}</button>;
         })}
       </React.Fragment>)}
       {(() => {
@@ -5073,7 +5086,7 @@ function StudioApp() {
           <span style={{ position: 'absolute', left: '-3px', top: '-3px', width: '5px', height: '5px', borderRadius: '50%', background: '#E5A185' }} />
         </div>;
       })()}
-      {days.flatMap((day, column) => timeBlocks.filter(block => block.dateKey === formatDateKey(day.dateObj)).map(block => {
+      {days.flatMap((day, column) => (visibleDays.get(formatDateKey(day.dateObj))?.blocks ?? []).map(block => {
         const row = hoursList.indexOf(block.time), start = minutes(block.time);
         const shownDuration=blockResizePreview?.id===block.id?blockResizePreview.minutes:block.durationMinutes;
         const span = Math.max(1, hoursList.filter(time => minutes(time) >= start && minutes(time) < start + shownDuration).length);
@@ -5095,7 +5108,7 @@ function StudioApp() {
         </button>;
       }))}
       {days.flatMap((day, column) => {
-        const daily = appointments.filter(item => isActiveAppointment(item) && item.dateKey === formatDateKey(day.dateObj) && item.saturdayApproval?.status !== 'rejected')
+        const daily = [...(visibleDays.get(formatDateKey(day.dateObj))?.appointments ?? [])]
           .sort((left, right) => left.time.localeCompare(right.time));
         const laneEnds: number[] = [];
         const placed = daily.map(item => {
