@@ -157,3 +157,33 @@
     transition-delay: 0ms !important;
   }
 }
+
+/* lst-mobile-experience-v2: portal únicamente, sin modificar la intranet. */
+@media (max-width: 640px) {
+  [data-studio-portal="true"] .lst-bottom-nav.lst-with-bonos {
+    display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0;
+    padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+    box-sizing:border-box; align-items:stretch;
+  }
+  [data-studio-portal="true"] .lst-bottom-nav.lst-with-bonos > button {
+    min-width:0; min-height:58px; padding:5px 2px; justify-content:center; gap:3px;
+  }
+  [data-studio-portal="true"] .lst-bottom-nav.lst-with-bonos > button > svg { flex-shrink:0; }
+  [data-studio-portal="true"] .lst-bottom-nav.lst-with-bonos > button > span {
+    max-width:100%; min-width:0; font-size:clamp(9px,2.7vw,11px); line-height:1.15;
+    overflow-wrap:anywhere; text-align:center; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; overflow:hidden;
+  }
+  [data-studio-portal="true"] .lst-mobile-booking { bottom:calc(84px + env(safe-area-inset-bottom)); }
+  [data-studio-portal="true"].lst-has-booking-summary { padding-bottom:calc(245px + env(safe-area-inset-bottom)) !important; }
+  @supports selector(:has(*)) {
+    [data-studio-portal="true"].lst-has-booking-summary:has(.lst-mobile-booking details[open]) {
+      padding-bottom:calc(245px + 25dvh + env(safe-area-inset-bottom)) !important;
+    }
+  }
+  [data-studio-portal="true"] .lhc-home { padding-bottom:calc(108px + env(safe-area-inset-bottom)) !important; }
+  [data-studio-portal="true"] .lst-mobile-reservation-form { padding-bottom:calc(16px + env(safe-area-inset-bottom)) !important; }
+  [data-studio-portal="true"] .lst-mobile-reservation-form :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select) { font-size:16px !important; max-width:100%; }
+  [data-studio-portal="true"] .lst-mobile-reservation-form .lst-booking-review { scroll-margin-block-start:18px; }
+  [data-studio-portal="true"] .lst-mobile-booking > details > summary { min-height:44px !important; display:flex; align-items:center; }
+}

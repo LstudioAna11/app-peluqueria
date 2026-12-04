@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root {
+    /* Tema 360Studio — paleta de la intranet */
+    --bg-studio: #29231F;
+    --bg-studio-deep: #221D19;
+    --surface-panel: #322A25;
+    --card-cream: #322A25;
+    --card-cream-hover: #3A312A;
+    --card-cream-soft: #3E342C;
+    --border-cream: rgba(255, 248, 238, 0.08);
+    --border-input: rgba(212, 175, 55, 0.25);
+    --text-cream: #FFF8EE;
+    --text-cream-secondary: #D6CBB8;
+    --text-cream-muted: #C9BCA9;
+    --ink: #29231F;
+    --text-dark: #FFF8EE;
+    --text-dark-secondary: #D6CBB8;
+    --text-dark-muted: #C9BCA9;
+    --gold: #C49A58;
+    --gold-light: #E4C687;
+    --gold-deep: #B3823B;
+    --gold-text-dark: #E4C687;
+    --gold-gradient: linear-gradient(135deg, #C99E52 0%, #B3823B 100%);
+    --gold-border: #C5A059;
+    --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    --success: #2E7D32;
+    --success-bg: #1F2E1F;
+    --error: #C0392B;
+    --error-bg: #F2DCD8;
+    --info: #33517E;
+  }
+  body {
+    background-color: var(--bg-studio);
+    color: var(--text-cream);
+    font-family: 'Garet', 'Poppins', 'Inter', 'Helvetica Neue', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::placeholder {
+    color: rgba(201, 188, 169, 0.6);
+  }
+  ::selection {
+    background: rgba(196, 154, 88, 0.4);
+    color: #FFF8EE;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
+    letter-spacing: 0.05em;
+    color: var(--text-cream);
+  }
+  button, input, select, textarea {
+    font-family: inherit;
+    transition: all 0.3s ease;
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: none;
+    border-color: var(--gold) !important;
+    box-shadow: 0 0 0 3px rgba(196, 154, 88, 0.22);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+@layer utilities {
+  .gold-text {
+    background: linear-gradient(135deg, #E4C687 0%, #C99E52 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .gold-border {
+    border-image: linear-gradient(135deg, #C99E52, #B3823B) 1;
+  }
+  .card-lux {
+    background: var(--card-cream);
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--border-cream);
+    border-radius: 0.75rem;
+  }
+  .btn-gold {
+    background: var(--gold-gradient);
+    color: var(--ink);
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+  .btn-gold:hover:not(:disabled) {
+    background: linear-gradient(135deg, #CFA765, #C9924A);
+    box-shadow: 0 6px 18px rgba(196, 154, 88, 0.35);
+    transform: translateY(-1px);
+  }
+  .btn-outline-gold {
+    background: transparent;
+    color: var(--text-cream);
+    border: 1px solid var(--gold-border);
+    transition: all 0.3s ease;
+  }
+  .btn-outline-gold:hover:not(:disabled) {
+    background: rgba(196, 154, 88, 0.08);
+    border-color: var(--gold);
+  }
+  .border-gold-soft {
+    border: 1px solid var(--gold-border);
+  }
+  .input-lux {
+    background: var(--card-cream-soft);
+    border: 1px solid var(--border-input);
+    color: var(--text-dark);
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out;
+  }
+  .animate-slide-up {
+    animation: slideUp 0.35s ease-out;
+  }
+  .animate-scale-in {
+    animation: scaleIn 0.25s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* lst-portal-premium-v1: accessible keyboard focus and reduced motion, portal only. */
+[data-studio-portal="true"] :is(button,a,summary,[role="button"],[tabindex="0"]):focus-visible {
+  outline: 2px solid #E4C687;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-portal="true"], [data-studio-portal="true"] * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}

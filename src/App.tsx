@@ -5311,23 +5311,23 @@ function StudioApp() {
 
       {!['clientPin', 'clientRegistration', 'adminLogin', 'adminPanel'].includes(currentScreen) && (
         <nav className="lst-bottom-nav lst-with-bonos" aria-label={t('navMain')} onClickCapture={event => { if (visualBookingBusyRef.current) { event.preventDefault(); event.stopPropagation(); } }} style={visualBookingBusy ? { pointerEvents: 'none', opacity: 0.6 } : undefined}>
-          <button type="button" className={currentScreen === 'clientPortal' ? 'lst-bottom-active' : ''} onClick={() => { setViewServiceDetail(null); setCurrentScreen('clientPortal'); }}>
+          <button type="button" className={currentScreen === 'clientPortal' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'clientPortal' ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('clientPortal'); window.scrollTo({top:0,behavior:'auto'}); }}> 
             <Home size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navHome')}</span>
           </button>
-          <button type="button" className={currentScreen === 'catalogBooking' || currentScreen === 'categoryScreen' || currentScreen === 'serviceDetail' ? 'lst-bottom-active' : ''} onClick={() => { setViewServiceDetail(null); setCurrentScreen('catalogBooking'); }}>
+          <button type="button" className={(currentScreen === 'catalogBooking' || currentScreen === 'categoryScreen' || currentScreen === 'serviceDetail' || currentScreen === 'visualAgenda') ? 'lst-bottom-active' : ''} aria-current={(currentScreen === 'catalogBooking' || currentScreen === 'categoryScreen' || currentScreen === 'serviceDetail' || currentScreen === 'visualAgenda') ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('catalogBooking'); window.scrollTo({top:0,behavior:'auto'}); }}> 
             <Scissors size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navServices')}</span>
           </button>
-          <button type="button" className={currentScreen === 'myAppointmentsPage' ? 'lst-bottom-active' : ''} onClick={() => { setViewServiceDetail(null); setCurrentScreen('myAppointmentsPage'); }}>
+          <button type="button" className={currentScreen === 'myAppointmentsPage' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'myAppointmentsPage' ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('myAppointmentsPage'); window.scrollTo({top:0,behavior:'auto'}); }}> 
             <CalendarDays size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navAppointments')}</span>
           </button>
           <button type="button" aria-label={t('navAlerts')} aria-expanded={pushPanelOpen} onClick={() => { setPushPanelOpen(true); setPushError(null); setPushTestResult(null); void refreshPushStatus(); }}>
             <Bell size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navAlerts')}</span>
           </button>
           
-          <button type="button" className={currentScreen === 'clientVouchersPage' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'clientVouchersPage' ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('clientVouchersPage'); window.scrollTo({top:0,behavior:'smooth'}); }}>
+          <button type="button" className={currentScreen === 'clientVouchersPage' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'clientVouchersPage' ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('clientVouchersPage'); window.scrollTo({top:0,behavior:'auto'}); }}>
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8H7.5A2.5 2.5 0 1 1 10 5.5L12 8Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5L12 8Z"/></svg><span className="lst-voucher-label">{t('voucherHeading')}</span>
  </button>
-<button type="button" className={currentScreen === 'clientHistoryPage' ? 'lst-bottom-active' : ''} onClick={() => setCurrentScreen('clientHistoryPage')}>
+<button type="button" className={currentScreen === 'clientHistoryPage' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'clientHistoryPage' ? 'page' : undefined} onClick={() => { setCurrentScreen('clientHistoryPage'); window.scrollTo({top:0,behavior:'auto'}); }}>
             <User size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navProfile')}</span>
           </button>
         </nav>
@@ -6049,7 +6049,7 @@ function StudioApp() {
 
       {/* AGENDA CLIENTAS · SEMANA Y HORAS DISPONIBLES */}
       {currentScreen === 'visualAgenda' && (
-        <fieldset disabled={visualBookingBusy} aria-busy={visualBookingBusy} style={{ margin: 0, minWidth: 0, maxWidth: '520px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '0', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <fieldset className="lst-mobile-reservation-form" disabled={visualBookingBusy} aria-busy={visualBookingBusy} style={{ margin: 0, minWidth: 0, maxWidth: '520px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '0', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '18px' }}>
           {renderPendingPortalRecovery()}
           <button type="button" onClick={() => { setReservationPolicyChecked(saturdayNeedsAcceptance && acceptedSaturdayPolicy === saturdayPolicyKey); setReservationPolicyOpen(true); }} style={{ alignSelf: 'flex-end', color: '#E4C687', background: 'none', border: 'none', textDecoration: 'underline', padding: 10, minHeight: 44, cursor: 'pointer' }}>{t('bookingPolicies')}</button>
           <button type="button" onClick={() => setCurrentScreen('catalogBooking')} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: '#D8C29A', padding: '10px 0', cursor: 'pointer' }}>{t('backServices')}</button>
@@ -6092,7 +6092,7 @@ function StudioApp() {
             <button type="button" className="studio-btn-ghost" onClick={()=>setAvailabilityReload(value=>value+1)} disabled={portalAvailability?.loading} style={{marginBottom:12}}>{t('portalRefreshTimes')}</button>
             {!availabilityReady ? <div role={portalAvailability?.error?'alert':'status'} style={{color:'#E4C687',fontSize:14,lineHeight:1.6}}>{portalAvailability?.error?localActionError(portalAvailability.error,'portalErrorAvailability',portalAvailability.errorKey):t('portalCheckingTimes')}{portalAvailability?.error&&<button type="button" onClick={()=>setAvailabilityReload(value=>value+1)} className="studio-btn-ghost">{t('portalRetry')}</button>}</div> : !portalTimes.length ? <p style={{ color: '#D6CBB8', fontSize: '14px', lineHeight: 1.6 }}>{t('noSlotsDay')}</p> : ['morning', 'afternoon'].map(period => {
               const times = portalTimes.filter(time => period === 'morning' ? Number(time.slice(0, 2)) < 14 : Number(time.slice(0, 2)) >= 14);
-              return times.length ? <div key={period} style={{ marginBottom: '18px' }}><p style={{ color: '#C9BCA9', fontSize: '12px' }}>{t(period)}</p><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))', gap: '9px' }}>{times.map(time => <button type="button" key={time} aria-pressed={time === selectedVisualTime} onClick={() => setSelectedVisualTime(time)} style={{ minHeight: '48px', backgroundColor: time === selectedVisualTime ? '#C49A58' : '#322A25', color: time === selectedVisualTime ? '#29231F' : '#FFF8EE', border: '1px solid rgba(255, 248, 238, 0.12)', borderRadius: '8px', fontSize: '15px', cursor: 'pointer' }}>{time}</button>)}</div></div> : null;
+              return times.length ? <div key={period} style={{ marginBottom: '18px' }}><p style={{ color: '#C9BCA9', fontSize: '12px' }}>{t(period)}</p><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))', gap: '9px' }}>{times.map(time => <button type="button" key={time} aria-pressed={time === selectedVisualTime} onClick={() => { setSelectedVisualTime(time); if (window.matchMedia('(max-width: 640px)').matches) window.requestAnimationFrame(() => { const review=document.getElementById('lst-mobile-reservation-review'); if (!review) return; review.focus({preventScroll:true}); review.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }); }} style={{ minHeight: '48px', backgroundColor: time === selectedVisualTime ? '#C49A58' : '#322A25', color: time === selectedVisualTime ? '#29231F' : '#FFF8EE', border: '1px solid rgba(255, 248, 238, 0.12)', borderRadius: '8px', fontSize: '15px', cursor: 'pointer' }}>{time}</button>)}</div></div> : null;
             })}
             {availabilityReady && canShowSlotAlert &&
               <SlotAlertRequest key={formatDateKey(bookingDate)} day={formatDateKey(bookingDate)}
@@ -6102,8 +6102,9 @@ function StudioApp() {
                   name: portalServiceTitle(latestSub(sub), true) + (variant ? ' · ' + variantText(variant, sub) : ''),
                 }))} />}
           </section>
+          {/* lst-mobile-experience-v2 · mejora móvil sin nuevas consultas */}
           {/* lst-reserva-intuitiva-v1 */}
-          <div className="lst-booking-review lst-booking-simple">
+          <div className="lst-booking-review lst-booking-simple" id="lst-mobile-reservation-review" tabIndex={-1} aria-label={t('bookingSimpleSummary')}>
             {(portalTimes.includes(selectedVisualTime) || (!!selectedVisualTime && visualBookingAttemptRef.current?.signature === visualBookingSignature())) && <>
               <h3 className="lst-review-title">{t('bookingSimpleTitle')}</h3>
               <section className="lst-review-card" aria-label={t('bookingSimpleSummary')}>
