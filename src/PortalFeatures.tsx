@@ -15,6 +15,8 @@ import {prepareCatalogImage} from './catalogImage';
 import {verifyCatalogPhotoUrl} from './catalogPhotoDrafts';
 import {exactPrice} from './promotionPricing';
 import {getBookingName} from './serviceNames';
+import {hideServicePriceText} from './portalPrivatePriceText';
+import {offlineConsultation} from './offlineSession';
 import type {Appointment,BusinessConfig,CatalogCategory,ClientRecord,ServiceVariant,SubService} from './App';
 import {voucherMoney,voucherToken,voucherServiceOptions,deleteTestVoucher,type VoucherServiceOption,type VoucherClientOption,type RepeatPortalDraft} from './portalFeatureData';
 const LazyMemoriesClient=React.lazy(()=>import('./MemoriesClient'));
@@ -617,6 +619,16 @@ export function AppointmentVoucherTools({appointment,onSaved}:{appointment:Appoi
 }
 
 
+// lst-repeat-reliable-v1: only completed appointments belonging to this authenticated client.
+function selectRepeatAppointment(rows:unknown,clientId:string,now=Date.now()):Record<string,any>|null{
+  if(!Array.isArray(rows)||rows.some(row=>!row||row.client_id!==clientId))throw new Error('No se pudo verificar el historial de tu cuenta.');
+  return rows.filter(row=>typeof row.id==='string'&&row.lifecycle_status==='active'&&
+    ['accepted','not_required'].includes(row.approval_status)&&
+    ['confirmed','received','paid','not_required'].includes(row.deposit_status)&&
+    typeof row.completed_at==='string'&&Number.isFinite(Date.parse(row.completed_at))&&Date.parse(row.completed_at)<=now&&
+    typeof row.starts_at==='string'&&Number.isFinite(Date.parse(row.starts_at)))
+    .sort((a,b)=>Date.parse(b.starts_at)-Date.parse(a.starts_at)||Date.parse(b.completed_at)-Date.parse(a.completed_at)||a.id.localeCompare(b.id))[0]||null;
+}
 function resolveRepeatedServices(services:unknown,catalog:CatalogCategory[]):{items:RepeatPortalDraft['items'];warnings:string[]}{
   if(!Array.isArray(services)||!services.length)throw new Error('Esta cita antigua no tiene el detalle necesario para repetir sus servicios. Puedes elegirlos en el catálogo.');
   if(!Array.isArray(catalog)||catalog.some(c=>!c||!Array.isArray(c.subservices)))throw new Error('No se pudo comprobar el catálogo actual.');
@@ -628,7 +640,7 @@ function resolveRepeatedServices(services:unknown,catalog:CatalogCategory[]):{it
     if(seen.has(id))throw new Error('Tu cita anterior repite un servicio que necesita revisión. Contacta con el Studio para reservarlo de nuevo.');
     seen.add(id);const sub=matches[0];let variant:ServiceVariant|null=null;
     if(sub.hasVariants&&sub.variants?.length){
-      if(entry?.variant?.id)variant=sub.variants.find(v=>v.id===entry.variant.id)||null;
+      if(entry?.variant?.id){const variants=sub.variants.filter(v=>v.id===entry.variant.id);if(variants.length===1)variant=variants[0];}
       else if(typeof entry?.variant?.name==='string'&&entry.variant.name.trim()){
         const variants=sub.variants.filter(v=>v.name.trim().toLocaleLowerCase()===entry.variant.name.trim().toLocaleLowerCase());
         if(variants.length===1)variant=variants[0];
@@ -642,40 +654,51 @@ function resolveRepeatedServices(services:unknown,catalog:CatalogCategory[]):{it
 }
 function RepeatLastAppointment({clientId,showPrices,onProceed,onCatalog,buttonLabel='Repetir mi última cita',t:tt=(key)=>spanish[key]}:{clientId?:string;showPrices:boolean;onProceed:(draft:RepeatPortalDraft)=>void;onCatalog:()=>void;buttonLabel?:string;t?:(key:string)=>string}){
   const [draft,setDraft]=useState<RepeatPortalDraft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const lock=useRef(false),mounted=useRef(false);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  const lock=useRef(false),mounted=useRef(false),requestRef=useRef<AbortController|null>(null);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;requestRef.current?.abort();};},[]);
   const load=async()=>{
     if(lock.current)return;lock.current=true;setBusy(true);setError('');setDraft(null);
     const token=studioApi.currentToken();
+    const controller=new AbortController();requestRef.current=controller;
+    const timer=window.setTimeout(()=>controller.abort(),15000);
     try{
-      if(!studioApi.serverConfigured||!token||studioApi.storedRole()!=='client'||!clientId)throw new Error('Accede al portal con tu ficha de clienta para recuperar tu última cita.');
-      const response=await fetch(String(import.meta.env.VITE_SUPABASE_URL||'')+'/functions/v1/studio-api/repeat-last-appointment',{
+      if(!studioApi.serverConfigured||!token||studioApi.storedRole()!=='client'||!clientId||studioApi.storedClientId()!==clientId)throw new Error('Accede al portal con tu ficha para recuperar tu última cita.');
+      if(offlineConsultation())throw new Error('Conéctate a internet para comprobar tu última visita y los servicios actuales.');
+      // The deployed API supports authenticated sync; no hypothetical repeat endpoint.
+      const response=await fetch(String(import.meta.env.VITE_SUPABASE_URL||'')+'/functions/v1/studio-api/sync',{
         method:'POST',headers:{'Content-Type':'application/json',apikey:String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY||''),Authorization:'Bearer '+token},
-        body:'{}',signal:AbortSignal.timeout(15000),cache:'no-store',
+        body:JSON.stringify({sections:['appointments','catalog','settings']}),signal:controller.signal,cache:'no-store',
       });
       const data=await response.json();
-      if(!response.ok||data.ok!==true)throw new Error(data.error||'No se pudo recuperar tu última cita.');
-      if(studioApi.currentToken()!==token||studioApi.storedRole()!=='client'||data.clientId!==clientId)throw new Error('La sesión ha cambiado. Vuelve a abrir tu perfil.');
-      if(!data.appointment)throw new Error('Todavía no tienes una cita anterior confirmada para repetir. Puedes reservar desde el catálogo.');
-      if(!Array.isArray(data.catalog)||!data.settings||typeof data.settings!=='object')throw new Error('No se pudieron comprobar las condiciones actuales.');
-      const resolved=resolveRepeatedServices(data.appointment.services,data.catalog);
-      if(mounted.current)setDraft({token,clientId,appointmentId:data.appointment.id,startsAt:data.appointment.startsAt,catalog:data.catalog,settings:data.settings,...resolved});
-    }catch(value){if(mounted.current)setError((value as Error)?.message||'No se pudo recuperar tu última cita.');}
-    finally{lock.current=false;if(mounted.current)setBusy(false);}
+      if(!response.ok){
+        if(data?.code==='PORTAL_MAINTENANCE'&&data.maintenance)window.dispatchEvent(new CustomEvent('lst-portal-maintenance',{detail:data.maintenance}));
+        throw new Error(response.status===401?'Tu sesión ha caducado. Vuelve a acceder con tu PIN.':response.status===403?'No se ha podido autorizar el acceso a tu historial.':'No se pudo recuperar tu última visita. Inténtalo de nuevo.');
+      }
+      if(studioApi.currentToken()!==token||studioApi.storedRole()!=='client'||studioApi.storedClientId()!==clientId||data.role!=='client'||data.clientId!==clientId)throw new Error('La sesión ha cambiado. Vuelve a abrir tu perfil.');
+      const appointment=selectRepeatAppointment(data.appointments,clientId);
+      if(!appointment)throw new Error('Todavía no tienes una cita realizada con servicios registrados en la agenda. Puedes elegirlos en el catálogo.');
+      if(!Array.isArray(data.catalog)||!data.catalog.length||data.catalog.some((row:any)=>!row?.category||!Array.isArray(row.category.subservices))||!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw new Error('No se pudieron comprobar las condiciones actuales.');
+      const currentCatalog:CatalogCategory[]=data.catalog.map((row:any)=>row.category);
+      const resolved=resolveRepeatedServices(appointment.services,currentCatalog);
+      if(mounted.current&&!controller.signal.aborted)setDraft({token,clientId,appointmentId:appointment.id,startsAt:appointment.starts_at,catalog:currentCatalog,settings:data.settings,...resolved});
+    }catch(value){if(mounted.current)setError(controller.signal.aborted?'La consulta ha tardado demasiado. Vuelve a intentarlo.':(value as Error)?.message||'No se pudo recuperar tu última visita.');}
+    finally{window.clearTimeout(timer);requestRef.current=null;lock.current=false;if(mounted.current)setBusy(false);}
   };
   const proceed=()=>{
     if(!draft||busy)return;
-    if(studioApi.currentToken()!==draft.token||studioApi.storedRole()!=='client'){setDraft(null);setError('La sesión ha cambiado. Accede de nuevo a tu perfil.');return;}
+    if(studioApi.currentToken()!==draft.token||studioApi.storedRole()!=='client'||studioApi.storedClientId()!==draft.clientId||clientId!==draft.clientId){setDraft(null);setError('La sesión ha cambiado. Accede de nuevo a tu perfil.');return;}
     onProceed(draft);
   };
-  return <section className="lp-repeat" aria-label="Repetir mi última cita" style={{border:'1px solid #846A45',borderRadius:9,padding:12,marginBottom:12,background:'#302820'}}>
+  const pricesVisible=showPrices&&draft?.settings.showPrices===true;
+  const repeatText=(value:string)=>pricesVisible?value:hideServicePriceText(value);
+  return <section className="lp-repeat" aria-busy={busy} aria-label="Repetir mi última cita" style={{border:'1px solid #846A45',borderRadius:9,padding:12,marginBottom:12,background:'#302820'}}>
     <button type="button" disabled={busy} onClick={()=>void load()} style={{width:'100%',minHeight:44,padding:'10px 12px',border:0,borderRadius:6,background:'#D0AA71',color:'#2C2219',fontSize:13,fontWeight:600}}>{busy?'Recuperando tus servicios…':buttonLabel}</button>
     <p style={{fontSize:11,color:'#C8B79E',marginTop:6,lineHeight:1.5}}>Recupera tus servicios y elige una nueva fecha.</p>
     {draft&&<div style={{marginTop:10,fontSize:12,lineHeight:1.6}}>
       <p style={{color:'#DCC7A4'}}>Servicios de tu cita del {draft.startsAt.slice(0,10).split('-').reverse().join('/')}</p>
-      <ul style={{paddingLeft:18,margin:'8px 0'}}>{draft.items.map(item=><li key={item.sub.id}><strong>{item.sub.bookingName?.trim()||item.sub.name}</strong>{item.variant&&' · '+item.variant.name}{showPrices&&draft.settings.showPrices!==false&&<span style={{display:'block',color:'#C8B79E'}}>{item.variant?.price||item.sub.price} · {item.variant?.duration||item.sub.duration}</span>}</li>)}</ul>
+      <ul style={{paddingLeft:18,margin:'8px 0'}}>{draft.items.map(item=><li key={item.sub.id}><strong>{repeatText(getBookingName(item.sub,draft.catalog))}</strong>{item.variant&&' · '+repeatText(item.variant.name)}<span style={{display:'block',color:'#C8B79E'}}>{item.sub.hasVariants&&!item.variant?'Opción pendiente de elegir':repeatText(item.variant?.duration||item.sub.duration||'')}{pricesVisible&&(item.variant?.price||item.sub.price)?' · '+(item.variant?.price||item.sub.price):''}</span></li>)}</ul>
       <p style={{fontSize:11,color:'#C8B79E'}}>Se aplican los precios y las condiciones actuales. Revisaremos el anticipo al reservar.</p>
-      {draft.warnings.map((warning,i)=><p key={i} style={{color:'#E4C687',fontSize:11,marginTop:6}}>{warning}</p>)}
+      {draft.warnings.map((warning,i)=><p key={i} style={{color:'#E4C687',fontSize:11,marginTop:6}}>{repeatText(warning)}</p>)}
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}><button type="button" onClick={proceed} style={{minHeight:44,padding:'9px 12px',background:'#D0AA71',color:'#2C2219',border:0,borderRadius:6,fontSize:12}}>{draft.items.some(item=>item.sub.hasVariants&&!item.variant)?tt('repeatPickOptions'):tt('repeatPickDate')}</button><button type="button" onClick={()=>setDraft(null)} style={{minHeight:44,padding:9,background:'transparent',color:'#DDC29A',border:'1px solid #6C583D',borderRadius:6,fontSize:12}}>{tt('portalClose')}</button></div>
     </div>}
     {error&&<div role="alert" style={{marginTop:8,fontSize:12,color:'#FFC3B0'}}><p>{error}</p><button type="button" onClick={onCatalog} style={{minHeight:44,marginTop:7,padding:8,background:'transparent',color:'#E4C687',border:'1px solid #846A45',borderRadius:6}}>{tt('repeatToCatalog')}</button></div>}

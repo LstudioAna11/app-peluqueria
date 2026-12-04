@@ -3814,7 +3814,7 @@ function StudioApp() {
     if(!['clientHistoryPage','myAppointmentsPage'].includes(currentScreen)||studioApi.currentToken()!==draft.token||studioApi.storedRole()!=='client'||currentClientRecord?.serverId!==draft.clientId)return;
     const missing=draft.items.find(item=>item.sub.hasVariants&&item.sub.variants?.length&&!item.variant);
     const issue=missing?'Elige la opción de «'+bookingName(missing.sub)+'» antes de reservar.':getInactiveServiceError(draft.items)||getStylingError(draft.items)||getTonerError(draft.items);
-    setSelectedServicesToBook(draft.items);setSelectedProfessionalId(null);
+    setSelectedServicesToBook(draft.items);setSelectedProfessionalId(null);setBookingClientNote('');setBookingSuccessMsg(null);
     setSelectedPromotionId(null);setSelectedPromotionOrigin(null);setSelectedVoucherId(null);
     setSelectedVisualTime('');setReservationPolicyChecked(false);setAcceptedSaturdayPolicy('');
     setVisualBookingError('');visualBookingAttemptRef.current=null;setIsModalOpen(false);
@@ -5659,8 +5659,10 @@ function StudioApp() {
               </div>
             </section>
           )}
-          <AppointmentRepeatCard client={currentClientRecord} showPrices={portalShowsPrices} onProceed={draft=>{
-            if(visualBookingBusy)return;
+          <AppointmentRepeatCard client={currentClientRecord} hasCompletedAppointment={!!currentClientRecord?.serverId&&appointments.some(a=>a.clientId===currentClientRecord.serverId&&!!a.completedAt&&isActiveAppointment(a)&&a.saturdayApproval?.status!=='rejected')} showPrices={portalShowsPrices} onProceed={draft=>{
+            if(visualBookingBusy||pendingBookingBusy)return;
+            if(studioApi.currentToken()!==draft.token||studioApi.storedRole()!=='client'||currentClientRecord?.serverId!==draft.clientId||studioApi.storedClientId()!==draft.clientId)return;
+            if(portalSendMarker){window.alert('Antes de repetir la visita, comprueba la reserva pendiente en Mis citas.');return;}
             const config={...bizConfigRef.current,...draft.settings} as BusinessConfig;
             setBizConfig(config);bizConfigRef.current=config;setCatalog(draft.catalog);setRepeatPortalDraft(draft);
           }} onCatalog={() => { setViewServiceDetail(null); setPortalSearch(''); setPortalSearchExpanded({}); setCurrentScreen('catalogBooking'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><section aria-label="Reservar otra cita" style={{ background: '#322A25', border: '1px solid rgba(255, 248, 238, 0.08)', borderRadius: '14px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -6157,7 +6159,9 @@ function StudioApp() {
 
       {/* 2.3. PASAPORTE DE EXPERIENCIAS DE AUTOR */}
       {currentScreen === 'clientHistoryPage' && <ClientProfileCompact key={currentClientRecord?.serverId||'client-profile'} client={currentClientRecord} catalog={catalog} logoSrc={brandLogoSrc} t={t} locale={portalLocale} compactVisitText={compactVisitText} onBack={()=>setCurrentScreen('clientPortal')} showPrices={portalShowsPrices} onRepeat={draft=>{
-            if(visualBookingBusy)return;
+            if(visualBookingBusy||pendingBookingBusy)return;
+            if(studioApi.currentToken()!==draft.token||studioApi.storedRole()!=='client'||currentClientRecord?.serverId!==draft.clientId||studioApi.storedClientId()!==draft.clientId)return;
+            if(portalSendMarker){window.alert('Antes de repetir la visita, comprueba la reserva pendiente en Mis citas.');return;}
             const config={...bizConfigRef.current,...draft.settings} as BusinessConfig;
             setBizConfig(config);bizConfigRef.current=config;setCatalog(draft.catalog);setRepeatPortalDraft(draft);
           }} onBook={()=>setCurrentScreen('catalogBooking')} onReserve={(voucher,serviceId)=>{
