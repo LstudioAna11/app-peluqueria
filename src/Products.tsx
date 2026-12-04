@@ -20,7 +20,7 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : '
 
 function ProductThumbnail({ product }: { product: ProductCard }) {
   return <span className="lst-product-thumb">{product.imageUrl
-    ? <img src={product.imageUrl} alt="" loading="lazy" />
+    ? <img src={product.imageUrl} alt="" loading="lazy" decoding="async" />
     : <Package size={21} aria-hidden="true" />}</span>;
 }
 

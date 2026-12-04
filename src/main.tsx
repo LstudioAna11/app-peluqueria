@@ -55,9 +55,17 @@ function ocultarAvisosReserva() {
     });
 }
 
-const observadorAvisosReserva = new MutationObserver(
-  ocultarAvisosReserva
-);
+// lst-portal-premium-v1: ignore changes unrelated to the booking summary.
+const observadorAvisosReserva = new MutationObserver((changes) => {
+  const review = '.lst-booking-review';
+  const relevant = changes.some(change => {
+    const target = change.target instanceof Element ? change.target : change.target.parentElement;
+    if (target?.closest(review)) return true;
+    return Array.from(change.addedNodes).some(node => node instanceof Element &&
+      (node.matches(review) || node.querySelector(review) !== null));
+  });
+  if (relevant) ocultarAvisosReserva();
+});
 
 observadorAvisosReserva.observe(document.body, {
   childList: true,

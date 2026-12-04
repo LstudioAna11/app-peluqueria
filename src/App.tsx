@@ -5083,7 +5083,7 @@ function StudioApp() {
       </div>);
   return (
     <MaintenancePortal adminAccess={currentScreen==='adminPanel'||currentScreen==='adminLogin'} onAdmin={()=>{setIsModalOpen(false);setViewApptModal(null);setCurrentScreen('adminLogin');}}>
-    <div className={selectedServicesToBook.length > 0 && ['catalogBooking', 'categoryScreen', 'serviceDetail'].includes(currentScreen) ? 'lst-has-booking-summary' : undefined} lang={currentScreen === 'adminPanel' || currentScreen === 'adminLogin' ? 'es' : currentLang} dir={currentLang === 'ar' && currentScreen !== 'adminPanel' && currentScreen !== 'adminLogin' ? 'rtl' : 'ltr'} style={{ backgroundColor: '#29231F', color: '#FFF8EE', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: "'Garet', 'Poppins', sans-serif", margin: 0, padding: currentScreen === 'adminPanel' ? '8px 10px 24px' : '20px 20px 96px', position: 'relative' }}>
+    <div data-studio-portal={currentScreen !== 'adminPanel' && currentScreen !== 'adminLogin' ? 'true' : undefined} className={selectedServicesToBook.length > 0 && ['catalogBooking', 'categoryScreen', 'serviceDetail'].includes(currentScreen) ? 'lst-has-booking-summary' : undefined} lang={currentScreen === 'adminPanel' || currentScreen === 'adminLogin' ? 'es' : currentLang} dir={currentLang === 'ar' && currentScreen !== 'adminPanel' && currentScreen !== 'adminLogin' ? 'rtl' : 'ltr'} style={{ backgroundColor: '#29231F', color: '#FFF8EE', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', fontFamily: "'Garet', 'Poppins', sans-serif", margin: 0, padding: currentScreen === 'adminPanel' ? '8px 10px 24px' : '20px 20px 96px', position: 'relative' }}>
       
       <style>{`
         .lst-app-header { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 520px; padding: 4px 0 12px; }
@@ -5409,6 +5409,8 @@ function StudioApp() {
             <figure style={{ margin: 0, borderRadius: '18px', overflow: 'hidden', boxShadow: '0 12px 32px rgba(0, 0, 0, 0.3)', lineHeight: 0 }}>
               <img
                 src={optimizedImageUrl(bizConfig.homeHeroImage)}
+                srcSet={optimizedImageUrl(bizConfig.homeHeroImage) === '/salon-inicio-fast.webp' ? '/salon-inicio-mobile.webp 640w, /salon-inicio-fast.webp 1086w' : undefined}
+                sizes={optimizedImageUrl(bizConfig.homeHeroImage) === '/salon-inicio-fast.webp' ? '(max-width: 560px) calc(100vw - 40px), 520px' : undefined}
                 alt={t('homeInterior')}
                 decoding="async"
                 fetchPriority="high"

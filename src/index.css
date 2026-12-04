@@ -144,3 +144,16 @@
   from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
 }
+
+/* lst-portal-premium-v1: accessible keyboard focus and reduced motion, portal only. */
+[data-studio-portal="true"] :is(button,a,summary,[role="button"],[tabindex="0"]):focus-visible {
+  outline: 2px solid #E4C687;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-portal="true"], [data-studio-portal="true"] * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
