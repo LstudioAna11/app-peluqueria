@@ -11,7 +11,7 @@ export function visitDay(value:unknown):string|null{
 }
 const email=(v:string|undefined)=>String(v||'').trim().toLowerCase();
 const active=(a:Appointment)=>a.lifecycleStatus!=='cancelled'&&a.lifecycleStatus!=='no_show'&&a.saturdayApproval?.status!=='rejected';
-export function clientOpportunities(clients:ClientRecord[],appointments:Appointment[],today:string,threshold:number){
+export function clientOpportunities(clients:ClientRecord[],appointments:Appointment[],today:string,threshold:number|'habitual'){
  const counts=new Map<string,number>();for(const c of clients){const e=email(c.email);if(e)counts.set(e,(counts.get(e)||0)+1);}
  return clients.filter(c=>!c.archivedAt).flatMap(c=>{
   const e=email(c.email);const same=(a:Appointment)=>a.clientId?!!c.serverId&&a.clientId===c.serverId:!!e&&counts.get(e)===1&&email(a.email)===e;
@@ -22,8 +22,20 @@ export function clientOpportunities(clients:ClientRecord[],appointments:Appointm
   if(!last)return [];
   const days=Math.round((Date.parse(today)-Date.parse(last))/86400000);
   const due=!!suggested&&suggested>=last&&suggested<=today;
-  if(!due&&days<threshold)return [];
-  return [{client:c,last,days,due,suggested:due?suggested:null}];
+  // lst-crm-ritmo-v1: a recorded recommendation takes precedence over an estimate.
+  let rhythm:number|null=null, expected:string|null=null;
+  if(threshold==='habitual'&&!due){
+   if(suggested&&suggested>=last)return []; // Explicit future recommendation: do not advance it.
+   const distinct=[...new Set(visits)].slice(-5);
+   if(distinct.length<3)return [];
+   const gaps=distinct.slice(1).map((d,i)=>Math.round((Date.parse(d)-Date.parse(distinct[i]))/86400000)).sort((a,b)=>a-b);
+   const middle=Math.floor(gaps.length/2);
+   rhythm=Math.round(gaps.length%2?gaps[middle]:(gaps[middle-1]+gaps[middle])/2);
+   if(rhythm<7||rhythm>365)return []; // Very short or sparse histories are not reliable estimates.
+   expected=shiftDay(last,rhythm);
+   if(expected>today)return [];
+  }else if(!due&&typeof threshold==='number'&&days<threshold)return [];
+  return [{client:c,last,days,due,suggested:due?suggested:null,rhythm,expected}];
  }).sort((a,b)=>Number(b.due)-Number(a.due)||b.days-a.days);
 }
 type Block={dateKey:string;time:string;durationMinutes:number};
