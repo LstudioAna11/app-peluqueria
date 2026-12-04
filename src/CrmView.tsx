@@ -5,7 +5,8 @@ import StudioCrmOpportunities from './StudioCrmOpportunities';
 import type { StudioEmployee, BusinessConfig, ServiceVariant, Appointment, StylingPolicy, FinishKind, ServiceTranslation, SubService, CatalogCategory, ClientRecord, LostDemandRecord, FeedbackRecord, HolidayBlock } from './App';
 
 type CashClient = { id: string; name: string; salesCount: number; salesCents: number };
-type CashStatistics = { current: { clientCount: number }; clients: CashClient[]; nextOffset: number | null };
+import {calculateCashIndicators,type CashPeriodTotals} from './cashIndicators';
+type CashStatistics = { current: CashPeriodTotals; clients: CashClient[]; nextOffset: number | null };
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 const averageTicket = (client: CashClient) => Math.round(client.salesCents / client.salesCount);
 
@@ -136,6 +137,7 @@ export default function CrmView(props: Props) {
               { label: 'Búsquedas sin hueco', current: demandInPeriod.length, previous: previousDemand, unit: 'intentos' }
             ];
             const completedCount = booked.filter(item => !!item.completedAt).length;
+            const cashIndicators = cashStats ? calculateCashIndicators(cashStats.current, booked) : null;
             const cancelledCount = inPeriod.filter(item => item.lifecycleStatus === 'cancelled').length;
             const noShowCount = inPeriod.filter(item => item.lifecycleStatus === 'no_show').length;
             const pendingCount = inPeriod.filter(item => isActiveAppointment(item) && !item.completedAt && (item.saturdayApproval?.status === 'pending' || item.advancePayment?.status === 'pending')).length;
@@ -193,7 +195,7 @@ export default function CrmView(props: Props) {
               {crmView === 'informes' && <>
                 <nav className="crm-shortcuts crm-report-index" aria-label="Ir a una sección del informe">
                   {([
-                    ['Ticket medio', 'crm-cash-title'], ['Citas', 'crm-report-citas'], ['Clientas', 'crm-report-clientas'],
+                    ['Ingresos', 'crm-income-title'], ['Ticket medio', 'crm-cash-title'], ['Citas', 'crm-report-citas'], ['Clientas', 'crm-report-clientas'],
                     ['Servicios', 'crm-report-servicios'], ['Ocupación', 'crm-report-ocupacion'],
                   ] as const).map(([label, id]) => <button type="button" key={id} className="crm-button"
                     onClick={() => {
@@ -202,6 +204,18 @@ export default function CrmView(props: Props) {
                       heading?.scrollIntoView({ block: 'start' });
                     }}>{label}</button>)}
                 </nav>
+                <section className="crm-card crm-cash-statistics" aria-labelledby="crm-income-title">
+                  <div className="crm-section-title"><h3 id="crm-income-title" tabIndex={-1}>Rendimiento económico</h3><Wallet size={18} color="#E4C687" aria-hidden="true" /></div>
+                  {cashIndicators ? <>
+                    <div className="crm-grid crm-two">
+                      {metricCard('Ventas cobradas menos devoluciones',euro.format(cashIndicators.netCents/100),'Movimientos de Caja del periodo')}
+                      {metricCard('Ticket medio general',cashIndicators.ticketCents===null?'—':euro.format(cashIndicators.ticketCents/100),'Ventas cobradas / número de ventas, antes de devoluciones')}
+                      {metricCard('Horas de citas realizadas',`${(cashIndicators.minutes/60).toFixed(1)} h`,cashIndicators.unknown?`${cashIndicators.unknown} citas sin duración válida`:'Duración registrada; sin duplicar tiempos solapados')}
+                      {metricCard('Ingresos de caja por hora de cita',cashIndicators.perHourCents===null?'—':euro.format(cashIndicators.perHourCents/100),cashIndicators.unknown?'Faltan duraciones válidas':'Indicador orientativo; no es beneficio por hora')}
+                    </div>
+                    <small>Los cobros pueden incluir productos y servicios de otras fechas. Las horas corresponden a citas realizadas en el periodo, no al tiempo real fichado. No incluye costes, impuestos ni anticipos registrados fuera de las ventas de Caja.</small>
+                  </> : <p className="crm-note">{cashResult?.error?'Caja no disponible. Reintenta en el apartado inferior.':cashStats?'El informe de Caja no contiene totales válidos.':valid?'Consultando Caja…':'Selecciona un periodo válido.'}</p>}
+                </section>
                 <section className="crm-card crm-cash-statistics" aria-labelledby="crm-cash-title">
                   <div className="crm-section-title"><h3 id="crm-cash-title" tabIndex={-1}>Ticket medio por cliente</h3><Wallet size={18} color="#E4C687" aria-hidden="true" /></div>
                   <small>Media de los cobros del periodo vinculados a la ficha de cada cliente.</small>
