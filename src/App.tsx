@@ -1,5 +1,6 @@
 // lst-prefijos-internacionales-v1
 import PhoneField, { internationalPhone, phoneDigits, optionalPhoneValid } from './PhoneField';
+import {bookingDigest,portalSendKey,readPortalSend,writePortalSend,clearPortalSend,type PortalSendMarker} from './portalBookingRecovery';
 // lst-hide-two-consultation-reference-lines-v1
 import {StraighteningProductPicker,isStraightening,isStraighteningSupplement,straighteningProductError} from './StraighteningProduct'; // lst-straightening-product-v1
 // lst-service-order-controls-v1
@@ -1359,6 +1360,18 @@ function StudioApp() {
   const [visualBookingError, setVisualBookingError] = useState('');
   const visualBookingBusyRef = useRef(false);
   const visualBookingAttemptRef = useRef<{ signature: string; draft: Appointment } | null>(null);
+  // lst-portal-booking-recovery-v1
+  const [portalSendMarker,setPortalSendMarker]=useState<PortalSendMarker|null>(null);
+  const [portalSendChecking,setPortalSendChecking]=useState(false);
+  const [portalSendMessage,setPortalSendMessage]=useState('');
+  const portalSendCheckLock=useRef(false);
+  useEffect(()=>{
+    let live=true;setPortalSendMarker(null);setPortalSendMessage('');
+    const clientId=currentClientRecord?.serverId;
+    if(clientId&&studioApi.storedRole()==='client')void portalSendKey(clientId).then(key=>{if(live)setPortalSendMarker(readPortalSend(key));}).catch(()=>{});
+    return()=>{live=false;};
+  },[currentClientRecord?.serverId]);
+
 
   const [editProximaVisita, setEditProximaVisita] = useState("");
   const [editFormulas, setEditFormulas] = useState("");
@@ -2535,11 +2548,11 @@ function StudioApp() {
   const createAdvancePayment = (items: Appointment['services'], legacyDuration = 0) => ({ amount: serviceDepositAmount(items,legacyDuration), reference: `LS-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, status: 'pending' as const });
   const advancePaymentConcept = (appointment: Appointment) => `${appointment.clientName} · Reserva anticipada · ${appointment.advancePayment?.reference || ''}`;
   useEffect(() => { setPendingBookingError(''); }, [saturdayRequestModal?.id, advancePaymentModal?.id]);
-  const persistPendingAppointment = async (draft: Appointment): Promise<Appointment> => {
+  const persistPendingAppointmentCore = async (draft: Appointment): Promise<Appointment> => {
     const token = studioApi.currentToken();
     if (!studioApi.serverConfigured || !token) throw new Error('Necesitas conexión y una sesión válida para enviar la solicitud. Tus datos siguen aquí.');
     // Recover an earlier successful send if its response was lost; do not create a second booking.
-    const before = await studioApi.syncAll<{ appointments?: Record<string, any>[]; clients?: Record<string, any>[] }>(token, ['appointments', 'clients']);
+    const before = await studioApi.syncAll<{ appointments?: Record<string, any>[]; clients?: Record<string, any>[] }>(token, studioApi.storedRole()==='client'?['appointments']:['appointments','clients']);
     const existing = before.appointments?.find(row => row.id === draft.serverId || String(row.source_legacy_id || '') === draft.id);
     if (existing) {
       const saved = mapServerAppointment(existing);
@@ -2600,6 +2613,33 @@ function StudioApp() {
     if(String(result.clientNote||'')!==String(draft.clientNote||'').trim())throw new Error('El servidor no confirmó la nota de la reserva. Comprueba que studio-api esté actualizado y reintenta sin cerrar el formulario.');
     return { ...draft, clientId:bookingClientId, clientNote:result.clientNote||'', depositWaived:result.depositWaived===true, serverId: result.id, voucher:result.voucherSummary||draft.voucher,
       advancePayment:result.depositStatus===undefined?draft.advancePayment:['pending','confirmed','received','paid'].includes(result.depositStatus)?{amount:Number(result.depositAmount)||0,reference:result.depositReference||'',status:result.depositStatus==='pending'?'pending':'confirmed'}:undefined };
+  };
+  const portalBookingIdentity=(draft:Appointment)=>JSON.stringify([
+    draft.dateKey,draft.time,draft.professionalId||null,draft.voucherId||null,draft.promotion?.promotionId||null,draft.promotionOrigin?.id||null,
+    (draft.services||[]).map(item=>[item.sub.id,item.variant?.id||null]),String(draft.clientNote||'').trim()
+  ]);
+  const persistPendingAppointment=async(draft:Appointment):Promise<Appointment>=>{
+    if(studioApi.storedRole()!=='client'||draft.bookingChannel!=='portal')return persistPendingAppointmentCore(draft);
+    const token=studioApi.currentToken(),clientId=studioApi.storedClientId();
+    if(!token||!clientId||clientId!==currentClientRecord?.serverId)throw new Error('Vuelve a entrar en tu perfil antes de enviar la reserva.');
+    if(portalSendCheckLock.current)throw new Error('Espera a que termine la comprobación de la reserva anterior.');
+    if(!navigator.onLine)throw new Error('Sin conexión. Conservamos la selección mientras mantengas abierta esta pantalla.');
+    const key=await portalSendKey(clientId),fingerprint=await bookingDigest(portalBookingIdentity(draft));
+    if(studioApi.currentToken()!==token||studioApi.storedClientId()!==clientId)throw new Error('La sesión ha cambiado.');
+    const previous=readPortalSend(key);
+    if(previous&&previous.fingerprint!==fingerprint){
+      // A changed selection never receives a second reference while the previous send is uncertain.
+      if(!window.confirm(currentLang==='es'?'Hay un envío anterior sin verificar. Si continúas, se comprobará primero esa referencia. Si ya existe una reserva distinta, consulta Mis citas. ¿Continuar con tu selección actual?':'A previous booking is unverified. Continuing will check the same reference first. If another booking exists, review My appointments. Continue with your current selection?'))throw new Error(currentLang==='es'?'Comprueba el envío pendiente antes de continuar.':'Check the pending booking before continuing.');
+    }
+    const reference=previous?.reference||draft.id;
+    const marker={reference,fingerprint};
+    // Fail before transmission if the browser cannot preserve the retry reference.
+    try{writePortalSend(key,marker);}catch{throw new Error(currentLang==='es'?'El navegador no permite guardar la referencia de reserva. Habilita el almacenamiento de sesión o contacta con L’Studio.':'Your browser cannot preserve the booking reference. Enable session storage or contact L’Studio.');}
+    setPortalSendMarker(marker);setPortalSendMessage('');
+    const saved=await persistPendingAppointmentCore({...draft,id:reference});
+    if(studioApi.currentToken()!==token||studioApi.storedClientId()!==clientId)throw new Error('La sesión ha cambiado. Comprueba Mis citas.');
+    if(saved.id!==reference||portalBookingIdentity(saved)!==portalBookingIdentity(draft))throw new Error(currentLang==='es'?'La referencia corresponde a una reserva distinta. Comprueba el envío pendiente en tu perfil.':'This reference belongs to a different booking. Check the pending booking in your profile.');
+    clearPortalSend(key,reference);setPortalSendMarker(null);return saved;
   };
   const savePendingAdvanceAppointment = async () => {
     if (!advancePaymentModal || pendingBookingBusyRef.current) return;
@@ -3268,6 +3308,33 @@ function StudioApp() {
     return appointment;
   };
 
+  const checkPendingPortalSend=async()=>{
+    if(portalSendCheckLock.current||visualBookingBusyRef.current||pendingBookingBusyRef.current)return;
+    const token=studioApi.currentToken(),clientId=studioApi.storedClientId();
+    if(!token||!clientId||studioApi.storedRole()!=='client'||currentClientRecord?.serverId!==clientId)return;
+    portalSendCheckLock.current=true;setPortalSendChecking(true);setPortalSendMessage('');
+    try{
+      const key=await portalSendKey(clientId),marker=readPortalSend(key);
+      if(!marker){setPortalSendMarker(null);return;}
+      const data=await studioApi.syncAll<{role?:string;clientId?:string;appointments?:Record<string,any>[]}>(token,['appointments']);
+      if(studioApi.currentToken()!==token||studioApi.storedClientId()!==clientId)return;
+      if(data.role!=='client'||data.clientId!==clientId||!Array.isArray(data.appointments)||data.appointments.some(row=>row.client_id!==clientId))throw new Error('No se pudo verificar la sesión.');
+      const row=data.appointments.find(item=>String(item.source_legacy_id||'')===marker.reference);
+      if(!row){setPortalSendMessage(currentLang==='es'?'Todavía no aparece una reserva con esta referencia. Puedes volver a seleccionar tus servicios y horario; al enviar se conservará la misma referencia. No se realizará un envío automático.':'No booking is visible for this reference yet. Select your services and time again; submitting will reuse the same reference. Nothing is sent automatically.');return;}
+      setAppointments(data.appointments.map(mapServerAppointment));
+      clearPortalSend(key,marker.reference);setPortalSendMarker(null);
+      visualBookingAttemptRef.current=null;setSaturdayRequestModal(null);setAdvancePaymentModal(null);
+      setSelectedServicesToBook([]);setBookingClientNote('');setSelectedPromotionId(null);setSelectedPromotionOrigin(null);setSelectedVoucherId(null);
+      setCurrentScreen('myAppointmentsPage');
+    }catch{setPortalSendMessage(currentLang==='es'?'No hemos podido comprobar el envío. Conservamos la referencia. Reintenta cuando tengas conexión.':'We could not check the booking. Your reference is retained. Try again when connected.');}
+    finally{portalSendCheckLock.current=false;setPortalSendChecking(false);}
+  };
+  const renderPendingPortalRecovery=()=>portalSendMarker&&studioApi.storedRole()==='client'&&currentClientRecord?.serverId?<section role="status" style={{background:'#29231F',border:'1px solid #B9955F',borderRadius:12,padding:14,color:'#F3EBDD',fontSize:13,lineHeight:1.55}}>
+    <strong>{currentLang==='es'?'Reserva pendiente de comprobar':'Booking awaiting verification'}</strong>
+    <p>{currentLang==='es'?'Si se interrumpió la conexión, comprueba si el Studio recibió la reserva antes de volver a enviarla.':'If your connection was interrupted, check whether the Studio received your booking before sending it again.'}</p>
+    {portalSendMessage&&<p>{portalSendMessage}</p>}
+    <button type="button" className="studio-btn-ghost" disabled={portalSendChecking||visualBookingBusy||pendingBookingBusy} onClick={()=>void checkPendingPortalSend()}>{portalSendChecking?t('bookingSaving'):t('bookingCheckRetry')}</button>
+  </section>:null;
   const clientVisitsSync=useClientAppointmentRefresh(!consultationMode&&['clientPortal','myAppointmentsPage'].includes(currentScreen)&&!rescheduleSaving&&!cancellationBusy&&!visualBookingBusy&&!pendingBookingBusy,currentClientRecord?.serverId,rows=>{
     const fresh=rows.map(mapServerAppointment);setAppointments(fresh);
     setViewApptModal(previous=>previous?fresh.find(item=>item.serverId===previous.serverId||item.id===previous.id)||null:previous);
@@ -5420,6 +5487,7 @@ function StudioApp() {
               <LogOut size={20} strokeWidth={1.7} aria-hidden="true" />
             </button>
           </div>
+          {renderPendingPortalRecovery()}
           {bizConfig.homeHeroImage && (
             <figure style={{ margin: 0, borderRadius: '18px', overflow: 'hidden', boxShadow: '0 12px 32px rgba(0, 0, 0, 0.3)', lineHeight: 0 }}>
               <img
@@ -5971,6 +6039,7 @@ function StudioApp() {
       {/* AGENDA CLIENTAS · SEMANA Y HORAS DISPONIBLES */}
       {currentScreen === 'visualAgenda' && (
         <fieldset disabled={visualBookingBusy} aria-busy={visualBookingBusy} style={{ margin: 0, minWidth: 0, maxWidth: '520px', width: '100%', backgroundColor: 'transparent', border: 'none', borderRadius: '16px', padding: '0', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          {renderPendingPortalRecovery()}
           <button type="button" onClick={() => { setReservationPolicyChecked(saturdayNeedsAcceptance && acceptedSaturdayPolicy === saturdayPolicyKey); setReservationPolicyOpen(true); }} style={{ alignSelf: 'flex-end', color: '#E4C687', background: 'none', border: 'none', textDecoration: 'underline', padding: 10, minHeight: 44, cursor: 'pointer' }}>{t('bookingPolicies')}</button>
           <button type="button" onClick={() => setCurrentScreen('catalogBooking')} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: '#D8C29A', padding: '10px 0', cursor: 'pointer' }}>{t('backServices')}</button>
           <div><h2 style={{ fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.02em', color: '#FFF8EE', fontSize: '28px', fontWeight: 'normal', margin: '0 0 8px' }}>{t('chooseMoment')}</h2><p style={{ color: '#D6CBB8', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>{t('fullSlots')} · {getServiceDuration(selectedServicesToBook)} min.</p></div>
