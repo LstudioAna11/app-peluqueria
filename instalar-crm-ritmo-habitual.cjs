@@ -1,0 +1,18 @@
+// 360studio · CRM: seguimiento por ritmo habitual. Ejecutar desde la raíz de Bolt.
+const fs=require('node:fs');const path=require('node:path');
+const patches={"crmInsights.ts": [["today:string,threshold:number){", "today:string,threshold:number|'habitual'){"], ["  if(!due&&days<threshold)return [];\n  return [{client:c,last,days,due,suggested:due?suggested:null}];", "  // lst-crm-ritmo-v1: a recorded recommendation takes precedence over an estimate.\n  let rhythm:number|null=null, expected:string|null=null;\n  if(threshold==='habitual'&&!due){\n   if(suggested&&suggested>=last)return []; // Explicit future recommendation: do not advance it.\n   const distinct=[...new Set(visits)].slice(-5);\n   if(distinct.length<3)return [];\n   const gaps=distinct.slice(1).map((d,i)=>Math.round((Date.parse(d)-Date.parse(distinct[i]))/86400000)).sort((a,b)=>a-b);\n   const middle=Math.floor(gaps.length/2);\n   rhythm=Math.round(gaps.length%2?gaps[middle]:(gaps[middle-1]+gaps[middle])/2);\n   if(rhythm<7||rhythm>365)return []; // Very short or sparse histories are not reliable estimates.\n   expected=shiftDay(last,rhythm);\n   if(expected>today)return [];\n  }else if(!due&&typeof threshold==='number'&&days<threshold)return [];\n  return [{client:c,last,days,due,suggested:due?suggested:null,rhythm,expected}];"]], "StudioCrmOpportunities.tsx": [["useState(60),[now", "useState<number|'habitual'>(60),[now"], ["Desde <select aria-label=\"Días desde la última visita\"", "Criterio <select aria-label=\"Criterio de seguimiento\""], ["setThreshold(Number(e.target.value));setExpanded(false);", "setThreshold(e.target.value==='habitual'?'habitual':Number(e.target.value));setExpanded(false);"], ["{[30,45,60,90,120].map(n=><option key={n} value={n}>{n} días</option>)}", "{[30,45,60,90,120].map(n=><option key={n} value={n}>{n} días</option>)}<option value=\"habitual\">Ritmo habitual</option>"], ["Incluye próximas visitas sugeridas vencidas si hay fecha válida. No presupone la frecuencia ideal de cada servicio.", "{threshold==='habitual'?'Estima el ritmo personal con al menos tres fechas distintas de visita. Las fechas indicadas por Ana tienen prioridad. Es una sugerencia, no una pauta técnica.':'Incluye próximas visitas sugeridas vencidas si hay fecha válida. No presupone la frecuencia ideal de cada servicio.'}"], ["({client,last,days,due,suggested})=>", "({client,last,days,due,suggested,rhythm,expected})=>"], ["{due&&suggested?' · revisión sugerida '+date(suggested):''}</small>", "{due&&suggested?' · revisión sugerida '+date(suggested):''}{rhythm&&expected?' · ritmo habitual aprox. '+rhythm+' días · estimada '+date(expected):''}</small>"]]};
+const pending=[];
+for(const [file,pairs] of Object.entries(patches)){
+ const p=path.join('src',file);const original=fs.readFileSync(p,'utf8');let next=original;
+ for(const [oldText,newText] of pairs){
+  if(next.includes(newText))continue;
+  if(next.split(oldText).length!==2)throw Error('No coincide la versión de '+file+'. No se ha modificado ningún archivo.');
+  next=next.replace(oldText,newText);
+ }
+ if(next!==original)pending.push({p,original,next});
+}
+if(!pending.length){console.log('CRM ritmo habitual ya instalado.');process.exit(0);}
+const backup='respaldo-crm-ritmo-'+Date.now();
+for(const item of pending){const dest=path.join(backup,item.p);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,item.original);}
+try{for(const item of pending)fs.writeFileSync(item.p,item.next);}catch(e){for(const item of pending)fs.writeFileSync(item.p,item.original);throw e;}
+console.log('CRM ritmo habitual instalado. Respaldo: '+backup+' · Ejecuta npm run build.');
