@@ -1,0 +1,37 @@
+/* lst-cash-density-v1: exclusively screen presentation. */
+@media screen {
+.cash-register .cash-density-picker {display:inline-flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;}
+.cash-register .cash-density-picker select {min-height:34px;padding:4px 8px;max-width:130px;}
+.cash-register .cash-service-search input {width:100%;box-sizing:border-box;}
+.cash-register.cash-density-compact {gap:8px!important;}
+.cash-register.cash-density-compact :is(.cash-heading,.cash-heading-actions,.cash-tabs,.cash-overview,.cash-pos,.cash-pos-main,.cash-pos-amount,.cash-keypad-wrap,.cash-keypad,.cash-choice-group,.cash-shortcut-buttons,.cash-operation-buttons,.cash-method-buttons,.cash-panel) {gap:6px!important;min-width:0;}
+.cash-register.cash-density-compact .cash-heading {margin-bottom:4px!important;flex-wrap:wrap;}
+.cash-register.cash-density-compact .cash-heading-actions {flex-wrap:wrap;}
+.cash-register.cash-density-compact .cash-title h2 {font-size:25px!important;margin:0!important;}
+.cash-register.cash-density-compact .cash-title-icon {width:34px!important;height:34px!important;min-width:34px!important;}
+.cash-register.cash-density-compact .cash-tabs {padding:3px!important;}
+.cash-register.cash-density-compact :is(.cash-tabs button,.cash-heading-actions button) {min-height:34px!important;padding:5px 8px!important;font-size:12px!important;}
+.cash-register.cash-density-compact .cash-metric {padding:8px 10px!important;min-height:0!important;gap:4px!important;}
+.cash-register.cash-density-compact .cash-metric strong {font-size:21px!important;line-height:1.2!important;}
+.cash-register.cash-density-compact .cash-metric span {font-size:12px!important;}
+.cash-register.cash-density-compact :is(.cash-card,.cash-pos-amount) {padding:10px!important;}
+.cash-register.cash-density-compact .cash-pos h3 {font-size:17px!important;margin:0 0 4px!important;}
+.cash-register.cash-density-compact .cash-choice-group {margin:0!important;padding:0!important;}
+.cash-register.cash-density-compact .cash-choice-group legend {margin-bottom:4px!important;font-size:12px!important;}
+.cash-register.cash-density-compact .cash-shortcut-buttons {display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))!important;}
+.cash-register.cash-density-compact .cash-shortcut-buttons button {min-height:38px!important;height:auto!important;padding:5px 7px!important;gap:2px!important;font-size:11px!important;line-height:1.2!important;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere;}
+.cash-register.cash-density-compact .cash-shortcut-buttons button small {font-size:10px!important;line-height:1.2!important;}
+.cash-register.cash-density-compact :is(.cash-field,.cash-pos-note) {font-size:12px!important;margin-block:3px!important;gap:4px!important;}
+.cash-register.cash-density-compact :is(.cash-field input,.cash-field select,.cash-pos input:not([type=radio]):not([type=checkbox])) {min-height:34px!important;padding:5px 8px!important;box-sizing:border-box;}
+.cash-register.cash-density-compact :is(.cash-choice,.cash-gift-button) {min-height:34px!important;padding:5px 7px!important;font-size:12px!important;}
+.cash-register.cash-density-compact .cash-keypad button {min-height:36px!important;height:36px!important;padding:3px!important;font-size:16px!important;}
+.cash-register.cash-density-compact .cash-number input {font-size:26px!important;}
+.cash-register.cash-density-compact .cash-primary {min-height:40px!important;padding:7px 10px!important;}
+.cash-register.cash-density-large {font-size:16px;}
+.cash-register.cash-density-large :is(.cash-shortcut-buttons button,.cash-keypad button,.cash-choice,.cash-primary,.cash-tabs button,.cash-field input,.cash-field select) {min-height:52px!important;font-size:15px!important;}
+.cash-register.cash-density-large .cash-shortcut-buttons button small {font-size:13px!important;}
+@media (max-width:700px), (pointer:coarse) {
+.cash-register.cash-density-compact :is(.cash-shortcut-buttons button,.cash-keypad button,.cash-choice,.cash-tabs button,.cash-heading-actions button,.cash-field input,.cash-field select,.cash-primary,.cash-density-picker select) {min-height:44px!important;}
+.cash-register.cash-density-compact .cash-field input,.cash-register.cash-density-compact .cash-field select {font-size:16px!important;}
+}
+}

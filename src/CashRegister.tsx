@@ -9,6 +9,7 @@ import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
 import type { CashQuickService } from './cashQuickServices';
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
 import './cash-register.css';
+import './cash-register-density.css'; // lst-cash-density-v1
 import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
 
 type Method = 'cash' | 'card' | 'bizum' | 'transfer' | 'courtesy' | 'mixed';
@@ -791,8 +792,11 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
   disabled: boolean;
   onSelect: (service: CashQuickService, variantId?: string) => void;
 }) {
+  const [serviceQuery, setServiceQuery] = useState('');
+  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const query = normalize(serviceQuery);
   const shortcuts = services.slice(0, 6);
-  const others = services.slice(6);
+  const others = query ? services.filter(service => normalize(service.label).includes(query) || service.id === selection?.serviceId) : services.slice(6);
   const selected = services.find(service => service.id === selection?.serviceId);
   const variant = selected?.variants.find(item => item.id === selection?.variantId);
   return <fieldset className="cash-choice-group cash-shortcuts" disabled={disabled}>
@@ -800,11 +804,15 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
     <div className="cash-shortcut-buttons">
       {shortcuts.map(service => <button type="button" key={service.id}
         aria-pressed={selection?.serviceId === service.id} onClick={() => onSelect(service)}>
-        <span>{service.label}</span>
+        <span title={service.label}>{service.label}</span>
         <small>{service.variants.length ? 'Elegir variante' : service.priceCents === null ? 'Precio manual' : money(service.priceCents)}</small>
       </button>)}
     </div>
-    {!!others.length && <label className="cash-field">Más servicios
+    <label className="cash-field cash-service-search">Buscar servicio
+      <input type="search" value={serviceQuery} placeholder="Nombre del servicio…" onChange={event => setServiceQuery(event.target.value)} />
+    </label>
+    {query && !services.some(service => normalize(service.label).includes(query)) && <p className="cash-pos-note" role="status">No hay servicios que coincidan.</p>}
+    {!!others.length && <label className="cash-field">{query ? 'Resultados de búsqueda' : 'Más servicios'}
       <select value={others.some(service => service.id === selected?.id) ? selected?.id : ''} onChange={event => {
         const service = others.find(item => item.id === event.target.value);
         if (service) onSelect(service);
@@ -1079,6 +1087,9 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   hideTitle?: boolean;
   quickServices?: CashQuickService[];
 }) {
+  const [density, setDensity] = useState<'compact' | 'normal' | 'large'>(() => {
+    try { const saved = localStorage.getItem('lst_cash_density_v1'); return saved === 'normal' || saved === 'large' ? saved : 'compact'; } catch { return 'compact'; }
+  });
   const appointmentId = appointment?.id;
   const [state, setState] = useState<CashState>();
   const [cashTab, setCashTab] = useState<CashTab>('checkout');
@@ -1483,7 +1494,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     setReload(value => value + 1);
   }} />;
 
-  return <section className={`cash-register${appointment ? ' cash-register-appointment' : ''}`}
+  return <section className={`cash-register${appointment ? ' cash-register-appointment' : ''} cash-density-${density}`}
     aria-label={appointment ? 'Cobro de cita' : 'Caja'} aria-busy={loading || busy || giftBusy}>
     <header className="cash-heading">
       <div className="cash-title">
@@ -1496,6 +1507,14 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         </div>
       </div>
       <div className="cash-heading-actions">
+        <label className="cash-density-picker">Tamaño
+          <select aria-label="Tamaño de Caja" value={density} onChange={event => {
+            const value = event.target.value;
+            if (value !== 'compact' && value !== 'normal' && value !== 'large') return;
+            setDensity(value);
+            try { localStorage.setItem('lst_cash_density_v1', value); } catch { /* preference is optional */ }
+          }}><option value="compact">Compacto</option><option value="normal">Normal</option><option value="large">Grande</option></select>
+        </label>
         {!appointment && activeShift && <button type="button" className="cash-close-shortcut" disabled={blocked} onClick={() => {
           changeViewedShift();
           selectCashTab('closing');
