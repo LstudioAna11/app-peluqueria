@@ -53,6 +53,7 @@ const LazyLostDemandBoard=React.lazy(()=>import('./LostDemandBoard'));
 
 const LazyClubAdmin=React.lazy(()=>import('./ClubAdmin'));
 const LazyMaintenanceSettings=React.lazy(()=>import('./MaintenanceSettings'));
+const LazyStudioControlCenter=React.lazy(()=>import('./StudioControlCenter'));
 const LazyCrmView=React.lazy(()=>import('./CrmView'));
 
 
@@ -122,8 +123,8 @@ interface Props {
   setEnableOutOfHours: React.Dispatch<React.SetStateAction<boolean>>;
   enableDoubleBooking: boolean;
   setEnableDoubleBooking: React.Dispatch<React.SetStateAction<boolean>>;
-  setConfigSubTab: React.Dispatch<React.SetStateAction<"marca" | "precios" | "empleados" | "schedule" | "reservas" | "avisos" | "backup" | "general" | "anticipada" | "enlaces" | "fichajes" | "holidays" | "maintenance">>;
-  configSubTab: "marca" | "precios" | "empleados" | "schedule" | "reservas" | "avisos" | "backup" | "general" | "anticipada" | "enlaces" | "fichajes" | "holidays" | "maintenance";
+  setConfigSubTab: React.Dispatch<React.SetStateAction<"marca" | "precios" | "empleados" | "schedule" | "reservas" | "avisos" | "backup" | "general" | "anticipada" | "enlaces" | "fichajes" | "holidays" | "maintenance" | "control">>;
+  configSubTab: "marca" | "precios" | "empleados" | "schedule" | "reservas" | "avisos" | "backup" | "general" | "anticipada" | "enlaces" | "fichajes" | "holidays" | "maintenance" | "control";
   saveState: "idle" | "saving" | "saved" | "error";
   configHasPendingChanges: boolean;
   handleSaveSection: (sectionName: string) => Promise<void>;
@@ -1334,10 +1335,10 @@ export default function AdminPanelView(props: Props) {
               <nav className="studio-settings-nav" aria-label="Apartados de configuración">
 <section className="studio-settings-group" aria-label="Studio"><h3>Studio</h3><div>{([["marca","Datos e imagen"],["precios","Precios en el portal"],["empleados","Empleados"]] as const).map(([tab,label]) => <button type="button" key={tab} aria-current={configSubTab === tab ? 'page' : undefined} onClick={() => setConfigSubTab(tab)}>{label}</button>)}</div></section>
 <section className="studio-settings-group" aria-label="Agenda y reservas"><h3>Agenda y reservas</h3><div>{([["schedule","Horarios"],["holidays","Vacaciones y festivos"],["reservas","Reservas"],["enlaces","Enlaces de reserva"]] as const).map(([tab,label]) => <button type="button" key={tab} aria-current={configSubTab === tab ? 'page' : undefined} onClick={() => setConfigSubTab(tab)}>{label}</button>)}</div></section>
-<section className="studio-settings-group" aria-label="Gestión"><h3>Gestión</h3><div>{([["fichajes","Fichajes"],["maintenance","Mantenimiento"],["avisos","Avisos"]] as const).map(([tab,label]) => <button type="button" key={tab} aria-current={configSubTab === tab ? 'page' : undefined} onClick={() => setConfigSubTab(tab)}>{label}</button>)}</div></section>
+<section className="studio-settings-group" aria-label="Gestión"><h3>Gestión</h3><div>{([["fichajes","Fichajes"],["maintenance","Mantenimiento"],["control","Centro de control"],["avisos","Avisos"]] as const).map(([tab,label]) => <button type="button" key={tab} aria-current={configSubTab === tab ? 'page' : undefined} onClick={() => setConfigSubTab(tab)}>{label}</button>)}</div></section>
 <section className="studio-settings-group" aria-label="Seguridad"><h3>Seguridad</h3><div>{([["backup","Acceso y seguridad"]] as const).map(([tab,label]) => <button type="button" key={tab} aria-current={configSubTab === tab ? 'page' : undefined} onClick={() => setConfigSubTab(tab)}>{label}</button>)}</div></section>
 </nav>
-              <div className="studio-settings-content"><h3 className="studio-settings-current" tabIndex={-1}>{({marca:'Datos e imagen',precios:'Precios en el portal',empleados:'Empleados',schedule:'Horarios',holidays:'Vacaciones y festivos',reservas:'Reservas',enlaces:'Enlaces de reserva',fichajes:'Fichajes',avisos:'Avisos',backup:'Acceso y seguridad',maintenance:'Mantenimiento',mantenimiento:'Mantenimiento'} as Record<string,string>)[configSubTab] || 'Ajustes del Studio'}</h3><style>{`
+              <div className="studio-settings-content"><h3 className="studio-settings-current" tabIndex={-1}>{({marca:'Datos e imagen',precios:'Precios en el portal',empleados:'Empleados',schedule:'Horarios',holidays:'Vacaciones y festivos',reservas:'Reservas',enlaces:'Enlaces de reserva',fichajes:'Fichajes',avisos:'Avisos',backup:'Acceso y seguridad',maintenance:'Mantenimiento',control:'Centro de control',mantenimiento:'Mantenimiento'} as Record<string,string>)[configSubTab] || 'Ajustes del Studio'}</h3><style>{`
 .studio-settings-content :is(.studio-security-pin,.studio-security-compact) { padding:14px 16px !important; max-width:860px; box-sizing:border-box; font-size:13px; line-height:1.5; gap:12px !important; }
 .studio-settings-content :is(.studio-security-pin,.studio-security-compact) h3 { font-size:16px !important; margin:0 0 10px; }
 .studio-settings-content :is(.studio-security-pin,.studio-security-compact) label { font-size:13px !important; }
@@ -1354,7 +1355,7 @@ export default function AdminPanelView(props: Props) {
 :is(.studio-reservas-compact,.studio-avisos-compact) p { font-size:12px; line-height:1.5; }
 @media(max-width:640px) { :is(.studio-reservas-compact,.studio-avisos-compact) { grid-template-columns:minmax(0,1fr); padding:14px !important; } :is(.studio-reservas-compact,.studio-avisos-compact) input:not([type="checkbox"]) { font-size:16px; min-height:44px; } }
 `}</style>
-                {configSubTab !== 'holidays' && configSubTab !== 'fichajes' && configSubTab !== 'enlaces' && configSubTab !== 'maintenance' && <>
+                {configSubTab !== 'holidays' && configSubTab !== 'fichajes' && configSubTab !== 'enlaces' && configSubTab !== 'maintenance' && configSubTab !== 'control' && <>
                 <div className="studio-settings-savebar">
                   <span role="status" aria-live="polite">{saveState === 'saving' ? 'Guardando…' : saveState === 'saved' && !configHasPendingChanges ? 'Cambios guardados' : saveState === 'error' ? 'No se pudo guardar. Reintenta.' : configHasPendingChanges ? 'Cambios sin guardar' : 'Todo guardado'}</span>
                   <button type="button" disabled={(!configHasPendingChanges && saveState !== 'error') || saveState === 'saving'} onClick={() => handleSaveSection('Ajustes del Studio')}>Guardar cambios</button>
@@ -1371,6 +1372,7 @@ export default function AdminPanelView(props: Props) {
               )}
 </>}
 {configSubTab === 'maintenance'&&<React.Suspense fallback={<p>Cargando mantenimiento…</p>}><LazyMaintenanceSettings/></React.Suspense>}
+{configSubTab === 'control'&&<React.Suspense fallback={<p>Cargando centro de control…</p>}><LazyStudioControlCenter/></React.Suspense>}
 {configSubTab === 'precios' && <section aria-label="Visibilidad de precios en el portal" style={{background:'#29231F',border:'1px solid #4B4035',padding:20,borderRadius:12,color:'#FFF8EE',maxWidth:700,boxSizing:'border-box'}}>
   <style>{`.studio-prices-switch:focus-visible,.studio-prices-catalog:focus-visible {outline:2px solid #E4C687;outline-offset:4px;} .studio-prices-switch:hover {filter:brightness(1.08);} @media(prefers-reduced-motion:reduce){.studio-prices-switch span{transition:none !important;}}`}</style>
   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:18}}>

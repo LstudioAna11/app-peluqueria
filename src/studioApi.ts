@@ -447,3 +447,10 @@ export const setClientPortalBlock = (token: string, clientId:string, blocked:boo
 
 
 
+
+// Private read-only dashboard, never cached.
+export const fetchControlSnapshot = async <T>(token:string):Promise<T> => {
+ if (offlineConsultation() || !serverConfigured) throw new Error('Necesitas conexión al servidor.');
+ const response=await fetch(EDGE_FUNCTION_URL+'/control-snapshot',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+token},body:'{}',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ const data=await response.json();if(!response.ok)throw new StudioApiError(data.error||'No se pudo consultar el diagnóstico.',response.status);return data as T;
+};
