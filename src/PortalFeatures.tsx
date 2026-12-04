@@ -662,7 +662,7 @@ function RepeatLastAppointment({clientId,showPrices,onProceed,onCatalog,buttonLa
     const controller=new AbortController();requestRef.current=controller;
     const timer=window.setTimeout(()=>controller.abort(),15000);
     try{
-      if(!studioApi.serverConfigured||!token||studioApi.storedRole()!=='client'||!clientId||studioApi.storedClientId()!==clientId)throw new Error('Accede al portal con tu ficha para recuperar tu última cita.');
+      if(!studioApi.serverConfigured||!token||studioApi.storedRole()!=='client'||!clientId||studioApi.storedClientId()!==clientId)throw new Error('Accede al portal con tu perfil para recuperar tu última cita.');
       if(offlineConsultation())throw new Error('Conéctate a internet para comprobar tu última visita y los servicios actuales.');
       // The deployed API supports authenticated sync; no hypothetical repeat endpoint.
       const response=await fetch(String(import.meta.env.VITE_SUPABASE_URL||'')+'/functions/v1/studio-api/sync',{

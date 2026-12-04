@@ -1,0 +1,265 @@
+Coincidencias para revisión manual (pueden ser correctas, como «te damos la bienvenida»). No incluye líneas de código ni datos de clientes.
+src/AdminPanelView.tsx:281 | clientas
+src/AdminPanelView.tsx:282 | clientas
+src/AdminPanelView.tsx:452 | preparada
+src/AdminPanelView.tsx:478 | preparada
+src/AdminPanelView.tsx:479 | preparada
+src/AdminPanelView.tsx:510 | preparada
+src/AdminPanelView.tsx:523 | clientas
+src/AdminPanelView.tsx:534 | clientas
+src/AdminPanelView.tsx:1125 | clientas
+src/AdminPanelView.tsx:1175 | registradas
+src/AdminPanelView.tsx:1272 | clienta
+src/AdminPanelView.tsx:1380 | clientas
+src/AdminPanelView.tsx:1427 | clienta
+src/AdminPanelView.tsx:1533 | clientas
+src/AdminPanelView.tsx:1619 | clienta
+src/AdminPanelView.tsx:1976 | clientas
+src/AdminPanelView.tsx:2027 | Clienta
+src/AdminPanelView.tsx:2131 | clienta
+src/AdminPanelView.tsx:2252 | clienta
+src/AdminPanelView.tsx:2361 | Clientas
+src/AdminPanelView.tsx:2366 | clienta
+src/AdminPanelView.tsx:2372 | clienta
+src/AdminPanelView.tsx:2373 | clienta
+src/AdminPanelView.tsx:2376 | clienta
+src/AdminPanelView.tsx:2413 | Clienta
+src/AdminPanelView.tsx:2418 | clientas
+src/AdminPanelView.tsx:2422 | clienta, clientas
+src/AdminPanelView.tsx:2427 | Clienta
+src/AdminPanelView.tsx:2482 | clientas
+src/AdminPanelView.tsx:2484 | clientas
+src/AdminPanelView.tsx:2525 | clientas
+src/AdminPanelView.tsx:2565 | clienta
+src/AdminPanelView.tsx:2567 | clienta
+src/App.tsx:207 | clienta
+src/App.tsx:208 | registrada
+src/App.tsx:212 | preparada
+src/App.tsx:213 | clienta
+src/App.tsx:375 | clientas
+src/App.tsx:382 | clientas
+src/App.tsx:455 | CLIENTAS
+src/App.tsx:463 | Bienvenida
+src/App.tsx:568 | clienta
+src/App.tsx:569 | clienta
+src/App.tsx:1225 | clienta
+src/App.tsx:1226 | Clienta
+src/App.tsx:1229 | Clienta
+src/App.tsx:1233 | clienta
+src/App.tsx:1234 | Clienta
+src/App.tsx:1241 | registrada
+src/App.tsx:1710 | clientas
+src/App.tsx:1738 | clientas
+src/App.tsx:1904 | clientas
+src/App.tsx:1993 | Clienta
+src/App.tsx:2044 | clienta
+src/App.tsx:2048 | clienta
+src/App.tsx:2058 | clienta
+src/App.tsx:2221 | Clientas
+src/App.tsx:2253 | registradas
+src/App.tsx:2319 | clientas
+src/App.tsx:2328 | Clientas
+src/App.tsx:2510 | clienta
+src/App.tsx:2584 | clienta
+src/App.tsx:2586 | clienta, registrada
+src/App.tsx:2990 | clienta
+src/App.tsx:3101 | registrada
+src/App.tsx:3138 | clienta
+src/App.tsx:3263 | clienta
+src/App.tsx:3440 | registradas
+src/App.tsx:3457 | Clienta
+src/App.tsx:3461 | Clienta
+src/App.tsx:3497 | registradas
+src/App.tsx:3598 | clienta
+src/App.tsx:3726 | clienta
+src/App.tsx:4160 | Clienta
+src/App.tsx:5441 | CLIENTA
+src/App.tsx:6067 | CLIENTAS
+src/App.tsx:6257 | registrada
+src/App.tsx:6259 | registrada
+src/App.tsx:6280 | clienta
+src/App.tsx:6370 | clienta
+src/App.tsx:6384 | clienta
+src/App.tsx:6391 | clienta
+src/App.tsx:6503 | registradas
+src/App.tsx:6528 | clienta
+src/App.tsx:6530 | clienta, registrada
+src/App.tsx:6542 | Clienta
+src/App.tsx:6554 | clienta
+src/App.tsx:6566 | clienta
+src/App.tsx:6626 | Clienta
+src/App.tsx:6734 | clienta
+src/App.tsx:6748 | Clientas
+src/App.tsx:6749 | clienta, Clientas
+src/App.tsx:6759 | clienta
+src/App.tsx:6791 | clienta
+src/App.tsx:6792 | clienta
+src/App.tsx:6793 | Clienta
+src/App.tsx:6794 | clienta
+src/App.tsx:6818 | clienta
+src/App.tsx:6845 | clienta
+src/App.tsx:6868 | clienta
+src/BirthdayPanel.tsx:51 | Clientas
+src/BirthdayPanel.tsx:52 | Clientas
+src/BirthdayPanel.tsx:53 | clienta
+src/BirthdayPanel.tsx:56 | clienta
+src/BirthdayPanel.tsx:59 | clienta
+src/BirthdayPanel.tsx:66 | clientas
+src/BookingLinks.tsx:94 | clienta
+src/CashRegister.tsx:1027 | clienta
+src/CashRegister.tsx:1030 | clienta
+src/CashRegister.tsx:1255 | registrada
+src/CashRegister.tsx:1545 | registrada
+src/CashRegister.tsx:1609 | registrada
+src/CashRegister.tsx:1682 | clienta
+src/CashRegister.tsx:1683 | clienta
+src/ClientAccessStats.tsx:48 | Clientas
+src/ClientAccessStats.tsx:55 | clientas
+src/ClientAccessStats.tsx:58 | clienta
+src/ClientAccessStats.tsx:59 | clientas
+src/ClientAccessStats.tsx:62 | clienta, clientas
+src/ClientAccessStats.tsx:63 | Clienta
+src/ClientAccessStats.tsx:64 | clientas
+src/ClientAccessStats.tsx:69 | clientas
+src/ClientExcelExport.tsx:14 | clientas
+src/ClientExcelExport.tsx:24 | clientas
+src/ClientExcelExport.tsx:39 | Clientas
+src/ClientExcelExport.tsx:44 | clientas
+src/ClientExcelExport.tsx:46 | clientas
+src/ClientExcelExport.tsx:47 | clientas
+src/ClientPermissions.tsx:134 | clienta
+src/ClientPermissions.tsx:143 | clienta
+src/ClientPermissions.tsx:145 | registradas, Clienta
+src/ClientRecordDetail.tsx:92 | registradas
+src/ClientRecordDetail.tsx:143 | clienta
+src/ClientRecordDetail.tsx:156 | registradas
+src/ClubAdmin.tsx:12 | Clientas
+src/ClubAdmin.tsx:28 | clienta
+src/ClubAdmin.tsx:38 | clientas
+src/ClubAdmin.tsx:45 | bienvenida, clientas, clienta, Clientas
+src/ClubAdmin.tsx:47 | Clienta
+src/ClubAdmin.tsx:48 | Clienta, clienta
+src/ClubAdmin.tsx:57 | clienta
+src/ClubClient.tsx:35 | bienvenida
+src/ClubOverview.tsx:5 | clienta, Clientas
+src/ClubOverview.tsx:16 | clientas
+src/ClubOverview.tsx:18 | clienta
+src/ClubOverview.tsx:20 | clienta, clientas
+src/ClubOverview.tsx:22 | clientas, registradas
+src/ClubOverview.tsx:23 | clienta, clientas
+src/ClubOverview.tsx:24 | clienta, Clienta, Bienvenida, bienvenida
+src/ClubOverview.tsx:25 | clienta, Clientas
+src/CrmView.tsx:20 | clientas
+src/CrmView.tsx:31 | clientas
+src/CrmView.tsx:85 | clientas
+src/CrmView.tsx:193 | clientas, Clientas
+src/CrmView.tsx:199 | Clientas, clientas
+src/CrmView.tsx:214 | registrada
+src/CrmView.tsx:252 | registradas
+src/CrmView.tsx:258 | clientas
+src/CrmView.tsx:263 | clientas
+src/CrmView.tsx:264 | clientas, Clientas
+src/CrmView.tsx:265 | Clientas, atendidas
+src/CrmView.tsx:266 | registradas
+src/CrmView.tsx:267 | registradas
+src/GiftRecipientAdmin.tsx:14 | registrada
+src/GiftRecipientAdmin.tsx:25 | Clientas
+src/HairAssessment.tsx:406 | clienta
+src/HighlightComparison.tsx:42 | preparada
+src/HighlightOptions.tsx:131 | preparadas
+src/LostDemandBoard.tsx:63 | clienta
+src/LostDemandBoard.tsx:72 | clienta
+src/LostDemandBoard.tsx:76 | registrada
+src/MaintenanceSettings.tsx:52 | clientas
+src/MaintenanceSettings.tsx:56 | clientas
+src/MaintenanceSettings.tsx:71 | clientas
+src/MemoriesAdmin.tsx:21 | clienta
+src/MemoriesAdmin.tsx:22 | registradas, clienta
+src/MemoriesAdmin.tsx:30 | clienta
+src/MemoriesAdmin.tsx:38 | clienta
+src/MethodPortal.tsx:59 | registradas
+src/MethodPortal.tsx:62 | registradas
+src/MethodPortal.tsx:63 | registradas, registrada
+src/MethodPortal.tsx:95 | clienta
+src/MethodPortal.tsx:96 | clienta
+src/OpportunitiesView.tsx:75 | registrada
+src/OpportunitiesView.tsx:84 | registrada
+src/OpportunitiesView.tsx:87 | registrada, clienta
+src/OpportunitiesView.tsx:88 | registradas
+src/OpportunitiesView.tsx:91 | registradas
+src/OpportunitiesView.tsx:92 | clienta
+src/ParkingPanel.tsx:29 | clienta, Clienta
+src/ParkingPanel.tsx:36 | clienta
+src/PortalFeatures.tsx:460 | Clienta
+src/PortalFeatures.tsx:560 | Clienta
+src/Products.tsx:448 | clienta
+src/PromotionsView.tsx:74 | clientas
+src/PromotionsView.tsx:105 | clienta
+src/QuickEmailPreview.tsx:52 | clienta
+src/QuickEmailPreview.tsx:54 | clienta
+src/ServiceAddons.tsx:36 | clienta
+src/SlotAlerts.tsx:167 | clienta
+src/StudioCrmOpportunities.tsx:20 | Clientas, registrada
+src/StudioCrmOpportunities.tsx:25 | clientas
+src/StudioCrmOpportunities.tsx:28 | clientas
+src/StudioCrmOpportunities.tsx:34 | clienta
+src/StudioNewsAdmin.tsx:66 | preparada
+src/StudioNewsAdmin.tsx:167 | clientas
+src/StudioNewsAdmin.tsx:190 | clienta
+src/StudioNewsAdmin.tsx:202 | clienta
+src/TimeClock.tsx:41 | registrada
+src/TimeClock.tsx:89 | registradas
+src/TimeClock.tsx:138 | registrada
+src/TimeClockEntry.tsx:7 | clientas
+src/VoucherAdmin.tsx:142 | clienta
+src/VoucherAdmin.tsx:178 | registrada
+src/VoucherAdmin.tsx:188 | clienta, Clienta, clientas
+src/VoucherAdmin.tsx:207 | registradas
+src/VoucherAdmin.tsx:210 | registrada
+src/VoucherAdmin.tsx:265 | Clienta
+src/catalogImage.ts:70 | preparada
+src/clientExcel.ts:21 | clienta
+src/clientExcel.ts:27 | Clientas
+src/portalOtherLanguages.ts:2 | benvenuta, bem-vinda
+src/portalServiceCopy.ts:20 | preparada
+src/portalServiceCopy.ts:40 | Bienvenida
+src/portalServiceCopy.ts:155 | preparada
+src/portalServiceCopy.ts:252 | preparada
+src/portalServiceCopy.ts:349 | preparada
+src/portalServiceCopy.ts:446 | preparada
+src/portalServiceCopy.ts:543 | preparada
+src/portalServiceCopy.ts:640 | preparada
+src/portalServiceCopy.ts:737 | preparada
+src/portalServiceCopy.ts:834 | preparada
+src/portalServiceCopy.ts:931 | preparada
+src/portalServiceCopy.ts:1028 | preparada
+src/portalServiceCopy.ts:1068 | Bienvenida
+src/portalSpanish.ts:1 | Clienta, registrada, bienvenida, preparada, clienta, registradas, Clientas
+supabase/functions/email-dispatch/index.ts:428 | clienta
+supabase/functions/email-dispatch/index.ts:435 | clienta
+supabase/functions/studio-api/index.ts:240 | clienta
+supabase/functions/studio-api/index.ts:350 | clienta
+supabase/functions/studio-api/index.ts:863 | clienta
+supabase/functions/studio-api/index.ts:871 | clienta
+supabase/functions/studio-api/index.ts:1107 | clientas
+supabase/functions/studio-api/index.ts:1160 | clientas
+supabase/functions/studio-api/index.ts:1214 | clienta
+supabase/functions/studio-api/index.ts:1280 | clienta
+supabase/functions/studio-api/index.ts:1291 | Clienta
+supabase/functions/studio-api/index.ts:1305 | clienta
+supabase/functions/studio-api/index.ts:1439 | clienta
+supabase/functions/studio-api/index.ts:1442 | clienta
+supabase/functions/studio-api/index.ts:1514 | clienta
+supabase/functions/studio-api/index.ts:1595 | clienta
+supabase/functions/studio-api/index.ts:1621 | clienta
+supabase/functions/studio-api/index.ts:1706 | clienta
+supabase/functions/studio-api/index.ts:1710 | clienta
+supabase/functions/studio-api/index.ts:1833 | clienta
+supabase/functions/studio-api/index.ts:1838 | clienta
+supabase/functions/studio-api/index.ts:1841 | Clientas
+supabase/functions/studio-api/index.ts:1852 | clienta
+supabase/functions/studio-api/index.ts:2003 | clienta
+supabase/functions/studio-api/index.ts:2481 | clientas
+supabase/functions/studio-api/index.ts:2533 | clienta
+supabase/functions/studio-api/index.ts:2557 | clienta
+supabase/functions/studio-api/index.ts:2558 | clienta
