@@ -1,3 +1,4 @@
+import ServiceMarginSimulator from './ServiceMarginSimulator';
 import React, { useState, useEffect, useRef } from 'react';
 import { Home, Scissors, CalendarDays, User, LogOut, BookOpen, ArrowRight, ArrowLeft, UserRoundSearch, Sparkles, Info, ChevronLeft, ChevronRight, ChevronDown, ImagePlus, Trash2, Globe, MapPin, MessageCircle, Clock3, Instagram, Facebook, Music2, Wallet } from 'lucide-react';
 import * as studioApi from './studioApi';
@@ -216,6 +217,7 @@ export default function CrmView(props: Props) {
                     <small>Los cobros pueden incluir productos y servicios de otras fechas. Las horas corresponden a citas realizadas en el periodo, no al tiempo real fichado. No incluye costes, impuestos ni anticipos registrados fuera de las ventas de Caja.</small>
                   </> : <p className="crm-note">{cashResult?.error?'Caja no disponible. Reintenta en el apartado inferior.':cashStats?'El informe de Caja no contiene totales válidos.':valid?'Consultando Caja…':'Selecciona un periodo válido.'}</p>}
                 </section>
+                <ServiceMarginSimulator />
                 <section className="crm-card crm-cash-statistics" aria-labelledby="crm-cash-title">
                   <div className="crm-section-title"><h3 id="crm-cash-title" tabIndex={-1}>Ticket medio por cliente</h3><Wallet size={18} color="#E4C687" aria-hidden="true" /></div>
                   <small>Media de los cobros del periodo vinculados a la ficha de cada cliente.</small>
