@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Home, Scissors, CalendarDays, User, LogOut, BookOpen, ArrowRight, ArrowLeft, UserRoundSearch, Sparkles, Info, ChevronLeft, ChevronRight, ChevronDown, ImagePlus, Trash2, Globe, MapPin, MessageCircle, Clock3, Instagram, Facebook, Music2, Wallet } from 'lucide-react';
 import * as studioApi from './studioApi';
+import StudioCrmOpportunities from './StudioCrmOpportunities';
 import type { StudioEmployee, BusinessConfig, ServiceVariant, Appointment, StylingPolicy, FinishKind, ServiceTranslation, SubService, CatalogCategory, ClientRecord, LostDemandRecord, FeedbackRecord, HolidayBlock } from './App';
 
 type CashClient = { id: string; name: string; salesCount: number; salesCents: number };
@@ -9,6 +10,8 @@ const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR'
 const averageTicket = (client: CashClient) => Math.round(client.salesCents / client.salesCount);
 
 interface Props {
+  onOpportunityClient: (client: ClientRecord) => void;
+  onOpportunityDay: (day: string) => void;
   appointments: Appointment[];
   bookingName: (service: SubService) => string;
   bizConfig: BusinessConfig;
@@ -186,6 +189,7 @@ export default function CrmView(props: Props) {
               {!valid && <p role="alert" className="crm-note">Elige fechas válidas, con un máximo de un año.</p>}
               <nav className="crm-tabs" role="tablist" aria-label="Secciones del CRM">{([{id:'resumen',label:'Resumen',icon:CalendarDays},{id:'clientas',label:'Clientas',icon:User},{id:'servicios',label:'Servicios',icon:Scissors},{id:'informes',label:'Informes',icon:BookOpen}] as const).map(tab=><button type="button" role="tab" id={`crm-tab-${tab.id}`} aria-selected={crmView === tab.id} aria-controls="crm-content" onClick={()=>setCrmView(tab.id)} key={tab.id}><tab.icon size={16}/>{tab.label}</button>)}</nav>
               <div id="crm-content" role="tabpanel" aria-labelledby={`crm-tab-${crmView}`} style={{display:'flex',flexDirection:'column',gap:16}}>
+              {crmView === 'resumen' && <StudioCrmOpportunities appointments={appointments} clients={listaClientes} timeBlocks={timeBlocks} workingRanges={workingRanges} isDateBlockedByHoliday={isDateBlockedByHoliday} onClient={props.onOpportunityClient} onAgenda={props.onOpportunityDay} onDemand={()=>setAdminTab('demands')}/> }
               {crmView === 'informes' && <>
                 <nav className="crm-shortcuts crm-report-index" aria-label="Ir a una sección del informe">
                   {([
