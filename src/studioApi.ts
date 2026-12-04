@@ -406,7 +406,7 @@ export const completePinReset = async(token:string,pin:string):Promise<void> => 
 };
 
 // Explicit administrator-only download; never part of background synchronization.
-export const fetchStudioBackup = <T>(token:string,includePhotos=false) => call<T>('backup',{token,body:{includePhotos}});
+export const fetchStudioBackup = <T>(token:string,includePhotos=false) => call<T>('backup',{token,body:{includePhotos,includeProductPhotos:true}});
 
 export interface ClientPhoto {id:string;client_id:string;object_path:string;taken_on:string;label:'antes'|'despues'|'seguimiento';note:string;mime:string;byte_size:number;created_at:string;url:string;expiresAt:string;}
 export interface ClientPhotoPage {photos:ClientPhoto[];total:number;page:number;pageSize:number;}

@@ -382,9 +382,10 @@ async function validateStudioBackup(document:StudioBackupFile):Promise<void>{
   if(!document.media||typeof document.media.included!=='boolean'||!Array.isArray(document.media.files)||!Number.isInteger(document.media.expected)||document.media.expected<0)throw new Error('El índice de fotos no es válido.');
   if(!document.media.included&&document.media.files.length)throw new Error('El índice de fotos no coincide con el tipo de copia.');
   if(document.media.included&&document.media.files.length!==document.media.expected)throw new Error('Faltan fotos en esta copia.');
+  if(document.snapshot.tables.studio_method_publications?.some(row=>Object.prototype.hasOwnProperty.call(row,'publish_hash')))throw new Error('La copia contiene una credencial METHOD. Actualiza el exportador.');
   let total=0;const paths=new Set<string>();
   for(const asset of document.media.files){
-    if(!['service-images','client-photos'].includes(asset.bucket)||typeof asset.path!=='string'||!asset.path||asset.path.split('/').some(part=>part==='..'||part==='.')||paths.has(asset.bucket+'/'+asset.path))throw new Error('El índice de fotos tiene rutas no válidas.');paths.add(asset.bucket+'/'+asset.path);
+    if(!['service-images','client-photos','product-images'].includes(asset.bucket)||typeof asset.path!=='string'||!asset.path||asset.path.split('/').some(part=>part==='..'||part==='.')||paths.has(asset.bucket+'/'+asset.path))throw new Error('El índice de fotos tiene rutas no válidas.');paths.add(asset.bucket+'/'+asset.path);
     const bytes=backupUnbase64(asset.base64);total+=bytes.byteLength;
     if(total>BACKUP_MAX_MEDIA||bytes.byteLength!==asset.size||await backupSha256(bytes)!==asset.sha256)throw new Error('Una foto está incompleta o dañada.');
   }
@@ -396,7 +397,7 @@ async function collectStudioBackup(source:StudioBackupSource,withPhotos:boolean,
   if(withPhotos)for(let index=0;index<source.media.length;index++){
     if(signal.aborted)throw new DOMException('Copia cancelada','AbortError');
     const asset=source.media[index],url=new URL(asset.url);
-    const validPath=asset.bucket==='service-images'?url.pathname.startsWith('/storage/v1/object/public/service-images/'):asset.bucket==='client-photos'&&url.pathname.startsWith('/storage/v1/object/sign/client-photos/');
+    const validPath=asset.bucket==='service-images'?url.pathname.startsWith('/storage/v1/object/public/service-images/'):asset.bucket==='product-images'?url.pathname.startsWith('/storage/v1/object/public/product-images/'):asset.bucket==='client-photos'&&url.pathname.startsWith('/storage/v1/object/sign/client-photos/');
     if(url.origin!==origin.origin||!validPath)throw new Error('La dirección de una foto no pertenece al almacenamiento del Studio.');
     progress(`Descargando foto ${index+1} de ${source.media.length}…`);
     const timeout=new AbortController();const abort=()=>timeout.abort();signal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,30000);
@@ -498,7 +499,7 @@ function StudioBackupPanel({hasUnsavedChanges}:{hasUnsavedChanges:boolean}){
     <details><summary style={{cursor:'pointer',fontSize:15,color:'#E4C687',padding:'10px 0'}}>Crear copia</summary><div style={{display:'grid',gap:12,marginTop:12}}>
     <label style={{fontSize:13}}>Contraseña de la copia<input type="password" autoComplete="new-password" minLength={12} disabled={busy} value={password} onChange={event=>setPassword(event.target.value)} style={input}/></label>
     <label style={{fontSize:13}}>Repite la contraseña<input type="password" autoComplete="new-password" disabled={busy} value={repeat} onChange={event=>setRepeat(event.target.value)} style={input}/></label>
-    <label style={{fontSize:13,lineHeight:1.6}}><input type="checkbox" disabled={busy} checked={withPhotos} onChange={event=>setWithPhotos(event.target.checked)}/> Incluir fotos, logos y galerías privadas</label>
+    <label style={{fontSize:13,lineHeight:1.6}}><input type="checkbox" disabled={busy} checked={withPhotos} onChange={event=>setWithPhotos(event.target.checked)}/> Incluir fotos de servicios, productos, logos y galerías privadas</label>
     <button type="button" disabled={busy||hasUnsavedChanges} onClick={()=>void download()} style={button}>{busy?'Un momento…':withPhotos?'1. Preparar copia con fotos':'1. Preparar copia de datos'}</button>
     </div></details>
     {prepared&&<div style={{padding:14,border:'1px solid #B9955F',borderRadius:8,display:'grid',gap:10}}>
@@ -534,7 +535,7 @@ function StudioBackupPanel({hasUnsavedChanges}:{hasUnsavedChanges:boolean}){
     <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>También conserva una sección de datos locales de este dispositivo, incluidas las fórmulas que todavía no se sincronizan.</p>
     <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>Guarda esa contraseña por separado: si la pierdes, no podremos abrir la copia. No uses tu PIN de acceso.</p>
     <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>Las fotos aumentan el tamaño y consumen transferencia al descargarlas. Las imágenes externas o incluidas en el código de la app se conservan como enlaces.</p>
-    <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>No incluye sesiones, claves de envío ni el código de la aplicación. La restauración automática todavía no está incluida.</p>
+    <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>No incluye sesiones, claves de envío ni el código de la aplicación. La restauración automática todavía no está incluida. Conserva también una copia del código y la configuración técnica.</p>
     </div></details>
   </section>;
 }
