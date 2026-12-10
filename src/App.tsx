@@ -2559,6 +2559,54 @@ function StudioApp() {
   const [advancePaymentModal, setAdvancePaymentModal] = useState<Appointment | null>(null);
   const serviceDepositAmount = (items: Appointment['services'], legacyDuration = 0) => appointmentDiscountDepositLimit(items||[],calculateServiceDeposit(items || [],catalog.flatMap(category=>category.subservices),bizConfig,legacyDuration));
   const createAdvancePayment = (items: Appointment['services'], legacyDuration = 0) => ({ amount: serviceDepositAmount(items,legacyDuration), reference: `LS-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, status: 'pending' as const });
+
+  // lst-bizum-card-v1
+  const shareBizumCard = (appointment: Appointment) => {
+    const payment=appointment.advancePayment;
+    if(!staffCanManageAppointments||!payment||payment.status!=='pending'||!isActiveAppointment(appointment)||!bizConfig.bizumNumber?.trim()||Number(payment.amount)<=0|| (appointment.saturdayApproval && !['accepted','not_required'].includes(String(appointment.saturdayApproval.status)))) return;
+    try {
+      const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1440;
+      const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se puede generar la tarjeta.');
+      const gold='#E4C687',cream='#FFF8EE',muted='#D6CBB8';
+      const center=(text:string,y:number,size:number,color=cream,font='Arial',weight='400')=>{
+        ctx.font=weight+' '+size+'px '+font;ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,540,y,900);
+      };
+      const wrapped=(text:string,y:number,size:number,color=cream,maxLines=3)=>{
+        ctx.font=size+'px Arial';const lines:string[]=[];let line='';
+        for(const word of text.split(/\s+/)){const next=line?line+' '+word:word;if(line && ctx.measureText(next).width>850){lines.push(line);line=word;}else line=next;}
+        if(line)lines.push(line);
+        const shown=lines.slice(0,maxLines);if(lines.length>maxLines)shown[shown.length-1]+='…';
+        shown.forEach((value,i)=>center(value,y+i*(size+10),size,color));return shown.length;
+      };
+      const rule=(y:number)=>{ctx.strokeStyle='#947749';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(100,y);ctx.lineTo(980,y);ctx.stroke();};
+      ctx.fillStyle='#29231F';ctx.fillRect(0,0,1080,1440);ctx.strokeStyle='#947749';ctx.lineWidth=3;ctx.strokeRect(28,28,1024,1384);
+      center('L’STUDIO ANA',110,67,gold,'Georgia','600');center('H A I R   E X P E R I E N C E',180,24,muted);rule(225);
+      center('Tu solicitud ha sido aceptada',300,50,gold,'Georgia','600');
+      center('Solo falta confirmar la reserva anticipada',365,28,cream);
+      wrapped(appointment.clientName,430,36,gold,2);
+      ctx.fillStyle='#383029';ctx.fillRect(75,515,930,390);
+      wrapped(hideServicePriceText(appointmentServiceNames(appointment))||'Servicios reservados',565,32,cream,3);
+      center(appointment.dateKey.split('-').reverse().join('/')+'  ·  '+appointment.time,715,48,cream,'Georgia','600');
+      center('RESERVA ANTICIPADA POR BIZUM',790,26,muted);
+      center(new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(payment.amount)),855,76,gold,'Georgia','600');
+      center('Bizum al '+bizConfig.bizumNumber,960,38,cream,'Arial','600');
+      center('CONCEPTO',1020,23,muted);
+      wrapped(advancePaymentConcept(appointment),1065,29,cream,3);
+      rule(1190);center('PENDIENTE DE PAGO',1235,30,gold,'Arial','700');
+      center('Confirmaremos tu reserva al comprobar el pago.',1290,27,cream);
+      center('Gracias por confiar en nosotros.',1350,28,gold,'Georgia');
+      const bytes=Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]),c=>c.charCodeAt(0));
+      const blob=new Blob([bytes],{type:'image/png'});
+      const image=new File([blob],'reserva-bizum-'+String(payment.reference||'cita').replace(/[^a-zA-Z0-9_-]/g,'')+'.png',{type:'image/png'});
+      const download=()=>{
+        const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=image.name;document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+        window.alert('Tarjeta descargada. Abre el WhatsApp del cliente y adjunta la imagen.');
+      };
+      if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[image]})){
+        navigator.share({files:[image],title:'L’Studio Ana · Reserva anticipada'}).catch(error=>{if(error?.name!=='AbortError')download();});
+      }else download();
+    }catch(error){window.alert(error instanceof Error?error.message:'No se pudo crear la tarjeta.');}
+  };
   const advancePaymentConcept = (appointment: Appointment) => `${appointment.clientName} · Reserva anticipada · ${appointment.advancePayment?.reference || ''}`;
   useEffect(() => { setPendingBookingError(''); }, [saturdayRequestModal?.id, advancePaymentModal?.id]);
   const persistPendingAppointmentCore = async (draft: Appointment): Promise<Appointment> => {
@@ -6843,6 +6891,14 @@ function StudioApp() {
                       Recordar Bizum pendiente · WhatsApp
                     </a>
                   ) : <p style={{fontSize:12,color:'#E4C687'}}>Para recordar el Bizum, revisa el teléfono del cliente y el número de Bizum del Studio.</p>)}
+                
+                {staffCanManageAppointments && viewApptModal.advancePayment.status==='pending' &&
+                  (!viewApptModal.saturdayApproval || ['accepted','not_required'].includes(String(viewApptModal.saturdayApproval.status))) &&
+                  !!bizConfig.bizumNumber?.trim() &&
+                  <button type="button" onClick={()=>void shareBizumCard(viewApptModal)}
+                    style={{display:'block',margin:'8px 0',padding:'10px 12px',minHeight:44,background:'#245F40',color:'#FFF8EE',border:0,borderRadius:6,fontWeight:700,fontSize:13,cursor:'pointer'}}>
+                    Compartir tarjeta Bizum
+                  </button>}
                 {viewApptModal.advancePayment.status === 'pending' && (
                   <button type="button" disabled={bizumSavingId !== null} onClick={() => void confirmBizumReceived(viewApptModal)}
                     style={{ background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', color: '#29231F', padding: '10px', border: 'none', borderRadius: '6px', cursor: bizumSavingId ? 'wait' : 'pointer', opacity: bizumSavingId ? 0.65 : 1 }}>
