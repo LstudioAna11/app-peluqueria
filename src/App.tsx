@@ -5021,7 +5021,14 @@ function StudioApp() {
       if (!best || !days[best.column] || !hoursList[best.row]) return null;
       return {day:days[best.column],time:hoursList[best.row]};
     };
-    return <><AgendaStateLegend/><div className="studio-agenda-grid"
+    return <><AgendaStateLegend/>{staffCanManageAppointments && <div className="lst-mobile-out-of-hours-v1">
+        <style>{'.lst-mobile-out-of-hours-v1{display:none}@media(max-width:1024px){.lst-mobile-out-of-hours-v1{display:flex;position:sticky;left:0;align-items:center;gap:7px;flex-wrap:wrap;width:fit-content;max-width:min(100%, 90vw);padding:4px 0 8px;box-sizing:border-box}}'}</style>
+        <button type="button" aria-pressed={enableOutOfHours} onClick={()=>setEnableOutOfHours(value=>!value)}
+          style={{minHeight:40,padding:'6px 12px',border:'1px solid #C5A059',borderRadius:8,background:enableOutOfHours?'#E4C687':'#322A25',color:enableOutOfHours?'#29231F':'#E4C687',fontSize:12,fontWeight:700,cursor:'pointer'}}>
+          {enableOutOfHours?'✓ Horario ampliado · Desactivar':'+ Ampliar horario'}
+        </button>
+        {enableOutOfHours&&<span style={{fontSize:11,color:'#D6CBB8'}}>08:00–22:00 · Solo administración</span>}
+      </div>}<div className="studio-agenda-grid"
       onDragOverCapture={event => {
         if (!agendaDragIdRef.current) return;
         event.preventDefault(); event.stopPropagation();
