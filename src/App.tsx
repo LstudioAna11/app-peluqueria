@@ -6833,6 +6833,16 @@ function StudioApp() {
                 <p>Código: {viewApptModal.advancePayment.reference}</p>
                 {bizumSaveError?.id === viewApptModal.id && <p role="alert" style={{ color: '#FFC4B5', fontSize: 13, lineHeight: 1.5 }}>{bizumSaveError.message}</p>}
                 {bizumSavingId === viewApptModal.id && <p role="status" style={{ color: '#E4C687', fontSize: 13 }}>Comprobando y guardando el anticipo en el Studio…</p>}
+                {/* lst-bizum-reminder-v1 */}
+                {staffCanManageAppointments && viewApptModal.advancePayment.status === 'pending' &&
+                  (!viewApptModal.saturdayApproval || ['accepted','not_required'].includes(String(viewApptModal.saturdayApproval.status))) &&
+                  (phoneDigits(viewApptModal.phone) && bizConfig.bizumNumber?.trim() ? (
+                    <a target="_blank" rel="noopener noreferrer"
+                      href={`https://wa.me/${phoneDigits(viewApptModal.phone)}?text=${encodeURIComponent(`Hola ${viewApptModal.clientName}. Te recordamos que tu cita en L’Studio Ana del ${viewApptModal.dateKey.split('-').reverse().join('/')} a las ${viewApptModal.time} está aceptada, pero aún está pendiente la reserva anticipada de ${viewApptModal.advancePayment.amount} €. Para confirmarla, realiza un Bizum al ${bizConfig.bizumNumber}. Concepto: ${advancePaymentConcept(viewApptModal)}. Si ya lo has realizado, muchas gracias; te confirmaremos la reserva cuando comprobemos el pago. ¡Gracias!`)}`}
+                      style={{display:'block',boxSizing:'border-box',width:'fit-content',maxWidth:'100%',margin:'8px 0',padding:'10px 12px',minHeight:40,background:'#245F40',color:'#FFF8EE',borderRadius:6,fontWeight:700,fontSize:13,textDecoration:'none',lineHeight:1.5}}>
+                      Recordar Bizum pendiente · WhatsApp
+                    </a>
+                  ) : <p style={{fontSize:12,color:'#E4C687'}}>Para recordar el Bizum, revisa el teléfono del cliente y el número de Bizum del Studio.</p>)}
                 {viewApptModal.advancePayment.status === 'pending' && (
                   <button type="button" disabled={bizumSavingId !== null} onClick={() => void confirmBizumReceived(viewApptModal)}
                     style={{ background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', color: '#29231F', padding: '10px', border: 'none', borderRadius: '6px', cursor: bizumSavingId ? 'wait' : 'pointer', opacity: bizumSavingId ? 0.65 : 1 }}>
