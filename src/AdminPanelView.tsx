@@ -520,7 +520,7 @@ function StudioBackupPanel({hasUnsavedChanges}:{hasUnsavedChanges:boolean}){
     {error&&<p role="alert" style={{fontSize:13,color:'#FFB4A9',lineHeight:1.6,margin:0}}>{error}</p>}
     {summary&&<div style={{background:'#29231F',border:'1px solid #655039',borderRadius:8,padding:12,fontSize:13,lineHeight:1.8}}>
       <strong>{new Date(summary.date).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})}</strong><br/>
-      {summary.clients} clientas · {summary.appointments} citas · {summary.passports} pasaportes · {summary.visits} visitas<br/>
+      {summary.clients} clientes · {summary.appointments} citas · {summary.passports} pasaportes · {summary.visits} visitas<br/>
       {summary.included?`${summary.photos} fotos incluidas`:'Copia de datos sin archivos de fotos'}<br/>
       <div style={{margin:'8px 0',borderTop:'1px solid #655039',paddingTop:8}}>
         Cumpleaños: {summary.birthdaySettings&&summary.birthdayPreferences!==null&&summary.birthdayDeliveries!==null?`${summary.birthdayPreferences} preferencias · ${summary.birthdayDeliveries} registros de envío`:'No incluidos en esta copia'}<br/>
@@ -531,7 +531,7 @@ function StudioBackupPanel({hasUnsavedChanges}:{hasUnsavedChanges:boolean}){
       <span style={{fontSize:11,color:'#D6CBB8',overflowWrap:'anywhere'}}>Origen: {summary.source}</span>
     </div>}
     <details style={{fontSize:13,color:'#D6CBB8',lineHeight:1.6}}><summary style={{cursor:'pointer'}}>Ayuda de la copia</summary><div style={{display:'grid',gap:10,marginTop:10}}>
-    <p style={{fontSize:13,lineHeight:1.6,margin:0}}>Prepara una copia de las clientas, citas, pasaportes, historial guardado, catálogo, promociones, ajustes y bloqueos desde el servidor. La copia se protege con una contraseña que eliges tú.</p>
+    <p style={{fontSize:13,lineHeight:1.6,margin:0}}>Prepara una copia de las personas, citas, pasaportes, historial guardado, catálogo, promociones, ajustes y bloqueos desde el servidor. La copia se protege con una contraseña que eliges tú.</p>
     <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>También conserva una sección de datos locales de este dispositivo, incluidas las fórmulas que todavía no se sincronizan.</p>
     <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>Guarda esa contraseña por separado: si la pierdes, no podremos abrir la copia. No uses tu PIN de acceso.</p>
     <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6,margin:0}}>Las fotos aumentan el tamaño y consumen transferencia al descargarlas. Las imágenes externas o incluidas en el código de la app se conservan como enlaces.</p>
@@ -1122,7 +1122,7 @@ export default function AdminPanelView(props: Props) {
           {promotionsOpen ? <PromotionsView onSaved={onPromotionsSaved} serviceOptions={catalog.flatMap(cat => cat.subservices.filter(sub => sub.active !== false).map(sub => ({ id: sub.id, label: cat.title + " · " + bookingName(sub) })))} /> : <>
           {activeEmployees.length === 0 && (
             <div style={{ padding: '12px 16px', backgroundColor: '#F2DCD8', border: '1px solid #C0392B', borderRadius: '8px', color: '#8A2F23', fontSize: '13px', lineHeight: 1.6, marginBottom: '4px' }}>
-              No hay profesionales configurados. Ve a Configuración → Empleados y añade al menos una persona en activo para que las clientas puedan elegir profesional al reservar.
+              No hay profesionales configurados. Ve a Configuración → Empleados y añade al menos una persona en activo para que las personas puedan elegir profesional al reservar.
             </div>
           )}
           {adminTab === 'products' && <ProductInventory />}
@@ -1269,7 +1269,7 @@ export default function AdminPanelView(props: Props) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <label htmlFor="agenda-search" style={{ color: '#E4C687', fontSize: '12px', flexShrink: 0 }}>Buscar cita</label>
                     <input id="agenda-search" type="search" value={appointmentSearch} onChange={event => setAppointmentSearch(event.target.value)}
-                      placeholder="Nombre o teléfono de la clienta" style={{ flex: 1, minWidth: 0, padding: '9px', border: '1px solid #3A312A',
+                      placeholder="Nombre o teléfono de la persona" style={{ flex: 1, minWidth: 0, padding: '9px', border: '1px solid #3A312A',
                         background: '#322A25', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
                     {!!appointmentSearch && <button type="button" aria-label="Limpiar búsqueda" onClick={() => setAppointmentSearch('')}
                       style={{ padding: '8px', background: 'none', border: 0, color: '#E4C687', cursor: 'pointer' }}>×</button>}
@@ -1377,7 +1377,7 @@ export default function AdminPanelView(props: Props) {
 {configSubTab === 'precios' && <section aria-label="Visibilidad de precios en el portal" style={{background:'#29231F',border:'1px solid #4B4035',padding:20,borderRadius:12,color:'#FFF8EE',maxWidth:700,boxSizing:'border-box'}}>
   <style>{`.studio-prices-switch:focus-visible,.studio-prices-catalog:focus-visible {outline:2px solid #E4C687;outline-offset:4px;} .studio-prices-switch:hover {filter:brightness(1.08);} @media(prefers-reduced-motion:reduce){.studio-prices-switch span{transition:none !important;}}`}</style>
   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:18}}>
-    <div><h4 id="studio-prices-label" style={{margin:'0 0 6px',fontSize:17,fontWeight:600,color:'#FFF8EE'}}>Mostrar precios a las clientas</h4><p id="studio-prices-description" style={{margin:0,color:'#D6CBB8',fontSize:14,lineHeight:1.6}}>Las clientas podrán ver los precios de los servicios, las opciones, los complementos y el total de su reserva.</p></div>
+    <div><h4 id="studio-prices-label" style={{margin:'0 0 6px',fontSize:17,fontWeight:600,color:'#FFF8EE'}}>Mostrar precios a las personas</h4><p id="studio-prices-description" style={{margin:0,color:'#D6CBB8',fontSize:14,lineHeight:1.6}}>Las personas podrán ver los precios de los servicios, las opciones, los complementos y el total de su reserva.</p></div>
     <button type="button" role="switch" className="studio-prices-switch" aria-checked={tempConfig.showPrices !== false} aria-labelledby="studio-prices-label" aria-describedby="studio-prices-description" onClick={()=>setTempConfig(previous=>({...previous,showPrices:previous.showPrices === false}))} style={{flexShrink:0,position:'relative',width:60,height:44,padding:5,border:'1px solid #806340',borderRadius:24,background:tempConfig.showPrices !== false?'#C49A58':'#51483F',cursor:'pointer'}}><span aria-hidden="true" style={{display:'block',width:30,height:30,borderRadius:'50%',background:tempConfig.showPrices !== false?'#29231F':'#FFF8EE',transform:tempConfig.showPrices !== false?'translateX(18px)':'translateX(0)',transition:'transform .15s ease'}}/></button>
   </div>
   <p role="status" aria-live="polite" style={{fontSize:15,fontWeight:600,margin:'18px 0 8px',color:tempConfig.showPrices !== false?'#BDE1B8':'#E4C687'}}>{tempConfig.showPrices !== false?'Precios visibles':'Precios ocultos'}</p>
@@ -1424,7 +1424,7 @@ export default function AdminPanelView(props: Props) {
   {!tempConfig.employees?.length && <p style={{color:'#D6CBB8',fontSize:14,padding:'20px 0'}}>Añade tu primera ficha para empezar a organizar el equipo.</p>}
   <p style={{color:'#D6CBB8',fontSize:13,lineHeight:1.6}}>Pulsa «Guardar cambios» para aplicar las fichas, los estados y las fotos. Cerrar la edición conserva los cambios pendientes.</p>
 </section>}
-{configSubTab === 'reservas' && <div className="studio-reservas-compact" style={{ backgroundColor: '#322A25', border: '1px solid #3A312A', borderRadius: '12px', padding: '20px', boxShadow: '0 10px 30px rgba(0, 0, 0, 0.22)', display: 'flex', flexDirection: 'column', gap: '16px', color: '#FFF8EE' }}><h3 style={{ color: '#E4C687', margin: 0 }}>Reservas y cancelaciones</h3><label>Antelación mínima (días)<input type="number" min="0" value={tempConfig.minAdvanceDays} onChange={(e) => setTempConfig(previous => ({ ...previous, minAdvanceDays: Number(e.target.value) }))} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><label>Hasta cuántos meses se puede reservar<input type="number" min="0" value={tempConfig.maxBookingMonths} onChange={(e) => setTempConfig(previous => ({ ...previous, maxBookingMonths: Number(e.target.value) }))} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><label>Intervalo entre horas disponibles (minutos)<input type="number" min="0" value={tempConfig.slotIntervalMinutes} onChange={(e) => setTempConfig(previous => ({ ...previous, slotIntervalMinutes: Number(e.target.value) }))} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><label>Antelación para solicitar cambios o cancelaciones (horas)<input type="number" readOnly value={24} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><p>El portal aplica un mínimo de 24 horas para cambiar o cancelar. Con menos antelación, la clienta debe contactar con el Studio. Ana puede gestionar la cita desde la intranet. El intervalo organiza las horas disponibles; no añade tiempo de preparación entre citas.</p></div>}{configSubTab === 'reservas' && <section style={{background:'#29231F',border:'1px solid #4B4035',borderRadius:12,padding:18,maxWidth:860,boxSizing:'border-box',color:'#FFF8EE'}}>
+{configSubTab === 'reservas' && <div className="studio-reservas-compact" style={{ backgroundColor: '#322A25', border: '1px solid #3A312A', borderRadius: '12px', padding: '20px', boxShadow: '0 10px 30px rgba(0, 0, 0, 0.22)', display: 'flex', flexDirection: 'column', gap: '16px', color: '#FFF8EE' }}><h3 style={{ color: '#E4C687', margin: 0 }}>Reservas y cancelaciones</h3><label>Antelación mínima (días)<input type="number" min="0" value={tempConfig.minAdvanceDays} onChange={(e) => setTempConfig(previous => ({ ...previous, minAdvanceDays: Number(e.target.value) }))} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><label>Hasta cuántos meses se puede reservar<input type="number" min="0" value={tempConfig.maxBookingMonths} onChange={(e) => setTempConfig(previous => ({ ...previous, maxBookingMonths: Number(e.target.value) }))} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><label>Intervalo entre horas disponibles (minutos)<input type="number" min="0" value={tempConfig.slotIntervalMinutes} onChange={(e) => setTempConfig(previous => ({ ...previous, slotIntervalMinutes: Number(e.target.value) }))} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><label>Antelación para solicitar cambios o cancelaciones (horas)<input type="number" readOnly value={24} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', backgroundColor: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', marginTop: '6px' }} /></label><p>El portal aplica un mínimo de 24 horas para cambiar o cancelar. Con menos antelación, la persona debe contactar con el Studio. Ana puede gestionar la cita desde la intranet. El intervalo organiza las horas disponibles; no añade tiempo de preparación entre citas.</p></div>}{configSubTab === 'reservas' && <section style={{background:'#29231F',border:'1px solid #4B4035',borderRadius:12,padding:18,maxWidth:860,boxSizing:'border-box',color:'#FFF8EE'}}>
   <h3 style={{color:'#E4C687',fontSize:17,margin:'0 0 14px'}}>Bizum del Studio</h3>
   <label style={{display:'grid',gap:6,fontSize:14,color:'#D6CBB8'}}>Número de Bizum<input type="tel" value={tempConfig.bizumNumber} onChange={e=>setTempConfig(previous=>({...previous,bizumNumber:e.target.value}))} style={{padding:12,minHeight:44,boxSizing:'border-box',background:'#322A25',color:'#FFF8EE',border:'1px solid #655039',borderRadius:7,fontSize:14,maxWidth:320,width:'100%'}}/></label>
   <p style={{color:'#D6CBB8',fontSize:14,lineHeight:1.6,margin:'14px 0 0'}}>Los sábados requieren tu aprobación antes de solicitar el anticipo.</p>
@@ -1530,7 +1530,7 @@ export default function AdminPanelView(props: Props) {
 
                   <div style={{ backgroundColor: '#322A25', border: '1px solid #3A312A', borderRadius: '12px', padding: '20px', boxShadow: '0 10px 30px rgba(0, 0, 0, 0.22)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <span style={{ color: '#E4C687', fontSize: '13px', fontWeight: 'bold' }}>Fotos del inicio</span>
-                    <p style={{ color: '#D6CBB8', fontSize: '12px', margin: 0, lineHeight: 1.6 }}>Imagen protagonista del portal de clientas, bajo el logotipo. Sube una foto vertical u horizontal del salón; ajusta el encuadre con los deslizadores (el valor Y bajo centra la vista en las butacas recortando techo y suelo).</p>
+                    <p style={{ color: '#D6CBB8', fontSize: '12px', margin: 0, lineHeight: 1.6 }}>Imagen protagonista del portal de clientes, bajo el logotipo. Sube una foto vertical u horizontal del salón; ajusta el encuadre con los deslizadores (el valor Y bajo centra la vista en las butacas recortando techo y suelo).</p>
                     <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                       <div style={{ width: '150px', height: '200px', borderRadius: '10px', overflow: 'hidden', background: '#3E342C', flexShrink: 0, border: '1px solid #3A312A' }}>
                         {tempConfig.homeHeroImage
@@ -1616,7 +1616,7 @@ export default function AdminPanelView(props: Props) {
                   <details style={{ border: '1px solid #C5A059', borderRadius: 10, padding: 16 }}>
                     <summary style={{color:'#E4C687',cursor:'pointer',fontSize:16,padding:'6px 0 14px'}}>Política de reservas de los sábados</summary>
                     <label style={{ display: 'block', color: '#FFF8EE', fontSize: 13 }}><input type="checkbox" checked={tempConfig.saturdayPolicyEnabled !== false} onChange={e => setTempConfig(previous => ({ ...previous, saturdayPolicyEnabled: e.target.checked }))} /> Mostrar aviso y solicitar aceptación al reservar un sábado</label>
-                    <label style={{ display: 'block', fontSize: 13, color: '#D6CBB8', marginTop: 12 }}>Texto para la clienta
+                    <label style={{ display: 'block', fontSize: 13, color: '#D6CBB8', marginTop: 12 }}>Texto para la persona
                       <textarea rows={6} value={tempConfig.saturdayNoticeMessage} onChange={e => setTempConfig(previous => ({ ...previous, saturdayNoticeMessage: e.target.value }))} style={{ display: 'block', boxSizing: 'border-box', width: '100%', padding: 12, marginTop: 6, background: '#29231F', color: '#FFF8EE', border: '1px solid #C5A059', borderRadius: 8 }} />
                     </label>
                     <p style={{ fontSize: 12, color: '#D6CBB8' }}>Guarda los cambios de Configuración para publicar el texto. Desactivar el aviso no elimina la aprobación previa de las solicitudes del sábado.</p>
@@ -1973,7 +1973,7 @@ export default function AdminPanelView(props: Props) {
                             <input type="text" maxLength={160} value={cat.portalTitle ?? ''} placeholder={cat.title}
                               onChange={e => { const value = e.target.value; setCatalog(previous => previous.map(category => category.id === cat.id ? { ...category, portalTitle: value } : category)); }}
                               style={{ display: 'block', width: '100%', padding: 12, boxSizing: 'border-box', marginTop: 6, backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: 7 }} />
-                            <small>Texto que ven las clientas. Si lo dejas vacío se usa el nombre corto. Las traducciones configuradas tienen prioridad.</small>
+                            <small>Texto que ven las personas. Si lo dejas vacío se usa el nombre corto. Las traducciones configuradas tienen prioridad.</small>
                           </label>
                           <label style={{ flex: '1 1 100%', color: '#E5D7BF', fontSize: 13 }}>Eslogan de la categoría · texto corto<input type="text" maxLength={140} value={cat.slogan || ''} placeholder="Conocemos tu cabello. Diseñamos tu camino." onChange={e => { const value = e.target.value; setCatalog(previous => previous.map(category => category.id === cat.id ? { ...category, slogan: value } : category)); }} style={{ display: 'block', width: '100%', padding: 12, boxSizing: 'border-box', marginTop: 6, backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: 7 }} /><small>Se muestra debajo del título. Máximo 140 caracteres.</small></label>
                           <button type="button" disabled={catIdx === 0} onClick={() => handleMoveCategory(catIdx, -1)} style={{ background: '#322A25', border: '1px solid #3A312A', color: '#FFF8EE', padding: '12px', borderRadius: '7px', cursor: 'pointer' }}>Subir ↑</button>
@@ -2024,7 +2024,7 @@ export default function AdminPanelView(props: Props) {
 
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', paddingTop: '16px' }}>
 
-                                <button type="button" onClick={() => { setPreviewServiceId(sub.id); setPreviewVariantId(sub.hasVariants ? sub.variants?.[0]?.id || '' : ''); }} style={{ alignSelf: 'flex-start', background: 'none', color: '#E4C687', border: '1px solid #B98A3E', borderRadius: '5px', padding: '7px 12px', cursor: 'pointer' }}>Vista previa · Clienta</button>
+                                <button type="button" onClick={() => { setPreviewServiceId(sub.id); setPreviewVariantId(sub.hasVariants ? sub.variants?.[0]?.id || '' : ''); }} style={{ alignSelf: 'flex-start', background: 'none', color: '#E4C687', border: '1px solid #B98A3E', borderRadius: '5px', padding: '7px 12px', cursor: 'pointer' }}>Vista previa · Cliente</button>
                                 <label style={{ color: sub.active === false ? '#5C5248' : '#8F6D24', fontSize: '12px' }}>
                                   <input type="checkbox" checked={sub.active !== false} onChange={e => {
                                     const active = e.target.checked;
@@ -2128,7 +2128,7 @@ export default function AdminPanelView(props: Props) {
                                 {isExpandedAdmin && (
                                   <div style={{ backgroundColor: '#322A25', padding: '10px', borderRadius: '6px', fontSize: '14px', color: '#D6CBB8', display: 'flex', flexDirection: 'column', gap: '6px', borderLeft: '2px solid #B98A3E', marginTop: '4px' }}>
                                     <div className="studio-editor-data" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                      <h4 style={{ color: '#FFF8EE', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em', fontWeight: 'normal', fontSize: '20px', margin: '8px 0 12px' }}>Contenido para la clienta</h4>
+                                      <h4 style={{ color: '#FFF8EE', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em', fontWeight: 'normal', fontSize: '20px', margin: '8px 0 12px' }}>Contenido para la persona</h4>
                                       <label style={{ color: '#E4C687', fontSize: 12 }}>Eslogan del servicio · texto corto<input type="text" maxLength={140} value={sub.slogan || ''} placeholder="Deja de adivinar qué necesita tu pelo." onChange={e => { const value = e.target.value; setCatalog(previous => previous.map(category => category.id === cat.id ? { ...category, subservices: category.subservices.map(service => service.id === sub.id ? { ...service, slogan: value } : service) } : category)); }} style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6, marginBottom: 8, padding: 10, backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: 5 }} /><span>Visible en la tarjeta. La descripción completa aparece al pulsar «Ver servicio».</span></label>
                                       <label style={{ color: '#E4C687', fontSize: '12px' }}>Descripción:</label>
                                       <textarea value={sub.description} onChange={(e) => {
@@ -2249,7 +2249,7 @@ export default function AdminPanelView(props: Props) {
                             <form className="studio-new-form" onSubmit={(e) => handleAddSubserviceSubmit(cat.id, e)} style={{ display: 'flex', flexDirection: 'column', gap: '8px', backgroundColor: '#322A25', padding: '12px', borderRadius: '6px', border: '1px solid #3A312A', marginTop: '5px' }}>
                               <h5 style={{ color: '#E4C687', fontSize: '12px', margin: 0 }}>Nuevo servicio</h5>
                               <label className="studio-new-field">Nombre del servicio *<input type="text" placeholder="Nombre del servicio" value={newSubName} onChange={(e) => setNewSubName(e.target.value)} onFocus={(e) => e.target.select()} required style={{ padding: '6px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '4px', fontSize: '14px' }} /></label>
-                              <label className="studio-new-field">Descripción para la clienta<input type="text" placeholder="Descripción breve" value={newSubDesc} onChange={(e) => setNewSubDesc(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '6px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '4px', fontSize: '14px' }} /></label>
+                              <label className="studio-new-field">Descripción para la persona<input type="text" placeholder="Descripción breve" value={newSubDesc} onChange={(e) => setNewSubDesc(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '6px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '4px', fontSize: '14px' }} /></label>
                               <div style={{ display: 'flex', gap: '8px' }}>
                                 <label className="studio-new-field">Duración *<input required type="text" placeholder="Duración (ej. 45 min)" value={newSubDur} onChange={(e) => setNewSubDur(e.target.value)} onFocus={(e) => e.target.select()} style={{ flex: 1, padding: '6px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '4px', fontSize: '14px' }} /></label>
                               </div>
@@ -2358,22 +2358,22 @@ export default function AdminPanelView(props: Props) {
                 border: '1px solid #C5A059', borderRadius: '7px', cursor: 'pointer' }}>← Volver a la cita</button>}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
-                  <h3 style={{ color: '#E4C687', fontSize: '28px', fontWeight: 'normal', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Clientas</h3>
+                  <h3 style={{ color: '#E4C687', fontSize: '28px', fontWeight: 'normal', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Clientes</h3>
                   <p style={{ color: '#D6CBB8', fontSize: '12px', margin: 0 }}>Directorio, citas y seguimiento en un solo lugar.</p>
                 </div>
                 <div style={{display:'flex',alignItems:'flex-start',gap:10,flexWrap:'wrap'}}>
                 <button type="button" onClick={() => setIsAddingClient(!isAddingClient)} style={{background:'#C49A58',color:'#29231F',border:0,padding:'11px 16px',borderRadius:8,fontSize:14,fontWeight:700,cursor:'pointer'}}>
-                  {isAddingClient ? 'Cancelar' : '+ Nueva clienta'}
+                  {isAddingClient ? 'Cancelar' : '+ Nueva cliente'}
                 </button>
                 <ClientExcelExport />
                 </div>
               </div>
               {isAddingClient && <>
-                <button type="button" className="lst-client-backdrop" aria-label="Cerrar alta de clienta" onClick={()=>setIsAddingClient(false)}/>
-                <div className="lst-client-drawer" role="dialog" aria-modal="true" aria-label="Nueva ficha de clienta" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setIsAddingClient(false);}}}>
+                <button type="button" className="lst-client-backdrop" aria-label="Cerrar alta de cliente" onClick={()=>setIsAddingClient(false)}/>
+                <div className="lst-client-drawer" role="dialog" aria-modal="true" aria-label="Nueva ficha de cliente" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setIsAddingClient(false);}}}>
                 <form onSubmit={handleGuardarNuevoCliente} style={{ backgroundColor: '#322A25', border: '1px solid #B98A3E', borderRadius: '8px', padding: '15px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}>
-                    <h4 style={{color:'#E4C687',fontSize:18,margin:0}}>Nueva ficha de clienta</h4>
+                    <h4 style={{color:'#E4C687',fontSize:18,margin:0}}>Nueva ficha de cliente</h4>
                     <button type="button" aria-label="Cerrar formulario" onClick={()=>setIsAddingClient(false)} style={{minWidth:36,minHeight:36,border:'1px solid #655039',background:'transparent',color:'#E4C687',borderRadius:7,cursor:'pointer'}}>✕</button>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
@@ -2410,12 +2410,12 @@ export default function AdminPanelView(props: Props) {
                   )}
                   <input type="text" placeholder="Diagnóstico capilar o notas" value={novoDiagnostico} onChange={(e) => setNovoDiagnostico(e.target.value)} onFocus={(e) => e.target.select()} style={{ padding: '12px', backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px' }} />
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <button type="submit" style={{ background: 'linear-gradient(135deg, #8F6D24 0%, #B3823B 100%)', color: '#29231F', border: 'none', padding: '8px 16px', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}>Guardar Clienta</button>
+                    <button type="submit" style={{ background: 'linear-gradient(135deg, #8F6D24 0%, #B3823B 100%)', color: '#29231F', border: 'none', padding: '8px 16px', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}>Guardar Cliente</button>
                   </div>
                 </form></div>
               </>}
               <div>
-                <input type="text" aria-label="Buscar clientas" placeholder="Buscar nombre, teléfono, email o nº de ficha" value={busquedaCliente} onChange={(e) => setBusquedaCliente(e.target.value)} onFocus={(e) => e.target.select()} style={{ width: '100%', maxWidth: 'none', boxSizing: 'border-box', padding: '12px', backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px', outline: 'none' }} />
+                <input type="text" aria-label="Buscar clientes" placeholder="Buscar nombre, teléfono, email o nº de ficha" value={busquedaCliente} onChange={(e) => setBusquedaCliente(e.target.value)} onFocus={(e) => e.target.select()} style={{ width: '100%', maxWidth: 'none', boxSizing: 'border-box', padding: '12px', backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', color: '#FFF8EE', borderRadius: '6px', fontSize: '14px', outline: 'none' }} />
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 {([{ value: 'active', label: 'Activas' }, { value: 'archived', label: 'De baja' }, { value: 'all', label: 'Todas' }] as const).map(option => <button key={option.value} type="button" aria-pressed={clientStatusFilter === option.value} onClick={() => setClientStatusFilter(option.value)} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #655039', background: clientStatusFilter === option.value ? '#C49A58' : '#322A25', color: clientStatusFilter === option.value ? '#29231F' : '#FFF8EE', cursor: 'pointer', fontSize: 13 }}>{option.label} · {listaClientes.filter(client => option.value === 'all' || (option.value === 'archived' ? !!client.archivedAt : !client.archivedAt)).length}</button>)}
@@ -2424,7 +2424,7 @@ export default function AdminPanelView(props: Props) {
               {clientStatusError && <p role="alert" style={{ color: '#F5C7B8', margin: 0 }}>{clientStatusError}</p>}
               {portalBlockError && <p role="alert" style={{color:'#F5C7B8',fontSize:13,margin:0}}>{portalBlockError}</p>}
               <div style={{border:'1px solid #4B4035',borderRadius:10,overflow:'hidden',background:'#322A25'}}>
-                <div className="lst-directory-head" aria-hidden="true"><span>Nº ficha</span><span>Clienta</span><span>Estado</span><span>Acceso</span></div>
+                <div className="lst-directory-head" aria-hidden="true"><span>Nº ficha</span><span>Cliente</span><span>Estado</span><span>Acceso</span></div>
                 {visibleClientRows.map(client => {
                   const expanded = expandedClientId === client.idNum;
                   const fichaNumber = clientDisplayNumber(client);
@@ -2479,9 +2479,9 @@ export default function AdminPanelView(props: Props) {
                     </div>}
                   </article>;
                 })}
-                {!visibleClientRows.length && <p style={{ color: '#D6CBB8', padding: 16 }}>No hay clientas con estos filtros.</p>}
+                {!visibleClientRows.length && <p style={{ color: '#D6CBB8', padding: 16 }}>No hay clientes con estos filtros.</p>}
               </div>
-              {clientsPageCount > 1 && <nav aria-label="Páginas de clientas" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
+              {clientsPageCount > 1 && <nav aria-label="Páginas de clientes" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
                 <button type="button" className="studio-btn-ghost" disabled={effectiveClientsPage <= 1} onClick={() => { setClientsPage(effectiveClientsPage - 1); setExpandedClientId(null); }}>Anterior</button>
                 <span style={{ color: '#D6CBB8', fontSize: 12 }}>Página {effectiveClientsPage} de {clientsPageCount} · 15 por página</span>
                 <button type="button" className="studio-btn-ghost" disabled={effectiveClientsPage >= clientsPageCount} onClick={() => { setClientsPage(effectiveClientsPage + 1); setExpandedClientId(null); }}>Siguiente</button>
@@ -2522,7 +2522,7 @@ export default function AdminPanelView(props: Props) {
               `}</style>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
-                  <h3 style={{ color: '#E4C687', fontSize: '23px', fontWeight: 'normal', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Opiniones de clientas</h3>
+                  <h3 style={{ color: '#E4C687', fontSize: '23px', fontWeight: 'normal', fontFamily: "'Royal Hefana', 'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Opiniones de clientes</h3>
                   <p style={{ color: '#D6CBB8', fontSize: '11px', margin: 0 }}>Lee las opiniones y atiende las pendientes.</p>
                 </div>
                 <a href={bizConfig.googleReviewUrl} target="_blank" rel="noreferrer" style={{ backgroundColor: '#322A25', border: '1px solid #B98A3E', color: '#FFF8EE', padding: '8px 14px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -2562,9 +2562,9 @@ export default function AdminPanelView(props: Props) {
                           "{fb.comment}"
                         </p>
                         <details className="studio-review-response" style={{ backgroundColor: '#322A25', border: '1px solid #C5A059', borderRadius: '8px', padding: '12px', display: 'block' }}>
-                          <summary>Responder a la clienta <span>＋</span></summary><p style={{ color: '#D6CBB8', fontSize: 11 }}>Plantilla editable. No hay IA conectada. Revisa la respuesta antes de enviarla.</p>
+                          <summary>Responder a la persona <span>＋</span></summary><p style={{ color: '#D6CBB8', fontSize: 11 }}>Plantilla editable. No hay IA conectada. Revisa la respuesta antes de enviarla.</p>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ color: '#FFF8EE', fontSize: '11px', fontWeight: 'bold' }}>Respuesta para la clienta</span>
+                            <span style={{ color: '#FFF8EE', fontSize: '11px', fontWeight: 'bold' }}>Respuesta para la persona</span>
                             <button type="button" onClick={() => {
                               const generated = `Hola ${fb.clientName.split(" ")[0]}, gracias por compartir tu experiencia en ${bizConfig.name}. Hemos leído tu comentario y nos gustaría hablar contigo para dar seguimiento a tu visita. Ana.`;
                               setDetractorReplies(prev => ({ ...prev, [fb.id]: generated }));
