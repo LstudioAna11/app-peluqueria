@@ -11,7 +11,7 @@ export default function ClientExcelExport(){
   const valid=(owner:string)=>studioApi.currentToken()===owner&&studioApi.storedRole()==='admin'&&!offlineConsultation();
   const prepare=async()=>{
     if(lock.current)return;const owner=studioApi.currentToken();
-    if(!owner||!valid(owner)){setError('Conecta y accede a la intranet para exportar las clientas.');return;}
+    if(!owner||!valid(owner)){setError('Conecta y accede a la intranet para exportar las personas.');return;}
     lock.current=true;setBusy(true);setShowDetails(true);setError('');
     if(ref.current)URL.revokeObjectURL(ref.current.url);ref.current=null;setPrepared(null);
     try{
@@ -21,7 +21,7 @@ export default function ClientExcelExport(){
       if(!valid(owner))throw new Error('La sesión ha cambiado. Prepara de nuevo la exportación.');
       const clients=source.snapshot?.tables?.studio_clients;
       if(source.snapshot?.snapshotVersion!==1||!Array.isArray(clients)||source.snapshot.counts?.studio_clients!==clients.length)throw new Error('No se recibió el listado completo. No se exportará un archivo parcial.');
-      const file=new File([createClientWorkbook(clients)],'LStudio-clientas-'+new Date().toISOString().slice(0,10)+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const file=new File([createClientWorkbook(clients)],'LStudio-clientes-'+new Date().toISOString().slice(0,10)+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
       const next={file,url:URL.createObjectURL(file),owner,count:clients.length};ref.current=next;setPrepared(next);
     }catch(value){if(mounted.current)setError(value instanceof Error?value.message:'No se pudo preparar Excel.');}
     finally{lock.current=false;if(mounted.current)setBusy(false);}
@@ -36,15 +36,15 @@ export default function ClientExcelExport(){
         const handle=await picker.call(window,{suggestedName:prepared.file.name,types:[{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]});
         if(!valid(prepared.owner))throw new Error('La sesión ha cambiado.');
         const writable=await handle.createWritable();try{await writable.write(prepared.file);await writable.close();}catch(error){try{await writable.abort();}catch{}throw error;}
-      }else if(navigator.canShare?.({files:[prepared.file]}))await navigator.share({files:[prepared.file],title:'Clientas L’Studio Ana'});
+      }else if(navigator.canShare?.({files:[prepared.file]}))await navigator.share({files:[prepared.file],title:'Clientes L’Studio Ana'});
       else setError('Pulsa «Descargar archivo Excel» para guardarlo. Si estás en Bolt, abre primero la web publicada.');
     }catch(value){if(!(value instanceof Error&&value.name==='AbortError'))setError(value instanceof Error?value.message:'No se pudo guardar el archivo.');}
     finally{lock.current=false;setBusy(false);}
   };
-  return <section style={{display:'grid',gap:10,maxWidth:420,fontSize:14}} aria-label="Exportación de clientas">
+  return <section style={{display:'grid',gap:10,maxWidth:420,fontSize:14}} aria-label="Exportación de clientes">
     <div><button type="button" style={style} disabled={busy} onClick={()=>setShowDetails(previous=>!previous)} aria-expanded={showDetails}>{busy?'Preparando…':'Exportar a Excel'}</button></div>
-    {showDetails && <><small>Todas las clientas guardadas, incluidas las dadas de baja. Número, nombre, apellidos, teléfono y email. Sin PIN ni notas internas.</small><button type="button" style={style} disabled={busy} onClick={()=>void prepare()}>Preparar archivo Excel</button></>}
-    {prepared&&<><span>{prepared.count} clientas · Archivo preparado</span><div style={{display:'flex',gap:12,flexWrap:'wrap'}}><button type="button" style={style} disabled={busy} onClick={()=>void save()}>Guardar Excel</button><a style={style} href={prepared.url} download={prepared.file.name} target="_blank" rel="noopener" onClick={e=>{if(!valid(prepared.owner)){e.preventDefault();setError('La sesión ha cambiado. Prepara otra exportación.');}}}>Descargar archivo Excel</a></div></>}
+    {showDetails && <><small>Todas las personas guardadas, incluidas las dadas de baja. Número, nombre, apellidos, teléfono y email. Sin PIN ni notas internas.</small><button type="button" style={style} disabled={busy} onClick={()=>void prepare()}>Preparar archivo Excel</button></>}
+    {prepared&&<><span>{prepared.count} clientes · Archivo preparado</span><div style={{display:'flex',gap:12,flexWrap:'wrap'}}><button type="button" style={style} disabled={busy} onClick={()=>void save()}>Guardar Excel</button><a style={style} href={prepared.url} download={prepared.file.name} target="_blank" rel="noopener" onClick={e=>{if(!valid(prepared.owner)){e.preventDefault();setError('La sesión ha cambiado. Prepara otra exportación.');}}}>Descargar archivo Excel</a></div></>}
     {error&&<p role="alert" style={{margin:0}}>{error}</p>}
   </section>;
 }

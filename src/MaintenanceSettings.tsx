@@ -49,11 +49,11 @@ export default function MaintenanceSettings(){
    {draft&&<form onSubmit={e=>{
     e.preventDefault();
     if(blocked||!dirty||!draft.message.trim())return;
-    if(draft.mode==='paused'&&data?.mode!=='paused'&&!window.confirm('¿Pausar el portal? Se impedirán nuevas reservas y cambios de cita de las clientas. La intranet seguirá abierta.'))return;
+    if(draft.mode==='paused'&&data?.mode!=='paused'&&!window.confirm('¿Pausar el portal? Se impedirán nuevas reservas y cambios de cita de las personas. La intranet seguirá abierta.'))return;
     void save(draft);
    }}><fieldset disabled={blocked} style={{border:0,padding:0,margin:0,display:'grid',gap:16}}>
     <label style={{fontSize:14}}>Modo del portal<select style={input} value={draft.mode} onChange={e=>setDraft({...draft,mode:e.target.value as MaintenanceMode})}><option value="off">Abierto</option><option value="notice">Solo aviso</option><option value="paused">Pausado</option></select></label>
-    <label style={{fontSize:14}}>Mensaje para las clientas<textarea style={input} required rows={3} maxLength={1000} value={draft.message} onChange={e=>setDraft({...draft,message:e.target.value})}/></label>
+    <label style={{fontSize:14}}>Mensaje para las personas<textarea style={input} required rows={3} maxLength={1000} value={draft.message} onChange={e=>setDraft({...draft,message:e.target.value})}/></label>
     <details><summary style={{cursor:'pointer',color:'#E4C687',fontSize:14,padding:'6px 0'}}>Más opciones</summary><div style={{display:'grid',gap:12,marginTop:12}}>
      <label style={{fontSize:14}}>Vuelta prevista · opcional<input style={input} type="datetime-local" value={draft.until} onChange={e=>setDraft({...draft,until:e.target.value})}/></label>
      <p style={{fontSize:13,lineHeight:1.6,color:'#D6CBB8',margin:0}}>Hora de Elche, orientativa. El portal se reabre manualmente.</p>
@@ -68,7 +68,7 @@ export default function MaintenanceSettings(){
    </fieldset></form>}
    {!draft&&!reading&&<button type="button" style={{...button,justifySelf:'start'}} disabled={busy} onClick={()=>{setError('');void load();}}>Reintentar consulta</button>}
    <details style={{borderTop:'1px solid #4B4035',paddingTop:12}}><summary style={{cursor:'pointer',color:'#D6CBB8',fontSize:14}}>Ayuda</summary><div style={{fontSize:13,color:'#D6CBB8',lineHeight:1.6}}>
-    <p>Abierto permite usar el portal. Solo aviso muestra tu mensaje y permite reservar. Pausado bloquea nuevas reservas y cambios de cita de las clientas; la intranet sigue disponible.</p>
+    <p>Abierto permite usar el portal. Solo aviso muestra tu mensaje y permite reservar. Pausado bloquea nuevas reservas y cambios de cita de las personas; la intranet sigue disponible.</p>
     <p>Los mensajes y la vuelta prevista son públicos. La hora indicada no abre el portal automáticamente. Al terminar, pulsa «Abrir portal».</p>
     <p>Las pestañas abiertas comprueban el estado al volver a la app o, mientras estén visibles, aproximadamente cada minuto. La protección del servidor bloquea las reservas al activar la pausa. Una operación ya admitida puede terminar.</p>
     <p>No cancela citas ni reprograma recordatorios. Los avisos y tareas programados del salón mantienen su funcionamiento. Si falla todo el alojamiento, esta pantalla tampoco puede cargarse.</p>

@@ -164,7 +164,7 @@ export function SlotAlertList({ refresh, day, onChange }: { refresh: number; day
       <button type="button" aria-pressed={!managed} disabled={busy} onClick={() => show(false)}>Pendientes</button>
       <button type="button" aria-pressed={managed} disabled={busy} onClick={() => show(true)}>Gestionadas</button>
     </div>}
-    {!managed && <p>Si tienes un hueco para la fecha y el servicio que pidió la clienta, abre el mensaje y revisa el horario antes de enviarlo.</p>}
+    {!managed && <p>Si tienes un hueco para la fecha y el servicio que pidió la persona, abre el mensaje y revisa el horario antes de enviarlo.</p>}
     {notice && <p role="status">{notice}</p>}
     {error && <p className="ld-error" role="alert">{error}</p>}
     {!rows && !error && <p role="status">Consultando avisos…</p>}

@@ -1032,10 +1032,10 @@ function GiftCardPicker({ clientId, disabled, onApply }: {
   if (loading) return <p role="status">Consultando tarjetas regalo…</p>;
   if (error) return <><p role="alert">{error}</p>
     <button type="button" disabled={disabled} onClick={() => setReload(value => value + 1)}>Volver a consultar</button></>;
-  if (!options.length) return <p>Esta clienta no tiene tarjetas regalo con saldo disponible.</p>;
+  if (!options.length) return <p>Esta cliente no tiene tarjetas regalo con saldo disponible.</p>;
 
   return <>
-    <label className="cash-field">Tarjeta regalo de la clienta<select value={selected} disabled={disabled} onChange={event => setSelected(event.target.value)}>
+    <label className="cash-field">Tarjeta regalo de la persona<select value={selected} disabled={disabled} onChange={event => setSelected(event.target.value)}>
       <option value="">Elige una tarjeta regalo</option>
       {options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
     </select></label>
@@ -1698,8 +1698,8 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
                 {appointment?.giftApplied && <p>Esta cita ya tiene una tarjeta regalo aplicada por {money(appointment.voucherCents)}.</p>}
                 {appointment?.giftCard ? <GiftCardPicker key={appointment.giftCard.clientId} clientId={appointment.giftCard.clientId}
                   disabled={blocked} onApply={id => void applyGiftCard(id)} /> : appointment
-                  ? <p>{appointment.giftApplied ? 'Elige otro método si queda un saldo pendiente.' : 'La cita debe estar activa, sin finalizar y vinculada a una clienta.'}</p>
-                  : <><p>Aplica la tarjeta regalo desde la cita de la clienta.</p>
+                  ? <p>{appointment.giftApplied ? 'Elige otro método si queda un saldo pendiente.' : 'La cita debe estar activa, sin finalizar y vinculada a una persona.'}</p>
+                  : <><p>Aplica la tarjeta regalo desde la cita de la persona.</p>
                     {openAgenda && <button type="button" onClick={openAgenda}>Ir a la agenda</button>}</>}
                 {giftBusy && <p role="status">Aplicando tarjeta regalo…</p>}
                 {giftError && <p role="alert">{giftError}</p>}

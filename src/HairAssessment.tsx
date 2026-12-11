@@ -403,7 +403,7 @@ export function HairAssessmentEditor({ clientId }: { clientId: string }) {
             <div className="studio-hair-adn-history">{visits.map((visit,index)=><fieldset className="studio-hair-adn-group" key={index}>
               <legend>Trabajo químico {index+1}</legend>
               {(['date','treatment','product','notes'] as const).map(key=><label className="studio-hair-adn-detail-input" key={key}>
-                {({date:'Fecha',treatment:'Servicio realizado',product:'Producto utilizado',notes:'Notas que verá la clienta'})[key]}
+                {({date:'Fecha',treatment:'Servicio realizado',product:'Producto utilizado',notes:'Notas que verá la persona'})[key]}
                 {key==='notes' ? <textarea rows={2} maxLength={500} value={visit[key]} disabled={busy}
                   onChange={event=>setVisits(visits.map((row,i)=>i===index ? {...row,[key]:event.target.value} : row))}/>
                   : <input type={key==='date' ? 'date' : 'text'} maxLength={key==='product'?120:100}

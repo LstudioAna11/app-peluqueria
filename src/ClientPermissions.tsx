@@ -131,7 +131,7 @@ export function PrivacyDocumentsPanel(){
  };
  return <section style={{padding:20,background:'#29231F',border:'1px solid #806340',borderRadius:12,color:'#FFF8EE',display:'grid',gap:14}} aria-label="Textos de privacidad y permisos">
   <h3 style={{margin:0,color:'#E4C687'}}>Privacidad y permisos · Textos del portal</h3>
-  <p style={{fontSize:13,lineHeight:1.7,margin:0}}>Publica por separado la información de privacidad y las autorizaciones de fotos privadas, publicación e información del cuero cabelludo. Se muestran en el portal, dentro de Avisos. Publicar el texto no concede el permiso: cada clienta debe registrar su elección.</p>
+  <p style={{fontSize:13,lineHeight:1.7,margin:0}}>Publica por separado la información de privacidad y las autorizaciones de fotos privadas, publicación e información del cuero cabelludo. Se muestran en el portal, dentro de Avisos. Publicar el texto no concede el permiso: cada cliente debe registrar su elección.</p>
   <div><button type="button" style={button} disabled={saving||remote.busy} onClick={()=>void remote.load()}>Actualizar textos y retiradas</button></div>
   {(remote.error||error)&&<p role="alert" style={{color:'#FFB4A9'}}>{error||remote.error}</p>}
   {remote.data&&<>
@@ -140,9 +140,9 @@ export function PrivacyDocumentsPanel(){
    <label>Título<input style={{...field,marginTop:8}} value={title} maxLength={120} disabled={saving} onChange={e=>setTitle(e.target.value)}/></label>
    <label>Texto completo<textarea style={{...field,marginTop:8}} rows={9} maxLength={24000} value={body} disabled={saving} onChange={e=>setBody(e.target.value)}/></label>
    {purpose==='privacy_notice'&&<p style={{fontSize:13,lineHeight:1.7,margin:0}}>Incluye la identidad y contacto del responsable, finalidades y bases jurídicas, destinatarios y transferencias que procedan, conservación, derechos y forma de ejercerlos. Usa el texto aplicable a tu actividad; este formulario no sustituye su revisión.</p>}
-   <p style={{fontSize:12,color:'#D6CBB8',margin:0}}>Publicar crea una versión nueva e inmutable para este documento. Las autorizaciones anteriores no se muestran como vigentes si cambia su documento; la clienta debe renovar el permiso afectado.</p>
+   <p style={{fontSize:12,color:'#D6CBB8',margin:0}}>Publicar crea una versión nueva e inmutable para este documento. Las autorizaciones anteriores no se muestran como vigentes si cambia su documento; la persona debe renovar el permiso afectado.</p>
    <div><button type="button" style={primary} disabled={saving||remote.busy||!title.trim()||body.trim().length<40||(!!doc&&title.trim()===doc.title&&body.trim()===doc.body)} onClick={()=>void publish()}>{saving?'Publicando…':'Publicar nueva versión'}</button></div>
-   <details><summary style={{cursor:'pointer',color:'#E4C687'}}>Retiradas registradas recientemente</summary>{remote.data.withdrawals.length?remote.data.withdrawals.map(event=><p key={event.id} style={{fontSize:13,lineHeight:1.6}}>{event.client?.first_name||'Clienta'} {event.client?.last_name||''} · {titles[event.purpose as Purpose]} · {date(event.created_at)}</p>):<p style={{fontSize:13}}>No constan retiradas recientes.</p>}<p style={{fontSize:12}}>Se muestran las últimas 20 retiradas de permisos previamente concedidos. Comprueba la ficha y revisa las publicaciones existentes cuando corresponda; este módulo no elimina contenido de las redes.</p></details>
+   <details><summary style={{cursor:'pointer',color:'#E4C687'}}>Retiradas registradas recientemente</summary>{remote.data.withdrawals.length?remote.data.withdrawals.map(event=><p key={event.id} style={{fontSize:13,lineHeight:1.6}}>{event.client?.first_name||'Cliente'} {event.client?.last_name||''} · {titles[event.purpose as Purpose]} · {date(event.created_at)}</p>):<p style={{fontSize:13}}>No constan retiradas recientes.</p>}<p style={{fontSize:12}}>Se muestran las últimas 20 retiradas de permisos previamente concedidos. Comprueba la ficha y revisa las publicaciones existentes cuando corresponda; este módulo no elimina contenido de las redes.</p></details>
   </>}
  </section>;
 }

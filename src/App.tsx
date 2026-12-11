@@ -204,13 +204,13 @@ function NextVisitEditor({value,onChange,visits}:{value:string;onChange:(value:s
   const valid=!!iso(from)&&!!iso(to)&&from<=to&&!!service.trim();
   return <section style={{border:"1px solid #8C6A4B",borderRadius:10,padding:14,marginBottom:16,display:"grid",gap:10}}>
     <h4 style={{margin:0,color:"#E4C687"}}>Próxima visita recomendada</h4>
-    <small>Seguimiento personalizado, con o sin METHOD. Esta recomendación será visible para la clienta.</small>
+    <small>Seguimiento personalizado, con o sin METHOD. Esta recomendación será visible para la persona.</small>
     {last&&<><small>Intervalo desde la última visita registrada: {last.split("-").reverse().join("/")}</small><div style={{display:"flex",flexWrap:"wrap",gap:6}}>{[[3,4],[4,6],[6,8],[8,12],[12,16],[20,24]].map(([a,b])=><button key={a} type="button" style={btn} onClick={()=>{setFrom(add(last,a));setTo(add(last,b));setMessage("");}}>{a}–{b} semanas</button>)}</div></>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10}}><label>Desde<input type="date" value={from} onChange={e=>{setFrom(e.target.value);setMessage("");}} style={field}/></label><label>Hasta<input type="date" min={from||undefined} value={to} onChange={e=>{setTo(e.target.value);setMessage("");}} style={field}/></label></div>
     <label>Servicio recomendado<input value={service} maxLength={150} onChange={e=>{setService(e.target.value);setMessage("");}} placeholder="Mantenimiento del color" style={field}/></label>
     <label>Motivo de la recomendación<textarea rows={2} maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);setMessage("");}} placeholder="Preservar la luminosidad y belleza del color." style={field}/></label>
     <button type="button" disabled={!valid} style={{...btn,opacity:valid?1:0.5}} onClick={()=>{const format=(d:string)=>d.split("-").reverse().join("/");onChange("Del "+format(from)+" al "+format(to)+"\nServicio: "+service.trim()+(reason.trim()?"\nObjetivo: "+reason.trim():""));setMessage("Recomendación preparada. Pulsa Guardar pasaporte para publicarla.");}}>Preparar recomendación</button>
-    <label>Texto visible para la clienta<textarea value={value||""} onChange={e=>{onChange(e.target.value);setMessage("");}} rows={4} style={field} placeholder="Sin recomendación. Puedes escribir una manualmente."/></label>
+    <label>Texto visible para la persona<textarea value={value||""} onChange={e=>{onChange(e.target.value);setMessage("");}} rows={4} style={field} placeholder="Sin recomendación. Puedes escribir una manualmente."/></label>
     {message&&<small role="status" style={{color:"#E4C687"}}>{message}</small>}
     <small>Para retirar una recomendación, vacía el texto visible y guarda el pasaporte.</small>
   </section>;
@@ -372,7 +372,7 @@ function optimizedImageUrl(source: string | undefined | null): string {
 function delayWhatsAppUrl(phone: string): string | null {
   const number = phoneDigits(phone);
   if (!/^[1-9]\d{8,14}$/.test(number)) return null;
-  const message = "Hola, te escribo desde L'STUDIO ANA 🌿.\n\nVeo que tu cita comenzaba hace 10 minutos y todavía no has llegado al estudio.\n\nTe escribo para recordarte que, para no retrasar los servicios de las siguientes clientas, el tiempo máximo de cortesía es de 15 minutos.⏳\n\nSi crees que vas a tardar más, por favor avísame ahora mismo para ver si podemos reajustar tu servicio o si debemos agendarlo para otro momento. ¡Muchas gracias!";
+  const message = "Hola, te escribo desde L'STUDIO ANA 🌿.\n\nVeo que tu cita comenzaba hace 10 minutos y todavía no has llegado al estudio.\n\nTe escribo para recordarte que, para no retrasar los servicios de las siguientes citas, el tiempo máximo de cortesía es de 15 minutos.⏳\n\nSi crees que vas a tardar más, por favor avísame ahora mismo para ver si podemos reajustar tu servicio o si debemos agendarlo para otro momento. ¡Muchas gracias!";
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
@@ -452,7 +452,7 @@ const INITIAL_BUSINESS_CONFIG: BusinessConfig = {
   reminderHours: 24,
   cancellationHours: 24,
   name: "L'Studio Ana",
-  subtitle: "PORTAL PRIVADO DE CLIENTAS",
+  subtitle: "PORTAL PRIVADO DE CLIENTES",
   location: "Carrer Porta d'Alacant 11, Bajo, 03202 Elx (Alicante), España",
   phone: "672163485",
   description: "L'Studio Ana - Hair Experience es una peluquería premium en el centro de Elche, especializada en Balayage de Autor, mechas personalizadas, Babylights, coloración personalizada, técnicas de iluminación y terapias orgánicas.",
@@ -460,7 +460,7 @@ const INITIAL_BUSINESS_CONFIG: BusinessConfig = {
   scheduleTueWed: "10:00h a 18:00h",
   scheduleThuFri: "10:00h a 19:00h",
   scheduleSaturday: "09:00h a 13:00h",
-  welcomeMessage: "¡Bienvenida!",
+  welcomeMessage: "¡Te damos la bienvenida!",
   masterPin: "0000",
   instagramUrl: "https://instagram.com",
   facebookUrl: "https://facebook.com",
@@ -565,8 +565,8 @@ export type StylingPolicy = 'included' | 'required' | 'optional' | 'not_applicab
 export type FinishKind = 'styling' | 'toner';
 const FINISH_COPY: Record<StylingPolicy, string> = {
   included: 'Forma parte del precio y del tiempo del servicio. No se cobra de nuevo.',
-  required: 'La clienta debe elegir un complemento compatible. Se suman su precio y duración.',
-  optional: 'La clienta puede añadirlo o continuar sin él. Si lo añade, se suman precio y duración.',
+  required: 'La persona debe elegir un complemento compatible. Se suman su precio y duración.',
+  optional: 'La persona puede añadirlo o continuar sin él. Si lo añade, se suman precio y duración.',
   not_applicable: 'Este servicio no necesita este complemento. No impide reservarlo con otros servicios.'
 };
 
@@ -1222,16 +1222,16 @@ function AppointmentArrivalTools({id,onCancel}:{id:string;onCancel:()=>void}){
     open=!!data&&data.confirmed&&now<Date.parse(data.endsAt),canArrive=open&&now>=Date.parse(data!.startsAt)-2*3600000;
   return <section aria-label="Llegada y cortesía" className="lst-arrival-compact" style={{padding:10,border:'1px solid #8C6A4B',borderRadius:8,margin:0,color:'#FFF8EE'}}>
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-      <strong style={{fontSize:12,color:'#E4C687'}}>Llegada de la clienta</strong>
-      {data&&!data.arrivedAt&&canArrive&&<button type="button" disabled={busy} onClick={()=>void request('arrived')} style={{minHeight:44,padding:'9px 12px',background:'#C99E52',color:'#29231F',border:0,borderRadius:6,fontWeight:600,fontSize:12}}>Clienta presente</button>}
+      <strong style={{fontSize:12,color:'#E4C687'}}>Llegada de la persona</strong>
+      {data&&!data.arrivedAt&&canArrive&&<button type="button" disabled={busy} onClick={()=>void request('arrived')} style={{minHeight:44,padding:'9px 12px',background:'#C99E52',color:'#29231F',border:0,borderRadius:6,fontWeight:600,fontSize:12}}>Llegada registrada</button>}
     </div>
     {data&&<>
-      <p style={{fontSize:12,margin:'5px 0',color:'#D6CBB8'}}>{data.arrivedAt?'Clienta presente · '+new Date(data.arrivedAt).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}):'Llegada sin registrar'}</p>
+      <p style={{fontSize:12,margin:'5px 0',color:'#D6CBB8'}}>{data.arrivedAt?'Llegada registrada · '+new Date(data.arrivedAt).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}):'Llegada sin registrar'}</p>
       <details className="lst-arrival-options" open={open&&late&&!data.adaptedAt&&(!data.arrivedAt||Date.parse(data.arrivedAt)>=Date.parse(data.startsAt)+15*60000)}><summary>Aviso y cortesía</summary><div>
         <button type="button" disabled={busy} onClick={()=>void request()} style={{minHeight:44,padding:8,background:'transparent',color:'#E4C687',border:'1px solid #8C6A4B',borderRadius:6}}>{busy?'Consultando…':'Actualizar estado'}</button>
       {!data.arrivedAt&&data.confirmed&&<label style={{display:'flex',gap:8,alignItems:'center',fontSize:12}}><input type="checkbox" disabled={busy} checked={data.enabled} onChange={event=>void request('enabled',event.target.checked)}/>Aviso push si no llega: a partir de los 10 minutos</label>}
-      <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6}}>{(data.statuses.sent||0)>0?'Aviso enviado a '+data.statuses.sent+' dispositivo(s).':(data.statuses.sending||0)>0?'Aviso en proceso de envío.':(data.statuses.failed||0)>0?'Hay un envío pendiente de revisión.':(data.statuses.scheduled||0)>0?'Aviso programado para '+data.statuses.scheduled+' dispositivo(s).':data.arrivedAt?'Aviso de retraso anulado al registrar la llegada.':!data.enabled?'Aviso desactivado para esta cita.':!data.confirmed?'El aviso solo se programa para citas confirmadas.':(data.statuses.skipped||0)>0?'Aviso anulado o fuera de plazo.':'Sin dispositivos programados. La clienta necesita tener las notificaciones activadas.'}</p>
-      {!data.arrivedAt&&data.confirmed&&!canArrive&&<p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6}}>{now>=Date.parse(data.endsAt)?'El horario previsto de esta cita ya ha terminado. La llegada se registra antes de su hora de finalización.':'El botón «Clienta presente» estará disponible desde dos horas antes de la cita.'}</p>}
+      <p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6}}>{(data.statuses.sent||0)>0?'Aviso enviado a '+data.statuses.sent+' dispositivo(s).':(data.statuses.sending||0)>0?'Aviso en proceso de envío.':(data.statuses.failed||0)>0?'Hay un envío pendiente de revisión.':(data.statuses.scheduled||0)>0?'Aviso programado para '+data.statuses.scheduled+' dispositivo(s).':data.arrivedAt?'Aviso de retraso anulado al registrar la llegada.':!data.enabled?'Aviso desactivado para esta cita.':!data.confirmed?'El aviso solo se programa para citas confirmadas.':(data.statuses.skipped||0)>0?'Aviso anulado o fuera de plazo.':'Sin dispositivos programados. La persona necesita tener las notificaciones activadas.'}</p>
+      {!data.arrivedAt&&data.confirmed&&!canArrive&&<p style={{fontSize:12,color:'#D6CBB8',lineHeight:1.6}}>{now>=Date.parse(data.endsAt)?'El horario previsto de esta cita ya ha terminado. La llegada se registra antes de su hora de finalización.':'El botón «Llegada registrada» estará disponible desde dos horas antes de la cita.'}</p>}
 
       {open&&late&&!data.adaptedAt&&(!data.arrivedAt||Date.parse(data.arrivedAt)>=Date.parse(data.startsAt)+15*60000)&&<div style={{marginTop:12,padding:12,border:'1px solid #C99E52',borderRadius:7}}>
         <p style={{fontSize:13,lineHeight:1.6,marginTop:0}}>Han pasado los 15 minutos de cortesía. Decide si puedes atenderla manteniendo la finalización prevista a las {new Date(data.endsAt).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'})} o si debes cancelar.</p>
@@ -1707,7 +1707,7 @@ function StudioApp() {
       await verifyCatalogPhotoUrl(uploaded.url);
       rememberCatalogPhoto(categoryId,subId,uploaded.url);
       updateSubserviceField(categoryId, subId, { imageUrl: uploaded.url, imageIsAiPlaceholder: false });
-      setCatalogSavedMsg(catalogImageSizeMessage(prepared) + ' Pulsa "Guardar catálogo" para hacerla visible en el portal de clientas.');
+      setCatalogSavedMsg(catalogImageSizeMessage(prepared) + ' Pulsa "Guardar catálogo" para hacerla visible en el portal de clientes.');
     } catch (error) {
       setCatalogSavedMsg(error instanceof Error ? error.message : 'No se pudo subir la foto.');
     } finally {
@@ -1735,7 +1735,7 @@ function StudioApp() {
       await verifyCatalogPhotoUrl(uploaded.url);
       rememberCatalogPhoto(catId,undefined,uploaded.url);
       setCatalog(previous => previous.map(c => c.id !== catId ? c : { ...c, imageUrl: uploaded.url, imageIsAiPlaceholder: false }));
-      setCatalogSavedMsg(catalogImageSizeMessage(prepared) + ' Pulsa "Guardar catálogo" para hacerla visible en el portal de clientas.');
+      setCatalogSavedMsg(catalogImageSizeMessage(prepared) + ' Pulsa "Guardar catálogo" para hacerla visible en el portal de clientes.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'No se pudo subir la foto.';
       setCatalogSavedMsg(message.includes('publicUrl')
@@ -1990,7 +1990,7 @@ function StudioApp() {
       setSelectedRating(result.feedback.rating);setFeedbackComment(result.feedback.comment);
       const newRecord: FeedbackRecord = {
         id: result.feedback.id, date: new Date(result.feedback.created_at).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}),
-        clientName: currentClientRecord ? `${currentClientRecord.nombre} ${currentClientRecord.apellidos}`.trim() : 'Clienta',
+        clientName: currentClientRecord ? `${currentClientRecord.nombre} ${currentClientRecord.apellidos}`.trim() : 'Cliente',
         ratingScale:result.feedback.rating_scale,createdAt:result.feedback.created_at,
         rating: result.feedback.rating, comment: result.feedback.comment || '', serverStored: true,
         type: feedbackRecordType({rating:result.feedback.rating,ratingScale:result.feedback.rating_scale}),
@@ -2041,11 +2041,11 @@ function StudioApp() {
     if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return 'Introduce un email válido.';
     if (!normalizedEmail && (familyOwnerId || excludeId !== undefined && !!listaClientes.find(c => c.idNum === excludeId)?.emailHolderId)) return 'La ficha familiar debe tener el correo del titular.';
     if (!/^\d{4}$/.test(normalizedPin)) return 'El PIN debe tener exactamente 4 números.';
-    if (normalizedPin === bizConfig.masterPin) return 'El PIN de clienta no puede ser el PIN maestro.';
+    if (normalizedPin === bizConfig.masterPin) return 'El PIN de cliente no puede ser el PIN maestro.';
     const emailMatches = normalizedEmail ? listaClientes.filter(client => client.idNum !== excludeId && normalizeEmail(client.email) === normalizedEmail) : [];
     if (emailMatches.length && (!familyOwnerId || !emailMatches.some(client => client.serverId === familyOwnerId && !client.emailHolderId && !client.archivedAt)))
       return 'Este email ya existe. Para compartirlo, selecciona su titular y el parentesco.';
-    if (listaClientes.some(client => client.idNum !== excludeId && String(client.pinAcceso).trim() === normalizedPin)) return 'Este PIN ya está asignado a otra clienta. Elige otro.';
+    if (listaClientes.some(client => client.idNum !== excludeId && String(client.pinAcceso).trim() === normalizedPin)) return 'Este PIN ya está asignado a otra persona. Elige otro.';
     return null;
   };
   const clientDetailsSavingRef = useRef(false);
@@ -2055,7 +2055,7 @@ function StudioApp() {
     const original = listaClientes.find(client => client.idNum === clientDetailsDraft.idNum);
     if (!original) { alert('No encontramos la ficha original.'); return; }
     if (clientDetailsDraft.telefono !== original.telefono && !optionalPhoneValid(clientDetailsDraft.telefono)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
-    if (!clientDetailsDraft.nombre.trim()) { alert('Indica el nombre de la clienta.'); return; }
+    if (!clientDetailsDraft.nombre.trim()) { alert('Indica el nombre de la persona.'); return; }
     const error = validateClientIdentity(clientDetailsDraft.email, clientDetailsDraft.pinAcceso, original.idNum);
     if (error) { alert(error); return; }
     const oldEmail = normalizeEmail(original.email);
@@ -2218,7 +2218,7 @@ function StudioApp() {
     const token=studioApi.currentToken();
     if(!token||studioApi.storedRole()!=='admin')throw new Error('Accede a la intranet para crear la ficha.');
     const result=await studioApi.createClientOnServer(token,{...client,pin:client.pinAcceso,familyOwnerId:client.emailHolderId||undefined,familyRelation:client.familyRelationship||undefined});
-    if(!result.id||!result.registrationId)throw new Error('No se confirmó el número de ficha. Actualiza Clientas antes de reintentar.');
+    if(!result.id||!result.registrationId)throw new Error('No se confirmó el número de ficha. Actualiza Clientes antes de reintentar.');
     return {...client,serverId:result.id,idNum:result.legacyId,registroId:result.registrationId};
   };
   const handleGuardarNuevoCliente = async (e: React.FormEvent) => {
@@ -2316,7 +2316,7 @@ function StudioApp() {
       (Boolean(normalizeEmail(client.email)) && normalizeEmail(appointment.email) === normalizeEmail(client.email))).length;
     const message = archive
       ? `¿Dar de baja a ${client.nombre} ${client.apellidos}? Se conservarán su ficha, citas e historial. La baja no bloquea su acceso al portal.${upcoming ? ` Tiene ${upcoming} citas futuras: NO se cancelarán.` : ''}`
-      : `¿Reactivar a ${client.nombre} ${client.apellidos}? Volverá al listado de clientas activas.`;
+      : `¿Reactivar a ${client.nombre} ${client.apellidos}? Volverá al listado de fichas activas.`;
     if (!window.confirm(message)) return;
     setClientStatusError('');
     setClientStatusBusy(client.idNum);
@@ -2325,7 +2325,7 @@ function StudioApp() {
       if (studioApi.serverConfigured) {
         const token = studioApi.currentToken();
         if (!token || studioApi.storedRole() !== 'admin' || !client.serverId) {
-          throw new Error('La ficha debe estar sincronizada y debes acceder como administración. Vuelve a abrir Clientas e inténtalo de nuevo.');
+          throw new Error('La ficha debe estar sincronizada y debes acceder como administración. Vuelve a abrir Clientes e inténtalo de nuevo.');
         }
         const result = await studioApi.setClientArchived(token, client.serverId, archive);
         archivedAt = result.archivedAt;
@@ -2507,7 +2507,7 @@ function StudioApp() {
   const [quickClientMessage, setQuickClientMessage] = useState('');
   const saveQuickClient = async () => {
     if (!optionalPhoneValid(modalPhone)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
-    if (!modalClientName.trim()) { alert('Indica el nombre de la clienta.'); return; }
+    if (!modalClientName.trim()) { alert('Indica el nombre de la persona.'); return; }
     const error = validateClientIdentity(modalEmail, quickClientPin);
     if (error) { alert(error); return; }
     const idNum = Math.max(0, ...listaClientes.map(client => client.idNum || 0)) + 1;
@@ -2629,9 +2629,9 @@ function StudioApp() {
       const email = normalizeEmail(draft.email);
       const matches = (before.clients || []).filter(client => email && normalizeEmail(String(client.email || '')) === email);
       if (bookingClientId && !(before.clients||[]).some(c=>c.id===bookingClientId)) throw new Error('La ficha seleccionada no aparece en el servidor. Actualiza Clientes.');
-      if (!bookingClientId && matches.length > 1) throw new Error('Hay varias fichas con este email. Selecciona la clienta por su nombre o número de ficha.');
+      if (!bookingClientId && matches.length > 1) throw new Error('Hay varias fichas con este email. Selecciona la persona por su nombre o número de ficha.');
       bookingClientId = bookingClientId || (matches.length === 1 ? String(matches[0].id) : null);
-      if (!bookingClientId && !email) throw new Error('Para una cita sin correo, selecciona primero una clienta registrada.');
+      if (!bookingClientId && !email) throw new Error('Para una cita sin correo, selecciona primero una ficha registrada.');
     }
     let result:Awaited<ReturnType<typeof studioApi.createAppointmentOnServer>>;
     try{
@@ -3035,7 +3035,7 @@ function StudioApp() {
     if(currentScreen!=='adminPanel'||!canOfferCourtesyMessage(appointment))return null;
     const url=cancelledWhatsAppUrl(appointment.phone);
     if(!url)return null;
-    return <details style={{padding:10,border:'1px solid #655039',borderRadius:8,color:'#D6CBB8',fontSize:12}}><summary style={{cursor:'pointer'}}>Aviso opcional por retraso</summary><p style={{lineHeight:1.6}}>Solo utiliza este mensaje si la cancelación se debe a que la clienta no llegó y no avisó. La cita ya está cancelada.</p><a href={url} target="_blank" rel="noopener noreferrer" style={{color:'#E4C687',display:'inline-block',padding:'10px 0'}}>Preparar WhatsApp de los 15 minutos de cortesía</a></details>;
+    return <details style={{padding:10,border:'1px solid #655039',borderRadius:8,color:'#D6CBB8',fontSize:12}}><summary style={{cursor:'pointer'}}>Aviso opcional por retraso</summary><p style={{lineHeight:1.6}}>Solo utiliza este mensaje si la cancelación se debe a que la persona no llegó y no avisó. La cita ya está cancelada.</p><a href={url} target="_blank" rel="noopener noreferrer" style={{color:'#E4C687',display:'inline-block',padding:'10px 0'}}>Preparar WhatsApp de los 15 minutos de cortesía</a></details>;
   };
 
   const cancellationBusyRef=useRef(false);
@@ -3183,7 +3183,7 @@ function StudioApp() {
       if (result.role !== 'client' || (previousClientId && result.clientId !== previousClientId)) {
         if (catalogHasChanges && !window.confirm('Hay cambios del catálogo pendientes. ¿Quieres cerrar sesión sin guardarlos?')) return;
     clearStudioSession();
-        throw new Error('Usa el PIN de la clienta de esta reserva.');
+        throw new Error('Usa el PIN de la persona de esta reserva.');
       }
       setPushNeedsLogin(false);
       setPushStatus('default');
@@ -3308,7 +3308,7 @@ function StudioApp() {
     setAdminLoginBusy(true);
     try {
       const result = await statusWithTimeout(studioApi.authenticate(enteredPin));
-      if (result.role !== 'admin') { clearStudioSession(); throw new Error('Este PIN corresponde a un acceso de clienta, no a la intranet.'); }
+      if (result.role !== 'admin') { clearStudioSession(); throw new Error('Este PIN corresponde a un acceso de cliente, no a la intranet.'); }
     } catch (error) {
       setAdminError(true);
       const detail = error instanceof Error ? error.message : '';
@@ -3502,11 +3502,11 @@ function StudioApp() {
       const uniqueClients = new Map(serverClients.map(client => [client.serverId, client]));
       setListaClientes(Array.from(uniqueClients.values()).sort((left,right)=>left.idNum-right.idNum));
       if (Array.isArray(data.feedback)) {
-        const nameByClientId = new Map(data.clients.map((c: Record<string, any>) => [c.id, `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Clienta']));
+        const nameByClientId = new Map(data.clients.map((c: Record<string, any>) => [c.id, `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Cliente']));
         const serverFeedback: FeedbackRecord[] = data.feedback.map((f: Record<string, any>) => ({
           id: String(f.id),
           date: new Date(f.created_at).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}),
-          clientName: f.client_id ? (nameByClientId.get(f.client_id) || 'Clienta') : 'Clienta Verificada',
+          clientName: f.client_id ? (nameByClientId.get(f.client_id) || 'Cliente') : 'Perfil verificado',
           ratingScale:f.rating_scale===10?10:f.rating_scale===5?5:undefined,createdAt:f.created_at,
         rating: f.rating ?? 5,
           comment: f.comment || '',
@@ -3643,7 +3643,7 @@ function StudioApp() {
     if (configSubTab === 'backup') {
       if (!/^\d{4}$/.test(tempConfig.masterPin)) { alert('El PIN maestro debe tener exactamente 4 números.'); return; }
       if (listaClientes.some(client => String(client.pinAcceso).trim() === tempConfig.masterPin)) {
-        alert('Este PIN maestro ya pertenece a una clienta. Elige otro.'); return;
+        alert('Este PIN maestro ya pertenece a una persona. Elige otro.'); return;
       }
     }
     const depositConfig=configDraftRef.current;
@@ -3771,7 +3771,7 @@ function StudioApp() {
     setTargetTime(openFormOnly ? "" : time);
     setModalClientSearch(''); setQuickClientMode(false); setQuickClientPin(''); setQuickClientSurname(''); setQuickClientMessage('');
     const client = clientForAppointment && listaClientes.find(item => item.idNum === clientForAppointment.idNum);
-    if (client?.archivedAt) { setClientForAppointment(null); alert('La clienta está de baja. Reactívala antes de crear una cita.'); return; }
+    if (client?.archivedAt) { setClientForAppointment(null); alert('La ficha está de baja. Reactívala antes de crear una cita.'); return; }
     setModalClientName(client ? [client.nombre, client.apellidos].filter(Boolean).join(' ') : '');
     setModalPhone(client?.telefono || '');
     setModalEmail(client?.email || '');
@@ -4205,7 +4205,7 @@ function StudioApp() {
       }
     });
     totalDurationMinutes += getBufferDuration(selectedServicesToBook);
-    const clientNameStr = currentClientRecord ? `${currentClientRecord.nombre} ${currentClientRecord.apellidos}` : 'Clienta Web';
+    const clientNameStr = currentClientRecord ? `${currentClientRecord.nombre} ${currentClientRecord.apellidos}` : 'Cliente Web';
     const clientPhoneStr = currentClientRecord?.telefono || '600000000';
     const dateFormattedStr = `${String(bookingDate.getDate()).padStart(2, '0')}/${String(bookingDate.getMonth() + 1).padStart(2, '0')}/${bookingDate.getFullYear()}`;
     const newApp: Appointment = {
@@ -6332,7 +6332,7 @@ function StudioApp() {
                   '. ¿Puedes revisar mi reserva?';
               window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
             }} style={{ padding: '12px', background: '#8FC98F', color: '#2C5538', border: '1px solid #3E6B47', borderRadius: '7px', cursor: 'pointer' }}>
-              {currentScreen === 'adminPanel' ? 'Abrir WhatsApp de la clienta' : 'Enviar solicitud a Ana por WhatsApp'}
+              {currentScreen === 'adminPanel' ? 'Abrir WhatsApp de la persona' : 'Enviar solicitud a Ana por WhatsApp'}
             </button>)}
             <button autoFocus type="button" onClick={() => setRegisteredAppointment(null)} style={{minHeight:44,padding:'12px 16px',background:'transparent',color:'#E4C687',border:'1px solid #947749',borderRadius:7,cursor:'pointer'}}>Entendido</button>
           </div>
@@ -6422,7 +6422,7 @@ function StudioApp() {
           <div role="dialog" aria-modal="true" aria-labelledby="passport-editor-title" style={{ width: '100%', maxWidth: '900px', maxHeight: '90vh', overflowY: 'auto', backgroundColor: '#322A25', border: '1px solid #C5A059', borderRadius: '14px', padding: '22px', boxShadow: '0 10px 30px rgba(0, 0, 0, 0.22)', boxSizing: 'border-box', color: '#FFF8EE' }}>
             <h3 id="passport-editor-title" style={{ color: '#E4C687', marginTop: 0 }}>Pasaporte · {passportDraft.nombre} {passportDraft.apellidos}</h3>
             <fieldset disabled={passportSaving} style={{border:0,padding:0,margin:0,minWidth:0}}>
-            <p style={{ fontSize: '13px', color: '#D6CBB8', lineHeight: 1.6 }}>Estos datos serán visibles en el portal de la clienta. Incluye solo las notas que quieras compartir con ella.</p>
+            <p style={{ fontSize: '13px', color: '#D6CBB8', lineHeight: 1.6 }}>Estos datos serán visibles en el portal de la persona. Incluye solo las notas que quieras compartir en el portal.</p>
             {passportDraft.serverId && <HairAssessmentEditor key={passportDraft.serverId} clientId={passportDraft.serverId}/>}
             {passportDraft.serverId && <MethodLinkAdmin key={passportDraft.serverId} clientId={passportDraft.serverId} clientName={passportDraft.nombre+' '+passportDraft.apellidos} evolutionVisits={passportDraft.pastVisits||[]}/>}
             <details className="studio-hair-adn-fold" style={{ marginBottom: 16 }}>
@@ -6436,14 +6436,14 @@ function StudioApp() {
             <NextVisitEditor key={passportDraft.serverId||passportDraft.registroId} value={passportDraft.proximaVisitaSugerida||""} visits={passportDraft.pastVisits} onChange={value=>setPassportDraft(current=>current?{...current,proximaVisitaSugerida:value}:current)}/>
             <h4 style={{ color: '#E4C687' }}>Historial de visitas</h4>
             {(passportDraft.pastVisits || []).map((visit, index) => <div key={index} style={{ backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', padding: '14px', borderRadius: '8px', marginBottom: '12px' }}>
-              {(['date', 'service', 'stylist', 'notes'] as const).map(field => <label key={field} style={{ display: 'block', marginBottom: '10px', fontSize: '12px' }}>{({ date: 'Fecha', service: 'Servicio realizado', stylist: 'Profesional', notes: 'Notas para la clienta' })[field]}<input type="text" value={visit[field]} onChange={e => setPassportDraft({ ...passportDraft, pastVisits: (passportDraft.pastVisits || []).map((item, i) => i === index ? { ...item, [field]: e.target.value } : item) })} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', marginTop: '5px', backgroundColor: '#322A25', border: '1px solid #C5A059', borderRadius: '6px', color: '#FFF8EE' }} /></label>)}
+              {(['date', 'service', 'stylist', 'notes'] as const).map(field => <label key={field} style={{ display: 'block', marginBottom: '10px', fontSize: '12px' }}>{({ date: 'Fecha', service: 'Servicio realizado', stylist: 'Profesional', notes: 'Notas para la persona' })[field]}<input type="text" value={visit[field]} onChange={e => setPassportDraft({ ...passportDraft, pastVisits: (passportDraft.pastVisits || []).map((item, i) => i === index ? { ...item, [field]: e.target.value } : item) })} style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', marginTop: '5px', backgroundColor: '#322A25', border: '1px solid #C5A059', borderRadius: '6px', color: '#FFF8EE' }} /></label>)}
               <button type="button" onClick={() => { if (window.confirm('¿Quitar esta visita del historial? Se aplicará al guardar.')) setPassportDraft({ ...passportDraft, pastVisits: (passportDraft.pastVisits || []).filter((_, i) => i !== index) }); }} style={{ color: '#C0392B', background: 'none', border: '1px solid #74433e', padding: '8px', borderRadius: '5px', cursor: 'pointer' }}>Borrar visita</button>
             </div>)}
             <button type="button" onClick={() => setPassportDraft({ ...passportDraft, pastVisits: [...(passportDraft.pastVisits || []), { id:crypto.randomUUID(),date: formatDateKey(new Date()), service: '', stylist: 'Ana', notes: '' }] })} style={{ padding: '10px', cursor: 'pointer' }}>+ Añadir visita realizada</button>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '20px' }}>
               <button type="button" onClick={savePassport} style={{ background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', color: '#29231F', border: 'none', padding: '12px 16px', borderRadius: '6px', cursor: 'pointer' }}>Guardar pasaporte</button>
               <button type="button" onClick={() => setPassportDraft(null)} style={{ padding: '12px', cursor: 'pointer' }}>Cancelar</button>
-              <button type="button" onClick={() => { if (window.confirm('¿Vaciar diagnóstico, cuidados, fechas recomendadas e historial? La clienta y sus citas se conservan. Debes guardar para aplicar.')) setPassportDraft({ ...passportDraft, dniCapilar: '', prescripcionCasa: '', ultimaVisita: '', proximaVisitaSugerida: '', pastVisits: [] }); }} style={{ background: 'none', border: '1px solid #74433e', color: '#C0392B', padding: '12px', borderRadius: '6px', cursor: 'pointer' }}>Vaciar pasaporte</button>
+              <button type="button" onClick={() => { if (window.confirm('¿Vaciar diagnóstico, cuidados, fechas recomendadas e historial? La ficha y sus citas se conservan. Debes guardar para aplicar.')) setPassportDraft({ ...passportDraft, dniCapilar: '', prescripcionCasa: '', ultimaVisita: '', proximaVisitaSugerida: '', pastVisits: [] }); }} style={{ background: 'none', border: '1px solid #74433e', color: '#C0392B', padding: '12px', borderRadius: '6px', cursor: 'pointer' }}>Vaciar pasaporte</button>
             </div>
             </fieldset>
           </div>
@@ -6580,9 +6580,9 @@ function StudioApp() {
               <fieldset disabled={adminBookingSaving} style={{border:0,padding:0,margin:0,minWidth:0,display:'flex',flexDirection:'column',gap:'12px'}}>
               <label htmlFor="lst-quick-appointment-hour" style={{color:'#E4C687',fontSize:13}}>Hora de la cita
     <input id="lst-quick-appointment-hour" type="time" step={60} required value={targetTime} onChange={event=>setTargetTime(event.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',padding:11,marginTop:6,background:'#322A25',color:'#FFF8EE',border:'1px solid #C5A059',borderRadius:6,fontSize:16}} />
-  </label><h4 style={{ color: '#FFF8EE', fontSize: '16px', margin: '8px 0' }}>1. Datos de la clienta</h4>
+  </label><h4 style={{ color: '#FFF8EE', fontSize: '16px', margin: '8px 0' }}>1. Datos de la persona</h4>
               {!editingAppointment && <section style={{ background: '#322A25', border: '1px solid #3A312A', borderRadius: '8px', padding: '12px' }}>
-                <label htmlFor="new-appointment-client-search" style={{ color: '#E4C687', fontSize: '13px' }}>Buscar clienta registrada</label>
+                <label htmlFor="new-appointment-client-search" style={{ color: '#E4C687', fontSize: '13px' }}>Buscar ficha registrada</label>
                 <input id="new-appointment-client-search" type="search" value={modalClientSearch} onChange={event => setModalClientSearch(event.target.value)}
                   placeholder="Nombre, teléfono o email" style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '11px', marginTop: '8px',
                     background: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', fontSize: '15px' }} />
@@ -6594,7 +6594,7 @@ function StudioApp() {
                       (!!digits && /^[+()\s\d.-]+$/.test(modalClientSearch) && client.telefono.replace(/[^0-9]/g, '').includes(digits));
                   }).map(client => <button type="button" key={client.idNum} onClick={() => {
                     setModalClientName((client.nombre + ' ' + client.apellidos).trim()); setModalPhone(client.telefono); setModalEmail(client.email); setModalSelectedClientId(client.serverId||null);
-                    setQuickClientMode(false); setQuickClientPin(''); setQuickClientMessage('Clienta seleccionada: ' + client.registroId); setModalClientSearch('');
+                    setQuickClientMode(false); setQuickClientPin(''); setQuickClientMessage('Ficha seleccionada: ' + client.registroId); setModalClientSearch('');
                   }} style={{ textAlign: 'left', padding: '10px', background: '#322A25', border: '1px solid #3A312A', color: '#FFF8EE', borderRadius: '5px', cursor: 'pointer' }}>
                     <strong>{client.nombre} {client.apellidos}</strong><span style={{ display: 'block', color: '#D6CBB8', fontSize: '11px', marginTop: '4px' }}>{internationalPhone(client.telefono)} · {client.email}</span>
                   </button>)}
@@ -6606,7 +6606,7 @@ function StudioApp() {
                 </div>}
                 <button type="button" onClick={() => { setQuickClientMode(previous => !previous); setQuickClientMessage(''); setQuickClientPin(''); }}
                   style={{ marginTop: '10px', padding: '9px', background: 'transparent', color: '#E4C687', border: '1px solid #C5A059', borderRadius: '5px', cursor: 'pointer' }}>
-                  {quickClientMode ? 'Cancelar alta de ficha' : '+ Dar de alta nueva clienta'}
+                  {quickClientMode ? 'Cancelar alta de ficha' : '+ Dar de alta nueva cliente'}
                 </button>
                 {quickClientMessage && <p role="status" style={{ color: '#2E7D32', fontSize: '12px', lineHeight: 1.5 }}>{quickClientMessage}</p>}
               </section>}
@@ -6618,7 +6618,7 @@ function StudioApp() {
                 <p style={{ color: '#D6CBB8', fontSize: '12px' }}>Usaremos el nombre, teléfono y correo indicados arriba para crear la ficha.</p>
                 <label style={{ display: 'block', color: '#E4C687', fontSize: '12px' }}>Apellidos<input value={quickClientSurname} onChange={event => setQuickClientSurname(event.target.value)}
                   style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', margin: '6px 0 12px', background: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '5px' }} /></label>
-                <label style={{ display: 'block', color: '#E4C687', fontSize: '12px' }}>PIN de clienta · 4 números<input type="password" inputMode="numeric" maxLength={4} value={quickClientPin}
+                <label style={{ display: 'block', color: '#E4C687', fontSize: '12px' }}>PIN de cliente · 4 números<input type="password" inputMode="numeric" maxLength={4} value={quickClientPin}
                   onChange={event => setQuickClientPin(event.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
                   style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '10px', margin: '6px 0 12px', background: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '5px' }} /></label>
                 <button type="button" onClick={saveQuickClient} style={{ padding: '11px', background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', border: 0, borderRadius: '5px', cursor: 'pointer' }}>Crear ficha y continuar</button>
@@ -6678,7 +6678,7 @@ function StudioApp() {
 {staffCanManageAppointments&&<StraighteningProductPicker catalog={catalog} items={modalServices} onChange={setModalServices} disabled={adminBookingSaving}/>}
 
               <section style={{padding:12,border:'1px solid #806340',borderRadius:8,color:'#FFF8EE'}}>
-                <label style={{display:'flex',alignItems:'center',gap:10,minHeight:44,cursor:'pointer'}}><input type="checkbox" checked={modalWaiveDeposit} disabled={!!editingAppointment?.completedAt||editingAppointment?.advancePayment?.status==='confirmed'} onChange={e=>setModalWaiveDeposit(e.target.checked)} style={{width:20,height:20,accentColor:'#C99E52'}}/>No solicitar anticipo en esta cita · Clienta de confianza</label>
+                <label style={{display:'flex',alignItems:'center',gap:10,minHeight:44,cursor:'pointer'}}><input type="checkbox" checked={modalWaiveDeposit} disabled={!!editingAppointment?.completedAt||editingAppointment?.advancePayment?.status==='confirmed'} onChange={e=>setModalWaiveDeposit(e.target.checked)} style={{width:20,height:20,accentColor:'#C99E52'}}/>No solicitar anticipo en esta cita · Cliente de confianza</label>
                 <small style={{display:'block',color:'#D6CBB8',lineHeight:1.6}}>{editingAppointment?.advancePayment?.status==='confirmed'?'El anticipo ya está pagado y no se modifica desde aquí.':modalWaiveDeposit?'Se guardará «Anticipo exento por administración». El servicio se cobrará en el salón y la valoración previa, si corresponde, se mantiene.':'Si no la marcas, se aplica la regla habitual de Bizum para esta cita.'}</small>
               </section>
               <QuickEmailPreview disabled={adminBookingSaving} getDraft={() => {
@@ -6786,7 +6786,7 @@ function StudioApp() {
               {validRecipientPhone(viewApptModal.phone) && <a href={'https://wa.me/' + phoneDigits(viewApptModal.phone)} target="_blank" rel="noopener noreferrer" style={{ color: '#E4C687', padding: '8px 0' }}>Abrir WhatsApp</a>}
               <span style={{ padding: '8px 0' }}>{viewApptModal.email}</span>
             </div></section>
-{viewApptModal.clientNote&&<section aria-label="Nota de la clienta" style={{padding:12,border:'1px solid #B9955F',borderRadius:8,background:'#322A25',color:'#FFF8EE'}}><strong style={{color:'#E4C687',fontSize:13}}>Nota de la clienta</strong><p style={{margin:'8px 0 0',whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:14,lineHeight:1.6}}>{viewApptModal.clientNote}</p></section>}
+{viewApptModal.clientNote&&<section aria-label="Nota de la persona" style={{padding:12,border:'1px solid #B9955F',borderRadius:8,background:'#322A25',color:'#FFF8EE'}}><strong style={{color:'#E4C687',fontSize:13}}>Nota de la persona</strong><p style={{margin:'8px 0 0',whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:14,lineHeight:1.6}}>{viewApptModal.clientNote}</p></section>}
 <details className="lst-appt-notices"><summary>Notas internas{viewApptModal.internalNotes ? ' · Con notas' : ''}</summary><section style={{ padding: '14px', background: '#322A25', border: '1px solid #3A312A', borderRadius: '8px' }}>
               <label htmlFor="appointment-internal-notes" style={{ color: '#E4C687', fontSize: '13px' }}>Notas internas · Solo 360studio</label>
               <textarea id="appointment-internal-notes" disabled={notesSaving} value={appointmentNoteDraft} onChange={event => setAppointmentNoteDraft(event.target.value)}
@@ -6800,8 +6800,8 @@ function StudioApp() {
               const email = normalizeEmail(viewApptModal.email);
               const matches = email ? listaClientes.filter(client => normalizeEmail(client.email) === email) : [];
               if (matches.length !== 1) {
-                alert(matches.length > 1 ? 'Hay varias fichas con este email. Revisa sus datos en Clientas.' :
-                  'No hay una ficha vinculada al email de esta cita. Revisa o registra la clienta en Clientas.');
+                alert(matches.length > 1 ? 'Hay varias fichas con este email. Revisa sus datos en Clientes.' :
+                  'No hay una ficha vinculada al email de esta cita. Revisa o registra la persona en Clientes.');
                 return;
               }
               const client = matches[0];
@@ -6811,7 +6811,7 @@ function StudioApp() {
               setAdminTab('clients'); setAgendaExpanded(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }} style={{ padding: '12px', background: '#322A25', color: '#FFF8EE',
-              border: '1px solid #C5A059', borderRadius: '8px', cursor: 'pointer' }}>Ficha de clienta · Diagnóstico y fórmulas</button>}
+              border: '1px solid #C5A059', borderRadius: '8px', cursor: 'pointer' }}>Ficha de cliente · Diagnóstico y fórmulas</button>}
 {currentScreen === 'adminPanel' && <button type="button" onClick={() => {
               if (!viewApptModal.services?.length) { alert('Esta cita antigua no tiene servicios estructurados. Crea una nueva cita y selecciona sus servicios.'); return; }
               const services = viewApptModal.services.map(item => {
@@ -6843,10 +6843,10 @@ function StudioApp() {
               borderRadius: '8px', padding: '12px', cursor: 'pointer' }}>Editar servicios y duración</button>}</div></details></div><aside className="lst-appt-column"><section className="lst-appt-reception"><h4 className="lst-appt-section-title">Recepción</h4>{currentScreen === 'adminPanel' && <AppointmentArrivalTools key={(viewApptModal.serverId||viewApptModal.id)+':'+viewApptModal.lifecycleStatus+':'+String(viewApptModal.completedAt||'')} id={viewApptModal.serverId||viewApptModal.id} onCancel={()=>changeAppointmentStatus(viewApptModal,'cancelled')} />}
 {!viewApptModal.completedAt && isActiveAppointment(viewApptModal) && (() => {
   const url = delayWhatsAppUrl(viewApptModal.phone);
-  return <details className="lst-appt-notices"><summary>Avisar de un retraso de la clienta</summary><section style={{ padding: '8px 0', background: '#29231F' }}>
-    <p style={{ margin: '0 0 8px', color: '#E4C687', fontSize: '13px', fontWeight: 600 }}>¿La clienta lleva 10 minutos de retraso?</p>
-    {url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 14px', minHeight: '44px', boxSizing: 'border-box', background: '#8FC98F', color: '#193923', borderRadius: '8px', fontWeight: 600, fontSize: '13px', textDecoration: 'none' }}><MessageCircle size={17} />WhatsApp · Clienta con retraso</a> : <p style={{ color: '#E4C687', fontSize: '12px', margin: 0 }}>Añade un teléfono válido a la cita para preparar el aviso.</p>}
-    <p style={{ margin: '8px 0 0', color: '#D6CBB8', fontSize: '12px' }}>Envía este aviso solo si han pasado 10 minutos y la clienta no ha llegado. Revísalo y pulsa Enviar en WhatsApp.</p>
+  return <details className="lst-appt-notices"><summary>Avisar de un retraso de la persona</summary><section style={{ padding: '8px 0', background: '#29231F' }}>
+    <p style={{ margin: '0 0 8px', color: '#E4C687', fontSize: '13px', fontWeight: 600 }}>¿La persona lleva 10 minutos de retraso?</p>
+    {url ? <a href={url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 14px', minHeight: '44px', boxSizing: 'border-box', background: '#8FC98F', color: '#193923', borderRadius: '8px', fontWeight: 600, fontSize: '13px', textDecoration: 'none' }}><MessageCircle size={17} />WhatsApp · Cliente con retraso</a> : <p style={{ color: '#E4C687', fontSize: '12px', margin: 0 }}>Añade un teléfono válido a la cita para preparar el aviso.</p>}
+    <p style={{ margin: '8px 0 0', color: '#D6CBB8', fontSize: '12px' }}>Envía este aviso solo si han pasado 10 minutos y la persona no ha llegado. Revísalo y pulsa Enviar en WhatsApp.</p>
   </section></details>;
 })()}
 {renderCourtesyAction(viewApptModal)}</section><section className="lst-appt-benefits"><h4 className="lst-appt-section-title">Bonos y ventajas</h4><div>            {currentScreen==='adminPanel'&&<AppointmentVoucherTools key={viewApptModal.serverId||viewApptModal.id} appointment={viewApptModal} onSaved={() => refreshAppointmentAfterVoucher(viewApptModal.serverId!)}/>}</div>
@@ -6870,7 +6870,7 @@ function StudioApp() {
                     </button>
                   </div>
                 )}
-                {viewApptModal.saturdayApproval.status === 'accepted' && phoneDigits(viewApptModal.phone) && <a style={{ color: '#E4C687' }} target="_blank" rel="noreferrer" href={`https://wa.me/${phoneDigits(viewApptModal.phone)}?text=${encodeURIComponent(viewApptModal.advancePayment?.status === 'pending' ? `Hola ${viewApptModal.clientName}. Ana ha aceptado tu solicitud para el ${viewApptModal.dateKey.split('-').reverse().join('/')} a las ${viewApptModal.time}. Para confirmar, realiza un Bizum de ${viewApptModal.advancePayment?.amount} € al ${bizConfig.bizumNumber}. Concepto: ${advancePaymentConcept(viewApptModal)}. Confirmaremos al comprobar el pago.` : generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time))}`}>Abrir WhatsApp para avisar a la clienta</a>}
+                {viewApptModal.saturdayApproval.status === 'accepted' && phoneDigits(viewApptModal.phone) && <a style={{ color: '#E4C687' }} target="_blank" rel="noreferrer" href={`https://wa.me/${phoneDigits(viewApptModal.phone)}?text=${encodeURIComponent(viewApptModal.advancePayment?.status === 'pending' ? `Hola ${viewApptModal.clientName}. Ana ha aceptado tu solicitud para el ${viewApptModal.dateKey.split('-').reverse().join('/')} a las ${viewApptModal.time}. Para confirmar, realiza un Bizum de ${viewApptModal.advancePayment?.amount} € al ${bizConfig.bizumNumber}. Concepto: ${advancePaymentConcept(viewApptModal)}. Confirmaremos al comprobar el pago.` : generateWhatsAppMessage(viewApptModal.clientName, viewApptModal.dateKey.split('-').reverse().join('/'), viewApptModal.time))}`}>Abrir WhatsApp para avisar a la persona</a>}
               </div>
             )}
 {viewApptModal.promotionOrigin && !viewApptModal.promotion && <p style={{ color: '#E4C687', fontSize: 13 }}>Promoción: {viewApptModal.promotionOrigin.title}</p>}
@@ -6915,7 +6915,7 @@ function StudioApp() {
                   <h4 style={{ color: '#E4C687', fontSize: '14px', margin: 0 }}>Emails automáticos de la cita</h4>
                   <button type="button" onClick={loadAppointmentEmails} style={{ padding: '8px 12px', background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', color: '#29231F', border: 0, borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{appointmentEmailsLoading ? 'Cargando…' : 'Consultar estado'}</button>
                 </div>
-                {!validRecipientEmail(viewApptModal.email) && <p style={{ color: '#E4C687', fontSize: '12px', lineHeight: 1.6, margin: '10px 0 0' }}>Esta reserva no tiene una dirección de email válida: no se enviará ningún correo. Revisa el email de la clienta.</p>}
+                {!validRecipientEmail(viewApptModal.email) && <p style={{ color: '#E4C687', fontSize: '12px', lineHeight: 1.6, margin: '10px 0 0' }}>Esta reserva no tiene una dirección de email válida: no se enviará ningún correo. Revisa el email de la persona.</p>}
                 {appointmentEmailsError && <p style={{ color: '#C0392B', fontSize: '12px', margin: '10px 0 0' }}>{appointmentEmailsError}</p>}
                 {appointmentEmails.length > 0 && (
                   <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -6938,7 +6938,7 @@ function StudioApp() {
                   <h4 style={{ color: '#E4C687', fontSize: '14px', margin: 0 }}>WhatsApp automático de la cita</h4>
                   <button type="button" onClick={loadAppointmentWhatsApp} style={{ padding: '8px 12px', background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', color: '#29231F', border: 0, borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{appointmentWhatsAppLoading ? 'Cargando…' : 'Consultar estado'}</button>
                 </div>
-                {!validRecipientPhone(viewApptModal.phone) && <p style={{ color: '#E4C687', fontSize: '12px', lineHeight: 1.6, margin: '10px 0 0' }}>Esta reserva no tiene un teléfono válido: no se enviará ningún WhatsApp. Revisa el teléfono de la clienta.</p>}
+                {!validRecipientPhone(viewApptModal.phone) && <p style={{ color: '#E4C687', fontSize: '12px', lineHeight: 1.6, margin: '10px 0 0' }}>Esta reserva no tiene un teléfono válido: no se enviará ningún WhatsApp. Revisa el teléfono de la persona.</p>}
                 {appointmentWhatsAppError && <p style={{ color: '#C0392B', fontSize: '12px', margin: '10px 0 0' }}>{appointmentWhatsAppError}</p>}
                 {appointmentWhatsApp.length > 0 && (
                   <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>

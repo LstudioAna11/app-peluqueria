@@ -18,7 +18,7 @@ function zip(files:Record<string,string>):Uint8Array {
 export type ExportClient = {registration_id?:unknown;first_name?:unknown;last_name?:unknown;phone?:unknown;email?:unknown};
 export function createClientWorkbook(clients:ExportClient[]):Blob {
   if(clients.length>100000)throw new Error('La exportación supera el tamaño admitido.');
-  const rows:unknown[][]=[['Número de clienta','Nombre','Apellidos','Teléfono','Email'],...clients.map(c=>[c.registration_id,c.first_name,c.last_name,c.phone,c.email])];
+  const rows:unknown[][]=[['Número de cliente','Nombre','Apellidos','Teléfono','Email'],...clients.map(c=>[c.registration_id,c.first_name,c.last_name,c.phone,c.email])];
   const sheet=rows.map((row,index)=>`<row r="${index+1}">${row.map((value,col)=>`<c r="${String.fromCharCode(65+col)}${index+1}" t="inlineStr"${index===0?' s="1"':''}><is><t xml:space="preserve">${xml(value)}</t></is></c>`).join('')}</row>`).join('');
   const declaration='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const files={

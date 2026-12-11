@@ -445,7 +445,7 @@ export function ClientProductRoutine({ clientId, t = spanishText, locale, hideHe
         </div>}
         {selection && <form className="lst-products-panel" onSubmit={event => { event.preventDefault(); void change(selection); }}>
           <h4>{selection.name}</h4>
-          <label>Cómo aplicarlo para esta clienta (opcional)<textarea maxLength={500} rows={3} value={note} disabled={busy} onChange={event => setNote(event.target.value)} placeholder="Cantidad, frecuencia o paso de la rutina" /></label>
+          <label>Cómo aplicarlo para esta cliente (opcional)<textarea maxLength={500} rows={3} value={note} disabled={busy} onChange={event => setNote(event.target.value)} placeholder="Cantidad, frecuencia o paso de la rutina" /></label>
           <div className="lst-product-actions"><button className="lst-product-primary" disabled={busy}>Guardar recomendación</button>
             <button type="button" disabled={busy} onClick={() => setSelection(null)}>Cancelar</button></div>
         </form>}

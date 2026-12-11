@@ -91,7 +91,7 @@ export function BookingLinksPanel(){
    <details onToggle={event=>setQrOpen(event.currentTarget.open)}><summary style={{cursor:'pointer',color:'#E4C687',padding:'8px 0'}}>Código QR</summary>{qrOpen&&<React.Suspense fallback={<p>Preparando el QR…</p>}><LazyReservationQr/></React.Suspense>}</details>
    <details><summary style={{cursor:'pointer',color:'#D6CBB8',padding:'8px 0'}}>Ayuda</summary><div style={{fontSize:13,lineHeight:1.7,color:'#D6CBB8'}}>
     <p>Google: enlace de reservas del Perfil de Empresa. Instagram: enlace del perfil o historias. Facebook: enlace de la página o publicaciones. Las opciones disponibles dependen de cada cuenta.</p>
-    <p>Los tres enlaces abren el mismo sistema de reservas. El origen no crea agendas independientes. Si otra clienta ocupa un hueco antes de confirmar, deberá elegirse otra hora.</p>
+    <p>Los tres enlaces abren el mismo sistema de reservas. El origen no crea agendas independientes. Si otra persona ocupa un hueco antes de confirmar, deberá elegirse otra hora.</p>
     <p>Las citas acordadas por mensajes o fuera del portal deben anotarse en la agenda. Este apartado no importa calendarios ni conecta botones nativos de las redes.</p>
     <p>Pausar estos enlaces afecta a nuevas entradas desde ellos. La app, las citas existentes y las reservas ya iniciadas mantienen su funcionamiento. El mantenimiento general se gestiona aparte.</p>
     <p>Guardar aquí aplica el acceso y la personalización de estos enlaces. No cambia tus perfiles automáticamente ni requiere el guardado general de Configuración.</p>

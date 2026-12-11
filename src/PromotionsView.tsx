@@ -71,7 +71,7 @@ export default function PromotionsView({ onSaved, serviceOptions = [] }: { onSav
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar.'); }
     finally { lock.current = false; setBusy(false); }
   };
-  return <section className="lst-promotions"><h2>Promociones</h2><p>Crea una propuesta que apetezca. Las clientas verán solo las promociones activas dentro de sus fechas.</p>
+  return <section className="lst-promotions"><h2>Promociones</h2><p>Crea una propuesta que apetezca. Las personas verán solo las promociones activas dentro de sus fechas.</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {!loaded ? <button onClick={() => void load()}>Cargar promociones</button> : <>
       <button disabled={busy || !!draft} onClick={() => { setMessage(''); setDraft(blank()); }}>Nueva promoción</button>{' '}
@@ -102,7 +102,7 @@ export default function PromotionsView({ onSaved, serviceOptions = [] }: { onSav
           <p>Se descuenta del precio de la variante elegida de ese servicio. Los demás servicios mantienen su precio. La cita debe realizarse dentro de las fechas de la promoción.</p>
         </fieldset>
         <p>{promotionServiceIds(draft).length ? promotionServiceIds(draft).length + ' servicios seleccionados' : 'Sin reserva directa: promoción informativa.'}</p>
-          <small>El descuento configurado se aplica solo al servicio elegido. La clienta revisará variantes y complementos antes de elegir su cita.</small>
+          <small>El descuento configurado se aplica solo al servicio elegido. La persona revisará variantes y complementos antes de elegir su cita.</small>
         </section>
         {(['title','description','imageUrl','price','conditions','startDate','endDate'] as const).map(key => <label key={key}>{({ title:'Título', description:'Descripción', imageUrl:'Enlace de imagen (opcional)', price:'Precio o ventaja (ej. 49 € / −15 %)', conditions:'Condiciones', startDate:'Desde (opcional)', endDate:'Hasta (opcional)' })[key]}
           {key === 'description' || key === 'conditions' ? <textarea maxLength={3000} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} /> : <input required={key === 'title'} maxLength={key === 'imageUrl' ? 2000 : 200} type={key === 'startDate' || key === 'endDate' ? 'date' : 'text'} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />}

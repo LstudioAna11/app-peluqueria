@@ -140,7 +140,7 @@ export default function ClientRecordDetail({
             {client.archivedAt && <p>De baja desde {new Date(client.archivedAt).toLocaleDateString('es-ES')}.</p>}
             <div className="lst-client-record-actions">
               <button type="button" className="lst-client-record-button" disabled={statusBusy !== null} onClick={onChangeStatus}>
-                {statusBusy === client.idNum ? 'Guardando…' : client.archivedAt ? 'Reactivar clienta' : 'Dar de baja'}
+                {statusBusy === client.idNum ? 'Guardando…' : client.archivedAt ? 'Reactivar cliente' : 'Dar de baja'}
               </button>
               <button type="button" className="lst-client-record-button lst-client-record-delete" disabled={statusBusy !== null}
                 onClick={onDelete}>Eliminar ficha definitivamente</button>
