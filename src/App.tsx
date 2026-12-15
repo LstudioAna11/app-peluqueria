@@ -4060,6 +4060,18 @@ function StudioApp() {
       alert('La duración de esta cita se solapa con otra reserva.'); return;
     }
 
+    // lst-advance-waiver-confirm-v1
+    // A normal edit must not silently waive a deposit.
+    if (modalWaiveDeposit && !editingAppointment?.depositWaived) {
+      const pendingAmount = editingAppointment?.advancePayment?.status === "pending" ? editingAppointment.advancePayment.amount : 0;
+      const message = pendingAmount > 0
+        ? "Esta cita tiene un Bizum de " + pendingAmount.toFixed(2).replace(".", ",") + " euros pendiente. Al quitar el anticipo, la cita puede quedar confirmada sin recibir el pago.\n\n¿Confirmas que quieres eliminar el requisito de anticipo?"
+        : "¿Confirmas que quieres guardar esta cita sin solicitar anticipo? Se aplicara la exencion por cliente de confianza.";
+      if (!window.confirm(message)) {
+        setModalWaiveDeposit(false);
+        return;
+      }
+    }
     const dateFormattedStr = `${String(targetDateObj.getDate()).padStart(2, '0')}/${String(targetDateObj.getMonth() + 1).padStart(2, '0')}/${targetDateObj.getFullYear()}`;
     const newApp: Appointment = {
       bookingChannel: 'admin',
@@ -4100,7 +4112,8 @@ function StudioApp() {
         if (!studioApi.serverConfigured || !token || studioApi.storedRole() !== 'admin') throw new Error('Necesitas conexión y una sesión de administración válida para guardar.');
         const row = await persistVerifiedAppointmentEdit(token, {
           id: updated.serverId || updated.id,
-          waiveDeposit: modalWaiveDeposit,
+          // Only an intentional change may alter the server-owned exemption.
+          ...(modalWaiveDeposit !== !!editingAppointment.depositWaived ? {waiveDeposit: modalWaiveDeposit} : {}),
           durationMinutes: updated.durationMinutes,
           services: updated.services,
           ...(!editingAppointment.advancePayment && !editingAppointment.voucherId && payment ? {advancePayment: payment} : {}),
