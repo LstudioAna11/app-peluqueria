@@ -16,8 +16,13 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
   money: (cents: number) => string; parseCents: (value: string) => number | null;
   onChange: (update: (previous: CashExtra[]) => CashExtra[]) => void;
 }) {
-  const [mode, setMode] = useState<'service' | 'product'>();
+  const [mode, setMode] = useState<'service' | 'product'>('service');
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [serviceQuery, setServiceQuery] = useState('');
+  const group = (service: CashQuickService) => (service as CashQuickService & { categoryLabel?: string }).categoryLabel || 'Servicios';
+  const categories = [...new Set(services.map(group))];
+  const visibleServices = services.filter(service => (!category || group(service) === category) && service.label.toLowerCase().includes(serviceQuery.trim().toLowerCase()));
   const [serviceId, setServiceId] = useState('');
   const [variantId, setVariantId] = useState('');
   const [price, setPrice] = useState('');
@@ -45,6 +50,8 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
   function selectMode(next: typeof mode) {
     setMode(next);
     setSearch('');
+    setServiceQuery('');
+    setCategory('');
     setProducts(undefined);
     setError('');
     setPage(0);
@@ -61,9 +68,10 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
   }
 
   return <div className="cash-appointment-additions">
-    {!mode && <button type="button" disabled={disabled} onClick={() => selectMode('product')}>
-      <Plus size={17} aria-hidden="true" /> Añadir servicio o producto
-    </button>}
+    {!mode && <div className="cash-live-categories">
+      <button type="button" disabled={disabled} onClick={() => selectMode('service')}><Plus size={17} aria-hidden="true" /> Servicios</button>
+      <button type="button" disabled={disabled} onClick={() => selectMode('product')}><Plus size={17} aria-hidden="true" /> Productos</button>
+    </div>}
     {mode && <div className="cash-addition-picker" aria-label="Añadir al cobro">
       <div className="cash-actions">
         <button type="button" aria-pressed={mode === 'product'} disabled={disabled} onClick={() => mode !== 'product' && selectMode('product')}>Productos</button>
@@ -90,15 +98,22 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
             onClick={() => { setProducts(undefined); setPage(page + 1); }}>Siguiente</button>
         </div>}
       </> : <>
-        <label>Servicio<select value={serviceId} disabled={disabled} onChange={event => {
-          setServiceId(event.target.value); setVariantId(''); setPrice('');
-        }}><option value="">Selecciona un servicio</option>
-          {services.map(service => <option key={service.id} value={service.id}>{service.label}</option>)}
-        </select></label>
+        <div className="cash-live-categories">
+          <button type="button" disabled={disabled} aria-pressed={!category} onClick={() => setCategory('')}>Todos</button>
+          {categories.map(name => <button type="button" key={name} disabled={disabled} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
+        </div>
+        <label className="cash-field">Buscar servicio<input type="search" value={serviceQuery} disabled={disabled} placeholder="Nombre del servicio…" onChange={event => setServiceQuery(event.target.value)} /></label>
+        <div className="cash-shortcut-buttons cash-live-extra-grid">
+          {visibleServices.map(service => <button type="button" key={service.id} disabled={disabled} aria-pressed={serviceId === service.id} onClick={() => {setServiceId(service.id);setVariantId('');setPrice('');}}>
+            <span>{service.label}</span><small>{service.variants.length ? 'Elegir variante' : service.priceCents === null ? 'Precio manual' : money(service.priceCents)}</small>
+          </button>)}
+        </div>
+        {!visibleServices.length && <p role="status">No hay servicios que coincidan.</p>}
         {!!selected?.variants.length && <label>Opción<select value={variantId} disabled={disabled}
           onChange={event => { setVariantId(event.target.value); setPrice(''); }}><option value="">Selecciona una opción</option>
           {selected.variants.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select></label>}
+        {selected && <p><strong>{selected.label}</strong>{variant ? ' · ' + variant.label : ''}</p>}
         {chosen && (chosen.priceCents === null ? <label>Importe confirmado (€)<input value={price} inputMode="decimal" disabled={disabled}
           placeholder="0,00" onChange={event => setPrice(event.target.value)} /></label> : <p>Precio {money(chosen.priceCents)}</p>)}
         <button type="button" disabled={disabled || !chosen || servicePrice === null || servicePrice < 1 ||
@@ -106,7 +121,7 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
           onClick={() => {
             if (!selected || !chosen || servicePrice === null) return;
             add({ kind:'service', id: selected.id, variantId: variant?.id, label: selected.label + (variant ? ' · ' + variant.label : ''), unitCents: servicePrice, quantity:1 });
-            selectMode(undefined);
+            setServiceId('');setVariantId('');setPrice('');
           }}>Añadir servicio</button>
       </>}
       {lines.length >= 24 && <p role="status">El cobro admite hasta 24 líneas adicionales.</p>}

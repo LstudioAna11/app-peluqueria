@@ -12,6 +12,7 @@ import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice
 import CashBillingLab from './CashBillingLab'; // lst-billing-lab-2027-v1
 import './cash-register.css';
 import './cash-register-density.css'; // lst-cash-density-v1
+import './cash-live-pos.css'; // lst-live-pos-v1
 import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
 
 type Method = 'cash' | 'card' | 'bizum' | 'transfer' | 'courtesy' | 'mixed';
@@ -795,34 +796,32 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
   onSelect: (service: CashQuickService, variantId?: string) => void;
 }) {
   const [serviceQuery, setServiceQuery] = useState('');
+  const [category, setCategory] = useState('');
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const group = (service: CashQuickService) => (service as CashQuickService & { categoryLabel?: string }).categoryLabel || 'Servicios';
+  const categories = [...new Set(services.map(group))];
   const query = normalize(serviceQuery);
-  const shortcuts = services.slice(0, 6);
-  const others = query ? services.filter(service => normalize(service.label).includes(query) || service.id === selection?.serviceId) : services.slice(6);
+  const matching = services.filter(service => (!category || group(service) === category) && (!query || normalize(service.label).includes(query)));
   const selected = services.find(service => service.id === selection?.serviceId);
   const variant = selected?.variants.find(item => item.id === selection?.variantId);
-  return <fieldset className="cash-choice-group cash-shortcuts" disabled={disabled}>
-    <legend>Servicios rápidos</legend>
+  return <fieldset className="cash-choice-group cash-shortcuts cash-live-catalog" disabled={disabled}>
+    <legend>Servicios</legend>
+    <p className="cash-pos-note">Un concepto por cobro sin cita. Para combinar servicios y productos, abre la cita.</p>
+    <div className="cash-live-categories">
+      <button type="button" aria-pressed={!category} onClick={() => setCategory('')}>Todos</button>
+      {categories.map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
+    </div>
+    <label className="cash-field cash-service-search">Buscar servicio
+      <input type="search" value={serviceQuery} placeholder="Nombre del servicio…" onChange={event => setServiceQuery(event.target.value)} />
+    </label>
     <div className="cash-shortcut-buttons">
-      {shortcuts.map(service => <button type="button" key={service.id}
+      {matching.map(service => <button type="button" key={service.id}
         aria-pressed={selection?.serviceId === service.id} onClick={() => onSelect(service)}>
         <span title={service.label}>{service.label}</span>
         <small>{service.variants.length ? 'Elegir variante' : service.priceCents === null ? 'Precio manual' : money(service.priceCents)}</small>
       </button>)}
     </div>
-    <label className="cash-field cash-service-search">Buscar servicio
-      <input type="search" value={serviceQuery} placeholder="Nombre del servicio…" onChange={event => setServiceQuery(event.target.value)} />
-    </label>
-    {query && !services.some(service => normalize(service.label).includes(query)) && <p className="cash-pos-note" role="status">No hay servicios que coincidan.</p>}
-    {!!others.length && <label className="cash-field">{query ? 'Resultados de búsqueda' : 'Más servicios'}
-      <select value={others.some(service => service.id === selected?.id) ? selected?.id : ''} onChange={event => {
-        const service = others.find(item => item.id === event.target.value);
-        if (service) onSelect(service);
-      }}>
-        <option value="" disabled>Elige otro servicio</option>
-        {others.map(service => <option key={service.id} value={service.id}>{service.label}</option>)}
-      </select>
-    </label>}
+    {!matching.length && <p className="cash-pos-note" role="status">No hay servicios que coincidan.</p>}
     {!!selected?.variants.length && <label className="cash-field">Variante de {selected.label}
       <select value={selection?.variantId ?? ''} onChange={event => onSelect(selected, event.target.value || undefined)}>
         <option value="">Elige una variante</option>
@@ -1605,8 +1604,9 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         </div>)}
       </section>}
 
-      {appointment && <section className="cash-card cash-service-breakdown" aria-label="Desglose del cobro">
-        <h3>Servicios de la cita</h3>
+      <div className={appointment && activeShift && !appointmentPaid && !appointment.unavailable && !appointment.hasUnknownVoucher ? 'cash-live-appointment' : 'cash-live-checkout'}>
+      {appointment && <section className={'cash-card cash-service-breakdown' + (activeShift ? ' cash-live-ticket' : '')} aria-label="Desglose del cobro">
+        <h3>Ticket de la cita</h3>
         <dl>
           {appointment.services?.map((service, index) => <div key={index}>
             <dt>{service.label}</dt><dd>{service.amountCents !== null ? money(service.amountCents) : service.referenceCents != null ? `${service.priceLabel || 'Orientativo'} ${money(service.referenceCents)} · confirmar` : 'Precio por confirmar'}</dd>
@@ -1621,8 +1621,12 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
           {final !== null && <div className="cash-service-total">
             <dt>{extras.length ? 'Total antes de anticipos y descuentos' : 'Total servicios'}</dt><dd>{money(final)}</dd>
           </div>}
+          {appointment.depositCents > 0 && <div><dt>Anticipo confirmado</dt><dd>−{money(appointment.depositCents)}</dd></div>}
+          {appointment.voucherCents > 0 && <div><dt>{appointment.giftApplied ? 'Tarjeta regalo' : 'Bono'}</dt><dd>−{money(appointment.voucherCents)}</dd></div>}
+          {discountCents > 0 && !discountError && <div><dt>Descuento</dt><dd>−{money(discountCents)}</dd></div>}
+          {!appointmentPaid && <div className="cash-live-total" aria-live="polite"><dt>Saldo a cobrar</dt><dd>{due === null || due < 0 || discountError ? '—' : money(due)}</dd></div>}
         </dl>
-        {!appointmentPaid && !appointment.unavailable && !appointment.hasUnknownVoucher &&
+        {!activeShift && !appointmentPaid && !appointment.unavailable && !appointment.hasUnknownVoucher &&
           <CashAppointmentExtras services={quickServices} lines={extras} disabled={blocked} money={money} parseCents={cents} onChange={setExtras} />}
       </section>}
 
@@ -1635,7 +1639,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
       {appointment?.unavailable && !appointmentPaid && <p className="cash-message">Comprueba el estado de la cita, su aprobación y el anticipo antes de cobrar.</p>}
 
       {activeShift && (appointment ? !appointmentPaid && !appointment.unavailable && !appointment.hasUnknownVoucher : !selection.shiftId && shift?.id === activeShift.id) &&
-        <form className="cash-card cash-pos" onSubmit={record}>
+        <form className={'cash-card cash-pos' + (appointment ? ' cash-live-appointment-form' : ' cash-live-general')} onSubmit={record}>
           <div className="cash-pos-main">
             <h3>{appointment ? 'Registrar saldo' : kind === 'sale' ? 'Cobrar sin cita' : 'Nuevo movimiento'}</h3>
             {!appointment && <>
@@ -1667,6 +1671,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
                   onChange={event => setTicketClientName(event.target.value)} />
               </label>}
             </>}
+            {appointment && <CashAppointmentExtras services={quickServices} lines={extras} disabled={blocked} money={money} parseCents={cents} onChange={setExtras} />}
             {appointment && <div className="cash-appointment-breakdown">
               <div><span>Anticipo confirmado</span><strong>{money(appointment.depositCents)}</strong></div>
               <div><span>{appointment.giftApplied ? 'Tarjeta regalo aplicada' : 'Bono aplicado'}</span><strong>{money(appointment.voucherCents)}</strong></div>
@@ -1723,6 +1728,15 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
             </>}
           </div>
           <div className="cash-pos-amount">
+            {!appointment && kind === 'sale' && <section className="cash-live-ticket cash-live-general-ticket" aria-label="Ticket del cobro">
+              <h3>Ticket del cobro</h3>
+              <dl>
+                {description.trim() ? <div className="cash-live-line"><dt>{description}</dt><dd>{activeSale === null ? '—' : money(activeSale)}</dd></div> : <div className="cash-live-line"><dt>Selecciona un servicio o indica un concepto.</dt></div>}
+                <div className="cash-live-total" aria-live="polite"><dt>Total</dt><dd>{activeSale === null ? '—' : money(activeSale)}</dd></div>
+              </dl>
+              {ticketClientName.trim() && <p>{ticketClientName}</p>}
+              {description && <button type="button" className="cash-live-clear" disabled={blocked} onClick={() => {setQuickSelection(undefined);setDescription('');setMovementAmount('');setCashReceived('');setPaymentDraft(emptyPaymentParts);}}>Quitar concepto</button>}
+            </section>}
             {appointment && !hasServiceTotal && appointment.services?.length && appointment.services.every(item => item.referenceCents != null) && <div className="cash-pos-note"><p>Los precios «Desde», «Aproximado» y «Consultar» requieren confirmar el importe real antes de cobrar. Puedes introducirlo manualmente o usar la suma del catálogo tras comprobarla.</p><button type="button" disabled={blocked} onClick={() => setFinalAmount(decimal(appointment.services!.reduce((sum, item) => sum + (item.referenceCents ?? 0), 0)))}>Usar suma del catálogo · {money(appointment.services.reduce((sum, item) => sum + (item.referenceCents ?? 0), 0))}</button></div>}
             {!hasServiceTotal && <Keypad label={appointment ? 'Precio final confirmado de los servicios (€)' : 'Importe'} value={appointment ? finalAmount : movementAmount}
               onChange={appointment ? setFinalAmount : setMovementAmount} disabled={blocked} />}
@@ -1765,6 +1779,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
             </button>
           </div>
         </form>}
+      </div>
 
     </>}
     </div>
