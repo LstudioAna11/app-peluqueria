@@ -1493,7 +1493,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     setPaymentDraft(emptyPaymentParts);
   }
 
-  if (!appointment && billingPractice) return <CashBillingLab onExit={()=>{setBillingPractice(false);setReload(v=>v+1);}} />;
+  if (!appointment && billingPractice) return <CashBillingLab services={quickServices} onExit={()=>{setBillingPractice(false);setReload(v=>v+1);}} />;
   if (!appointment && practice) return <CashPractice header={receiptHeader} onExit={() => {
     setPractice(false);
     setReload(value => value + 1);

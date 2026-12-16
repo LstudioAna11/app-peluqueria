@@ -3,7 +3,7 @@ import { exactPrice } from './promotionPricing';
 import { isStraighteningSupplement } from './StraighteningProduct';
 
 type QuickVariant = { id: string; label: string; priceCents: number | null };
-export type CashQuickService = QuickVariant & { variants: QuickVariant[] };
+export type CashQuickService = QuickVariant & { variants: QuickVariant[]; categoryId?: string; categoryLabel?: string };
 
 export function cashQuickServices(
   catalog: CatalogCategory[], appointments: Appointment[], bookingName: (service: SubService) => string, today: string,
@@ -20,6 +20,7 @@ export function cashQuickServices(
     }
   }
 
+  const categoryByService = new Map(catalog.flatMap(category => category.subservices.map(service => [service.id, {id:category.id,label:category.title}] as const)));
   return catalog.flatMap(category => category.subservices)
     .filter(service => service.active !== false && !isStraighteningSupplement(service))
     .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
@@ -33,6 +34,8 @@ export function cashQuickServices(
       return {
         id: service.id,
         label: bookingName(service),
+        categoryId: categoryByService.get(service.id)?.id,
+        categoryLabel: categoryByService.get(service.id)?.label,
         priceCents: priceInCents(service.price),
         variants: service.hasVariants
           ? (service.variants ?? []).map(variant => ({ id: variant.id, label: variant.name, priceCents: priceInCents(variant.price) }))

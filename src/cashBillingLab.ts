@@ -21,7 +21,7 @@ export function summarize(lines:Line[]) {
   if(!Array.isArray(lines)||lines.length<1||lines.length>30)throw Error('Añade entre 1 y 30 conceptos.');
   const grouped=new Map<Rate,number>();
   for(const l of lines){
-    if(typeof l.label!=='string'||!l.label.trim()||l.label.length>120||!['service','product'].includes(l.kind)||!Number.isInteger(l.qty)||l.qty<1||l.qty>99||!Number.isSafeInteger(l.grossUnit)||l.grossUnit<1||l.grossUnit>9999999||!rates.includes(l.rate))throw Error('Revisa los conceptos, cantidades e importes.');
+    if(typeof l.label!=='string'||!l.label.trim()||l.label.length>240||!['service','product'].includes(l.kind)||!Number.isInteger(l.qty)||l.qty<1||l.qty>99||!Number.isSafeInteger(l.grossUnit)||l.grossUnit<1||l.grossUnit>9999999||!rates.includes(l.rate))throw Error('Revisa los conceptos, cantidades e importes.');
     grouped.set(l.rate,(grouped.get(l.rate)||0)+l.qty*l.grossUnit);
   }
   const taxGroups:TaxGroup[]=[...grouped].sort((a,b)=>b[0]-a[0]).map(([rate,gross])=>{const base=Math.round(gross*100/(100+rate));return {rate,gross,base,tax:gross-base};});
