@@ -65,3 +65,54 @@
   .lst-pos-ticket .lst-bill-cart{max-height:none;overflow:visible}
   .lst-pos-catalog .lst-bill-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:325px}
 }
+
+
+/* lst-practice-readable-v1 - practice POS only */
+.cash-register .lst-pos-catalog .lst-bill-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr))!important;
+  grid-auto-rows:max-content!important;
+  align-content:start;
+  align-items:stretch;
+  gap:9px!important;
+  max-height:440px;
+  overflow:auto;
+  padding:4px;
+  overscroll-behavior:contain;
+}
+.cash-register .lst-pos-catalog button.lst-bill-item{
+  display:flex!important;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  box-sizing:border-box;
+  min-height:86px!important;
+  height:auto!important;
+  max-height:none!important;
+  font-size:13px!important;
+  line-height:1.35!important;
+  gap:4px!important;
+  padding:10px!important;
+  white-space:normal!important;
+  text-align:left!important;
+  overflow-wrap:anywhere!important;
+  border-radius:8px;
+}
+.cash-register .lst-pos-catalog :is(.lst-practice-service-name,.lst-practice-variant-name,.lst-bill-item strong){
+  display:block;
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  flex-shrink:0;
+  line-height:1.35;
+}
+.cash-register .lst-pos-catalog .lst-practice-service-name{font-weight:650;color:#fff8ee;}
+.cash-register .lst-pos-catalog .lst-practice-variant-name{font-size:12px;font-weight:500;color:#d6cbb8;}
+.cash-register .lst-pos-catalog .lst-bill-item strong{margin-top:auto;padding-top:5px;border-top:1px solid #62503c;color:#e5c58c;font-size:15px!important;font-weight:750;font-variant-numeric:tabular-nums;}
+.cash-register .lst-pos-ticket .lst-bill-cart-row{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 8px;padding:9px 0;}
+.cash-register .lst-pos-ticket .lst-bill-cart-name{font-size:13px;overflow-wrap:anywhere;white-space:normal;}
+.cash-register .lst-pos-ticket .lst-bill-cart-total{font-size:14px;}
+.cash-register .lst-pos-ticket .lst-bill-cart-actions{flex-wrap:wrap;}
+@container cash-register (max-width:480px){
+  .cash-register .lst-pos-catalog .lst-bill-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important;max-height:420px;gap:8px!important;}
+}

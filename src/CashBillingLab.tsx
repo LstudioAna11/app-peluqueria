@@ -7,6 +7,7 @@ import type { BillingCatalogItem } from './CashBillingCatalog';
 import type { CashQuickService } from './cashQuickServices';
 import './cash-billing-compact.css';
 import './cash-billing-pos.css'; // lst-billing-pos-v1
+import { cashQuickReferenceCents } from './cashQuickServices'; // lst-practice-reference-v1
 import { ArrowLeft, Download, Plus, Minus, Pencil, Printer, Receipt, Trash2 } from 'lucide-react';
 import { demoMethods, demoTypes, issueDemo, parseDemoMoney, readDemoHistory, rectifyDemo, summarize } from './cashBillingLab';
 import type { DemoInvoice, Line, Method, Rate } from './cashBillingLab';
@@ -112,7 +113,7 @@ export default function CashBillingLab({onExit,services=[],receiptLogo=""}:{onEx
     <section className="cash-card cash-practice-banner"><div><h2>Facturación de prueba · 2027</h2><p>Simulación local. Caja real, Dunasoft y VERI*FACTU no se modifican.</p><small>No introduzcas DNI, nombres ni otros datos reales.</small></div><button type="button" onClick={onExit}><ArrowLeft size={16}/> Volver a Caja</button></section>
     <section className="cash-card lst-pos-layout">
       <div className="lst-pos-mobile-total" aria-live="polite"><strong>{total?euro(total.total):lines.length?'Precio pendiente':'0,00 €'}</strong><span>{lines.length} conceptos</span><button type="button" onClick={()=>document.getElementById('lst-pos-ticket-live')?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver ticket</button></div>
-      <div className="lst-pos-catalog"><CashBillingCatalog services={services} disabled={lines.length>=30} onAdd={addCatalog}/></div>
+      <div className="lst-pos-catalog"><CashBillingCatalog services={services.map(service=>({...service,priceCents:cashQuickReferenceCents(service),variants:service.variants.map(variant=>({...variant,priceCents:cashQuickReferenceCents(variant)}))}))} disabled={lines.length>=30} onAdd={addCatalog}/></div>
       <div className="lst-pos-ticket" id="lst-pos-ticket-live" aria-label="Ticket en curso">
       <div className="cash-section-heading"><h3>Ticket de prueba</h3><span>{lines.length} conceptos</span></div>
       {!lines.length&&<p className="cash-pos-note">Toca un servicio o producto para añadirlo.</p>}
