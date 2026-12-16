@@ -1,0 +1,11 @@
+
+.cash-register .cash-basket-ticket h3 {display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;}
+.cash-register .cash-basket-ticket h3 span {font-family:inherit;font-size:12px;color:#765c43;font-weight:500;}
+.cash-register .cash-basket-lines {display:grid;gap:7px;list-style:none;padding:0;margin:0;}
+.cash-register .cash-basket-lines li {display:grid;gap:5px;border-bottom:1px solid #dfd4c6;padding:7px 0;}
+.cash-register .cash-basket-lines label {display:grid;gap:3px;min-width:0;font-size:12px;color:#765c43;}
+.cash-register .cash-basket-lines input {background:#fffaf2;color:#32271f;border:1px solid #c8b7a1;min-width:0;width:100%;box-sizing:border-box;font-size:13px;font-weight:600;min-height:36px;padding:5px 7px;}
+.cash-register .cash-basket-price {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px;}
+.cash-register .cash-basket-price button {background:#fffaf2;color:#583b24;border-color:#c8b7a1;font-size:12px;padding:5px 8px;min-height:36px;}
+.cash-register .cash-basket-lines small {color:#76521f;font-size:11px;}
+.cash-register .cash-basket-error {font-size:12px;color:#922e24;font-weight:600;}

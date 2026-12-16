@@ -13,6 +13,8 @@ import CashBillingLab from './CashBillingLab'; // lst-billing-lab-2027-v1
 import './cash-register.css';
 import './cash-register-density.css'; // lst-cash-density-v1
 import './cash-live-pos.css'; // lst-live-pos-v1
+import { buildCashBasket, readCashBasketDescription, type CashBasketLine } from './cashBasket'; // lst-cash-basket-v1
+import './cash-basket.css';
 import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
 
 type Method = 'cash' | 'card' | 'bizum' | 'transfer' | 'courtesy' | 'mixed';
@@ -369,7 +371,11 @@ function movementTicket(movement: Movement, header: ReceiptHeader, practice = fa
   const totalCents = snapshot?.total_cents ?? movement.amount_cents;
   const baseCents = Math.round(totalCents * 100 / (100 + Number(header.vatRate)));
 
-  if (snapshot && snapshot.items.length > 1) {
+  const basketItems = movement.kind === 'sale' && !movement.appointment_id
+    ? readCashBasketDescription(movement.description,movement.amount_cents) : null;
+  if (basketItems) {
+    lines.push(...basketItems.map(item=>({label:item.label,value:money(item.cents)})));
+  } else if (snapshot && snapshot.items.length > 1) {
     lines.push(makeReceiptServiceDetails(snapshot, header.vatRate, baseCents));
   } else {
     lines.push(snapshot?.items[0]?.[0] || movement.description);
@@ -806,7 +812,7 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
   const variant = selected?.variants.find(item => item.id === selection?.variantId);
   return <fieldset className="cash-choice-group cash-shortcuts cash-live-catalog" disabled={disabled}>
     <legend>Servicios</legend>
-    <p className="cash-pos-note">Un concepto por cobro sin cita. Para combinar servicios y productos, abre la cita.</p>
+    <p className="cash-pos-note">Pulsa cada servicio que quieras añadir al ticket.</p>
     <div className="cash-live-categories">
       <button type="button" aria-pressed={!category} onClick={() => setCategory('')}>Todos</button>
       {categories.map(name => <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
@@ -1154,6 +1160,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   const [discountType, setDiscountType] = useState<'amount' | 'percent'>('amount');
   const [discountInput, setDiscountInput] = useState('');
   const [extras, setExtras] = useState<CashExtra[]>([]);
+  const [saleLines, setSaleLines] = useState<CashBasketLine[]>([]);
 
   const applyReceiptHeader = useCallback((header: ReceiptHeader) => {
     setReceiptHeader(header);
@@ -1264,6 +1271,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         setBankReference('');
         setInvoiceReference('');
         setExtras([]);
+        setSaleLines([]);
       }
       if (payload.operation === 'invoice') setInvoiceEdit(undefined);
       if (!sale) setNotice({ open: 'Caja abierta.', close: 'Cierre guardado.', record: 'Movimiento registrado.', 'record-discount': 'Cobro registrado.', 'record-courtesy': 'Cortesía registrada.', 'record-named': 'Cobro registrado.', 'record-extras': 'Cobro registrado.', invoice: 'Número de factura actualizado.' }[payload.operation]);
@@ -1321,11 +1329,17 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         : parsedDiscount > 0 && discountCents === 0 ? 'El descuento debe ser de al menos 0,01 €.' : '';
   const finalAfterDiscount = final === null ? null : final - discountCents;
   const due = dueBeforeDiscount === null ? null : dueBeforeDiscount - discountCents;
-  const activeSale = appointment ? due : cents(movementAmount);
-  const selectedQuickService = quickServices.find(service => service.id === quickSelection?.serviceId);
-  const selectedQuickPrice = selectedQuickService?.variants.length
-    ? selectedQuickService.variants.find(item => item.id === quickSelection?.variantId) : selectedQuickService;
-  const quickNeedsConfirmation = !appointment && kind === 'sale' && selectedQuickPrice?.priceCents === null;
+  const basketSale = !appointment && kind === 'sale';
+  const basket = buildCashBasket(saleLines,cents);
+  const activeSale = appointment ? due : basketSale ? basket.totalCents : cents(movementAmount);
+  const quickNeedsConfirmation = basketSale && saleLines.some(line => line.needsConfirmation);
+  function updateSaleLines(update: (previous: CashBasketLine[]) => CashBasketLine[]) {
+    setSaleLines(update); setCashReceived(''); setPaymentDraft(emptyPaymentParts);
+  }
+  function addManualSaleLine() {
+    const line={key:crypto.randomUUID(),label:'',amount:'',needsConfirmation:true};
+    updateSaleLines(previous => [...previous,line]);
+  }
   const mixedSale = kind === 'sale' && method === 'mixed' && !giftMode && !isCourtesy;
   const cashPart = paymentDraft.cash.trim() ? cents(paymentDraft.cash) : 0;
   const cardPart = paymentDraft.card.trim() ? cents(paymentDraft.card) : 0;
@@ -1368,6 +1382,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   function record(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!activeShift || blocked || totalTooHigh || discountError || mixedError || (kind === 'sale' && giftMode)) return;
+    if (basketSale && basket.error) {setError(basket.error);return;}
     function recordSale(command: Command) {
       if (!extras.length) return void send(command);
       const lines = extras.map(({ kind, id, variantId, unitCents, quantity }) => ({ kind, id, variantId, unitCents, quantity }));
@@ -1405,7 +1420,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
       ...(name ? { ticketClientName: name } : {}),
       kind, method: selectedMethod, shiftId: activeShift.id, amountCents, paymentParts,
       appointmentId, finalCents: appointment ? finalAfterDiscount : undefined,
-      ...(discountCents > 0 ? { discountCents } : {}), description: appointment?.description || description.trim(),
+      ...(discountCents > 0 ? { discountCents } : {}), description: appointment?.description || (basketSale ? basket.description! : description.trim()),
       ...(kind === 'sale' ? { bankReference, invoiceReference } : {}),
     });
   }
@@ -1490,12 +1505,13 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
 
   function pickQuickService(service: CashQuickService, variantId?: string) {
     const variant = service.variants.find(item => item.id === variantId);
-    const price = cashQuickReferenceCents(service.variants.length ? variant : service);
+    const chosen = service.variants.length ? variant : service;
+    if (!chosen) return;
+    const price = cashQuickReferenceCents(chosen);
+    const label = service.label + (variant ? ' · ' + variant.label : '');
     setQuickSelection({ serviceId: service.id, variantId: variant?.id });
-    setDescription((service.label + (variant ? ' · ' + variant.label : '')).slice(0, 200));
-    setMovementAmount(price == null ? '' : decimal(price));
-    setCashReceived('');
-    setPaymentDraft(emptyPaymentParts);
+    const line={key:crypto.randomUUID(),label,amount:price===null?'':decimal(price),needsConfirmation:chosen.priceCents===null};
+    updateSaleLines(previous => [...previous,line]);
   }
 
   if (!appointment && billingPractice) return <CashBillingLab receiptLogo={receiptHeader.logo} services={quickServices} onExit={()=>{setBillingPractice(false);setReload(v=>v+1);}} />;
@@ -1654,15 +1670,15 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
                 <div className="cash-operation-buttons">
                   {movementButtons.map(({ value, label, Icon }) => <label key={value} className="cash-choice">
                     <input type="radio" name="cash-movement-kind" value={value} checked={kind === value} onChange={() => {
+                      if ((saleLines.length || description.trim() || movementAmount.trim()) && !window.confirm('¿Cambiar operación y descartar los datos sin registrar?')) return;
                       setKind(value);
                       setGiftMode(false);
                       setCashReceived('');
-                      if (quickSelection) {
-                        setQuickSelection(undefined);
-                        setDescription('');
-                        setMovementAmount('');
-                        setPaymentDraft(emptyPaymentParts);
-                      }
+                      setQuickSelection(undefined);
+                      setSaleLines([]);
+                      setDescription('');
+                      setMovementAmount('');
+                      setPaymentDraft(emptyPaymentParts);
                     }} />
                     <span><Icon size={17} aria-hidden="true" />{label}</span>
                   </label>)}
@@ -1670,8 +1686,9 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
               </fieldset>
               {kind === 'sale' && !!quickServices.length && <CashServiceShortcuts services={quickServices}
                 selection={quickSelection} disabled={blocked} onSelect={pickQuickService} />}
-              <label className="cash-field">Concepto<input required maxLength={200} value={description} placeholder={kind === 'sale' ? 'Ej. Champú' : 'Motivo del movimiento'}
-                disabled={blocked} onChange={event => setDescription(event.target.value)} /></label>
+              {kind === 'sale' ? <button type="button" disabled={blocked} onClick={addManualSaleLine}>+ Añadir concepto manual</button>
+                : <label className="cash-field">Concepto<input required maxLength={200} value={description} placeholder="Motivo del movimiento"
+                  disabled={blocked} onChange={event => setDescription(event.target.value)} /></label>}
               {kind === 'sale' && <label className="cash-field">Nombre del cliente (opcional)
                 <input type="text" maxLength={160} value={ticketClientName} disabled={blocked}
                   onChange={event => setTicketClientName(event.target.value)} />
@@ -1734,18 +1751,28 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
             </>}
           </div>
           <div className="cash-pos-amount">
-            {!appointment && kind === 'sale' && <section className="cash-live-ticket cash-live-general-ticket" aria-label="Ticket del cobro">
-              <h3>Ticket del cobro</h3>
-              <dl>
-                {description.trim() ? <div className="cash-live-line"><dt>{description}</dt><dd>{activeSale === null ? '—' : money(activeSale)}</dd></div> : <div className="cash-live-line"><dt>Selecciona un servicio o indica un concepto.</dt></div>}
-                <div className="cash-live-total" aria-live="polite"><dt>Total</dt><dd>{activeSale === null ? '—' : money(activeSale)}</dd></div>
-              </dl>
-              {quickNeedsConfirmation && <p style={{fontSize:12,color:'#76521f'}}>Importe pendiente de confirmar. Puedes ajustarlo antes de cobrar.</p>}
+            {basketSale && <section className="cash-live-ticket cash-live-general-ticket cash-basket-ticket" aria-label="Ticket del cobro">
+              <h3>Ticket del cobro <span>{saleLines.length} {saleLines.length===1?'concepto':'conceptos'}</span></h3>
+              {!saleLines.length && <p>Selecciona los servicios para añadirlos al ticket.</p>}
+              <ul className="cash-basket-lines">
+                {saleLines.map((line,index)=><li key={line.key}>
+                  <label className="cash-basket-label"><span>Concepto {index+1}</span><input aria-label={'Concepto '+(index+1)} value={line.label} maxLength={180} disabled={blocked}
+                    placeholder="Nombre del servicio" onChange={event=>{const label=event.target.value;updateSaleLines(previous=>previous.map(item=>item.key===line.key?{...item,label}:item));}} /></label>
+                  <div className="cash-basket-price">
+                    <label><span>Importe (€)</span><input aria-label={'Importe del concepto '+(index+1)} value={line.amount} inputMode="decimal" maxLength={10} disabled={blocked}
+                      placeholder="0,00" onChange={event=>{const amount=event.target.value;updateSaleLines(previous=>previous.map(item=>item.key===line.key?{...item,amount}:item));}} /></label>
+                    <button type="button" disabled={blocked} aria-label={'Quitar concepto '+(index+1)} onClick={()=>{setQuickSelection(undefined);updateSaleLines(previous=>previous.filter(item=>item.key!==line.key));}}>Quitar</button>
+                  </div>
+                  {line.needsConfirmation && <small>Comprueba el importe final.</small>}
+                </li>)}
+              </ul>
+              <dl><div className="cash-live-total" aria-live="polite"><dt>Total</dt><dd>{basket.totalCents === null ? '—' : money(basket.totalCents)}</dd></div></dl>
               {ticketClientName.trim() && <p>{ticketClientName}</p>}
-              {description && <button type="button" className="cash-live-clear" disabled={blocked} onClick={() => {setQuickSelection(undefined);setDescription('');setMovementAmount('');setCashReceived('');setPaymentDraft(emptyPaymentParts);}}>Quitar concepto</button>}
+              {saleLines.length>0 && basket.error && <p className="cash-basket-error" role="status">{basket.error}</p>}
+              {saleLines.length>0 && <button type="button" className="cash-live-clear" disabled={blocked} onClick={()=>{if(window.confirm('¿Vaciar el ticket sin cobrar?')){setQuickSelection(undefined);updateSaleLines(()=>[]);}}}>Vaciar ticket</button>}
             </section>}
             {appointment && !hasServiceTotal && appointment.services?.length && appointment.services.every(item => item.referenceCents != null) && <div className="cash-pos-note"><p>Los precios «Desde», «Aproximado» y «Consultar» requieren confirmar el importe real antes de cobrar. Puedes introducirlo manualmente o usar la suma del catálogo tras comprobarla.</p><button type="button" disabled={blocked} onClick={() => setFinalAmount(decimal(appointment.services!.reduce((sum, item) => sum + (item.referenceCents ?? 0), 0)))}>Usar suma del catálogo · {money(appointment.services.reduce((sum, item) => sum + (item.referenceCents ?? 0), 0))}</button></div>}
-            {!hasServiceTotal && <Keypad label={appointment ? 'Precio final confirmado de los servicios (€)' : 'Importe'} value={appointment ? finalAmount : movementAmount}
+            {!basketSale && !hasServiceTotal && <Keypad label={appointment ? 'Precio final confirmado de los servicios (€)' : 'Importe'} value={appointment ? finalAmount : movementAmount}
               onChange={appointment ? setFinalAmount : setMovementAmount} disabled={blocked} />}
             {appointment && dueBeforeDiscount !== null && (dueBeforeDiscount > 0 || discountInput) && <details className="cash-checkout-discount">
               <summary><span>{discountCents > 0 && !discountError ? 'Descuento aplicado · ' + money(discountCents) : 'Aplicar descuento'}</span>
@@ -1779,7 +1806,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
               {cashReceived.trim() && receivedCents === null && <p className="cash-pos-note">Introduce un importe válido, con hasta dos decimales.</p>}
             </div>}
             {totalTooHigh && <p className="cash-pos-note" role="alert">El total supera el límite de caja.</p>}
-            <button className="cash-primary" disabled={blocked || totalTooHigh || (kind === 'sale' && giftMode) || activeSale === null || (activeSale <= 0 && !isCourtesy) || receivedInvalid || !!discountError || !!mixedError}>
+            <button className="cash-primary" disabled={blocked || totalTooHigh || (basketSale && !!basket.error) || (kind === 'sale' && giftMode) || activeSale === null || (activeSale <= 0 && !isCourtesy) || receivedInvalid || !!discountError || !!mixedError}>
               <Check size={17} aria-hidden="true" />
               <span>{isCourtesy ? 'Registrar cortesía' : kind === 'sale' ? 'Registrar cobro' : `Registrar ${movementLabel?.toLowerCase()}`}</span>
               {!appointment && activeSale !== null && activeSale > 0 && <strong>{money(activeSale)}</strong>}
