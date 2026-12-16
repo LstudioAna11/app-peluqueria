@@ -1,0 +1,67 @@
+/* TPV de prueba para L'Studio Ana. Scoped to the training screen. */
+.cash-register .lst-pos-layout {
+  display:grid;grid-template-columns:minmax(255px,0.82fr) minmax(0,1.68fr);
+  grid-template-areas:"ticket catalog";align-items:start;gap:12px;padding:12px;min-width:0;
+}
+.lst-pos-catalog{grid-area:catalog;min-width:0;display:grid;gap:10px}
+.lst-pos-ticket{
+  grid-area:ticket;min-width:0;display:grid;gap:9px;position:sticky;top:10px;
+  max-height:calc(100dvh - 35px);overflow-y:auto;overscroll-behavior:contain;
+  padding:12px;border:1px solid #D6B77D;border-radius:10px;background:#FBF4E7;color:#33271E;
+  box-shadow:0 6px 12px rgba(0,0,0,.16);
+}
+.cash-register .lst-pos-ticket h3{color:#33271E;font-family:Georgia,serif;font-size:17px}
+.cash-register .lst-pos-ticket .cash-section-heading{justify-content:space-between;border-bottom:1px solid #D9C6A7;padding-bottom:7px}
+.cash-register .lst-pos-ticket .cash-section-heading span{background:#EDE1CA;color:#654B31}
+.cash-register .lst-pos-ticket .cash-pos-note,.cash-register .lst-pos-ticket small{color:#735D45}
+.lst-pos-ticket .lst-bill-cart{max-height:clamp(120px,38vh,375px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.lst-pos-ticket .lst-bill-cart-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 0;border-bottom:1px dashed #D3C0A2}
+.lst-pos-ticket .lst-bill-cart-name{grid-area:1/1;min-width:0;font-size:13px;font-weight:600;line-height:1.28}
+.lst-pos-ticket .lst-bill-cart-name small{font-weight:400;font-size:11px;color:#735D45}
+.lst-pos-ticket .lst-bill-cart-total{grid-area:1/2;font-size:13px;min-width:auto;font-variant-numeric:tabular-nums}
+.lst-pos-ticket .lst-bill-cart-actions{grid-area:2/1/3/3;justify-content:flex-start;gap:4px;font-size:12px}
+.cash-register .lst-pos-ticket .lst-bill-cart-actions button,.cash-register .lst-pos-ticket .cash-actions button,.cash-register .lst-pos-ticket .lst-bill-tabs button{
+  background:#FFF9ED;color:#3F3023;border-color:#D7C5A5;border-radius:6px;min-height:32px;padding:4px 7px;font-size:12px;
+}
+.cash-register .lst-pos-ticket .lst-bill-tabs button[aria-pressed=true]{background:#C99E52;color:#29231F;border-color:#A57B35}
+.cash-register .lst-pos-ticket input,.cash-register .lst-pos-ticket select{color:#33271E;background:#FFFDF7;border-color:#D7C5A5}
+.cash-register .lst-pos-ticket input::placeholder{color:#88765F}
+.cash-register .lst-pos-ticket .lst-bill-edit{background:#F2E6D1}
+.cash-register .lst-pos-ticket label,.cash-register .lst-pos-ticket .lst-bill-options summary{color:#634B30;font-size:12px}
+.cash-register .lst-pos-ticket .cash-summary{display:grid;grid-template-columns:1fr;gap:4px;border-top:1px dashed #C5A979;padding-top:7px}
+.cash-register .lst-pos-ticket .cash-summary>div{display:flex;justify-content:space-between;align-items:center;gap:6px;background:transparent;padding:1px 0}
+.cash-register .lst-pos-ticket .cash-summary dt{font-size:12px;color:#6D573E}
+.cash-register .lst-pos-ticket .cash-summary dd{margin:0;color:#33271E;font-size:13px;font-weight:600;white-space:nowrap}
+.cash-register .lst-pos-ticket .cash-summary>div:last-child{padding:7px 0 2px;border-top:1px solid #D9C6A7}
+.cash-register .lst-pos-ticket .cash-summary>div:last-child dd{font-size:21px;font-weight:800}
+.cash-register .lst-pos-ticket .cash-primary{width:100%;min-height:44px;background:#C99E52;border-color:#A57B35;color:#2B2116;font-size:14px}
+.cash-register .lst-pos-ticket .lst-pos-last{padding-top:7px;border-top:1px solid #D9C6A7}
+.lst-pos-catalog .lst-bill-picker{gap:9px}
+.lst-pos-catalog .lst-bill-categories{padding:2px 0}
+.lst-pos-catalog .lst-bill-grid{grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr));max-height:clamp(250px,61vh,600px);gap:7px;overscroll-behavior:contain}
+.cash-register .lst-pos-catalog button.lst-bill-item{min-height:68px;padding:9px;line-height:1.25;font-size:12px;background:#392D24;border-color:#6D543A}
+.cash-register .lst-pos-catalog button.lst-bill-item:hover:not(:disabled){background:#4B3827;border-color:#D5AE65}
+.cash-register .lst-pos-catalog .lst-bill-item strong{font-size:14px;color:#F1D19A}
+.lst-pos-mobile-total{display:none}
+@container cash-register (max-width:680px){
+  .cash-register .lst-pos-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"mobile" "catalog" "ticket";gap:9px;padding:8px}
+  .lst-pos-mobile-total{grid-area:mobile;display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:3;background:#30261E;border:1px solid #A5834C;color:#F8E3B8;border-radius:7px;padding:7px 9px}
+  .lst-pos-mobile-total strong{font-size:16px;white-space:nowrap}
+  .cash-register .lst-pos-mobile-total button{min-height:32px;font-size:12px;padding:4px 8px}
+  .lst-pos-ticket{position:static;max-height:none;overflow:visible}
+  .lst-pos-ticket .lst-bill-cart{max-height:none;overflow:visible}
+  .lst-pos-catalog .lst-bill-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:325px}
+  .cash-register .lst-pos-catalog button.lst-bill-item{min-height:52px;padding:7px}
+}
+@media(min-width:681px) and (max-width:860px){.cash-register .lst-pos-layout{grid-template-columns:minmax(235px,.9fr) minmax(0,1.35fr)}}
+
+.lst-pos-catalog .lst-bill-item img{width:100%;height:52px;object-fit:contain;display:block;border-radius:4px;background:#FBF2DF}
+.lst-pos-catalog .lst-bill-item img[hidden]{display:none}
+
+@media(max-width:680px){
+  .cash-register .lst-pos-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"mobile" "catalog" "ticket";gap:9px;padding:8px}
+  .lst-pos-mobile-total{grid-area:mobile;display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:3;background:#30261E;border:1px solid #A5834C;color:#F8E3B8;border-radius:7px;padding:7px 9px}
+  .lst-pos-ticket{position:static;max-height:none;overflow:visible}
+  .lst-pos-ticket .lst-bill-cart{max-height:none;overflow:visible}
+  .lst-pos-catalog .lst-bill-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:325px}
+}

@@ -3,8 +3,8 @@ import { Search } from 'lucide-react';
 import type { CashQuickService } from './cashQuickServices';
 import { studioProducts } from './studioApi';
 
-export type BillingCatalogItem = { kind:'service'|'product'; id:string; label:string; priceCents:number|null; categoryId:string; categoryLabel:string; stock?:number };
-type Product = { id:string; name:string; brand?:string; price_cents:number; stock:number };
+export type BillingCatalogItem = { kind:'service'|'product'; id:string; label:string; priceCents:number|null; categoryId:string; categoryLabel:string; stock?:number; imageUrl?:string|null };
+type Product = { id:string; name:string; brand?:string; price_cents:number; stock:number; imageUrl?:string|null };
 type ProductPage = { items:Product[]; total:number; pageSize:number };
 const money=(n:number)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -44,7 +44,7 @@ export default function CashBillingCatalog({services,disabled,onAdd}:{services:C
   },[mode,query,category,page,retry]);
   function changeMode(m:typeof mode){if(m===mode)return;setMode(m);setCategory('');setQuery('');setPage(0);setRemote(undefined);setError('');}
   function chooseCategory(id:string){setCategory(id);setPage(0);setRemote(undefined);setError('');}
-  const products:BillingCatalogItem[]=(remote?.items||[]).filter(p=>typeof p?.id==='string'&&typeof p.name==='string').map(p=>({kind:'product',id:p.id,label:p.name,priceCents:checkedPrice(p.price_cents),categoryId:p.brand||'',categoryLabel:p.brand||'',stock:Number.isFinite(p.stock)?p.stock:undefined}));
+  const products:BillingCatalogItem[]=(remote?.items||[]).filter(p=>typeof p?.id==='string'&&typeof p.name==='string').map(p=>({kind:'product',id:p.id,label:p.name,priceCents:checkedPrice(p.price_cents),categoryId:p.brand||'',categoryLabel:p.brand||'',stock:Number.isFinite(p.stock)?p.stock:undefined,imageUrl:typeof p.imageUrl==='string'&&p.imageUrl.startsWith('https://')?p.imageUrl:undefined}));
   const items=mode==='service'?filtered.slice(page*18,(page+1)*18):products;
   const pages=mode==='service'?Math.ceil(filtered.length/18):remote?Math.ceil(remote.total/remote.pageSize):0;
   const tabs=mode==='service'?categories:brands.map(b=>[b,b]);
@@ -56,7 +56,7 @@ export default function CashBillingCatalog({services,disabled,onAdd}:{services:C
     {mode==='product'&&loading&&!error&&<p role="status">Consultando productos…</p>}
     {mode==='service'&&!services.length&&<p role="status">El catálogo no está disponible. Vuelve a abrir Caja cuando se haya sincronizado.</p>}
     {((mode==='service'&&services.length>0)||(mode==='product'&&remote&&!loading&&!error))&&!items.length&&<p>No hay resultados.</p>}
-    <div className="lst-bill-grid">{items.map(item=><button type="button" className="lst-bill-item" key={item.kind+item.id} disabled={disabled} onClick={()=>onAdd(item)}><span>{item.label}</span><strong>{item.priceCents===null?'A confirmar':money(item.priceCents)}</strong></button>)}</div>
+    <div className="lst-bill-grid">{items.map(item=><button type="button" className="lst-bill-item" key={item.kind+item.id} disabled={disabled} onClick={()=>onAdd(item)}>{item.kind==='product'&&item.imageUrl&&<img src={item.imageUrl} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.hidden=true;}}/>}<span>{item.label}</span><strong>{item.priceCents===null?'A confirmar':money(item.priceCents)}</strong></button>)}</div>
     {pages>1&&<div className="cash-actions"><button type="button" disabled={page===0||mode==='product'&&loading} onClick={()=>{setPage(p=>p-1);setRemote(undefined);}}>Anterior</button><span>{page+1} / {pages}</span><button type="button" disabled={page+1>=pages||mode==='product'&&loading} onClick={()=>{setPage(p=>p+1);setRemote(undefined);}}>Siguiente</button></div>}
   </section>;
 }

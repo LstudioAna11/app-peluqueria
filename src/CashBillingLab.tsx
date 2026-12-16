@@ -6,6 +6,7 @@ import CashBillingCatalog from './CashBillingCatalog'; // lst-billing-compact-v1
 import type { BillingCatalogItem } from './CashBillingCatalog';
 import type { CashQuickService } from './cashQuickServices';
 import './cash-billing-compact.css';
+import './cash-billing-pos.css'; // lst-billing-pos-v1
 import { ArrowLeft, Download, Plus, Minus, Pencil, Printer, Receipt, Trash2 } from 'lucide-react';
 import { demoMethods, demoTypes, issueDemo, parseDemoMoney, readDemoHistory, rectifyDemo, summarize } from './cashBillingLab';
 import type { DemoInvoice, Line, Method, Rate } from './cashBillingLab';
@@ -109,9 +110,11 @@ export default function CashBillingLab({onExit,services=[],receiptLogo=""}:{onEx
   }
   return <section className="cash-register" aria-label="Facturación de prueba 2027">
     <section className="cash-card cash-practice-banner"><div><h2>Facturación de prueba · 2027</h2><p>Simulación local. Caja real, Dunasoft y VERI*FACTU no se modifican.</p><small>No introduzcas DNI, nombres ni otros datos reales.</small></div><button type="button" onClick={onExit}><ArrowLeft size={16}/> Volver a Caja</button></section>
-    <section className="cash-card" style={{display:'grid',gap:12}}>
-      <CashBillingCatalog services={services} disabled={lines.length>=30} onAdd={addCatalog}/>
-      <div className="cash-section-heading"><h3>Ticket de prueba</h3><span>{lines.length}</span></div>
+    <section className="cash-card lst-pos-layout">
+      <div className="lst-pos-mobile-total" aria-live="polite"><strong>{total?euro(total.total):lines.length?'Precio pendiente':'0,00 €'}</strong><span>{lines.length} conceptos</span><button type="button" onClick={()=>document.getElementById('lst-pos-ticket-live')?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver ticket</button></div>
+      <div className="lst-pos-catalog"><CashBillingCatalog services={services} disabled={lines.length>=30} onAdd={addCatalog}/></div>
+      <div className="lst-pos-ticket" id="lst-pos-ticket-live" aria-label="Ticket en curso">
+      <div className="cash-section-heading"><h3>Ticket de prueba</h3><span>{lines.length} conceptos</span></div>
       {!lines.length&&<p className="cash-pos-note">Toca un servicio o producto para añadirlo.</p>}
       <ul className="lst-bill-cart">
       {lines.map(l=>{const price=parseDemoMoney(l.price);return <li key={l.id}>
@@ -145,8 +148,11 @@ export default function CashBillingLab({onExit,services=[],receiptLogo=""}:{onEx
       <div className="lst-bill-tabs" aria-label="Método de pago simulado">{methods.map(m=><button key={m} type="button" aria-pressed={method===m} onClick={()=>setMethod(m)}>{m==='card'?'Tarjeta':demoMethods[m]}</button>)}</div>
       {advanceCents!==null&&advanceCents>0&&<small>Anticipo simulado: solo reduce el saldo. Su tratamiento fiscal se validará antes de activar facturas reales.</small>}
       {total&&<dl className="cash-summary">{total.taxGroups.map(t=><div key={t.rate}><dt>Base {t.rate}% · IVA {euro(t.tax)}</dt><dd>{euro(t.base)}</dd></div>)}<div><dt>Total</dt><dd>{euro(total.total)}</dd></div>{advanceCents!==null&&advanceCents<=total.total&&<div><dt>Saldo a cobrar ahora</dt><dd><strong>{euro(total.total-advanceCents)}</strong></dd></div>}</dl>}
-      <button className="cash-primary" type="button" disabled={!valid||!!storageError} onClick={issue}><Receipt size={17}/> Registrar cobro y factura de prueba</button>
+      <button className="cash-primary" type="button" disabled={!valid||!!storageError} onClick={issue}><Receipt size={17}/> Cobrar de prueba</button>
+      {!total&&<dl className="cash-summary"><div><dt>Total de prueba</dt><dd>{lines.length?'Pendiente':'0,00 €'}</dd></div></dl>}
       {storageError&&<p role="alert">{storageError}</p>}{message&&<p role="status">{message}</p>}
+      {invoice&&<div className="lst-pos-last"><small>Documento de prueba · {invoice.number}</small><div className="cash-actions"><button type="button" onClick={()=>print(invoice)}><Printer size={15}/> Imprimir</button><button type="button" onClick={()=>downloadPdf(invoice)}><Download size={15}/> PDF</button></div></div>}
+      </div>
     </section>
     <section className="cash-card">
       <div className="cash-section-heading"><h3>Historial de facturas de prueba</h3><span>{history.length}</span></div>
