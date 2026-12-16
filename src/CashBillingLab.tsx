@@ -1,6 +1,7 @@
 // lst-billing-portrait-v1
 import { useRef, useState } from 'react';
-import { downloadDemoInvoicePdf, printDemoInvoiceHtml } from './cashBillingPrint'; // lst-billing-print-v1
+import { downloadDemoInvoicePdf, printDemoInvoiceHtml, prepareDemoLogo } from './cashBillingPrint';
+import type { DemoPrintLogo } from './cashBillingPrint'; // lst-billing-logo-compact-v1 // lst-billing-print-v1
 import CashBillingCatalog from './CashBillingCatalog'; // lst-billing-compact-v1
 import type { BillingCatalogItem } from './CashBillingCatalog';
 import type { CashQuickService } from './cashQuickServices';
@@ -27,19 +28,19 @@ const example:Omit<Draft,'id'>[]=[
 function parseLines(draft:Draft[]):Line[]{
   return draft.map(l=>{const grossUnit=parseDemoMoney(l.price);if(grossUnit===null||!/^\d{1,2}$/.test(l.qty.trim()))throw Error('Revisa las cantidades y los precios.');return {label:l.label,kind:l.kind,qty:Number(l.qty),grossUnit,rate:l.rate};});
 }
-function documentHtml(inv:DemoInvoice,all:DemoInvoice[]){
+function documentHtml(inv:DemoInvoice,all:DemoInvoice[],logo?:DemoPrintLogo){
   const original=all.find(x=>x.id===inv.source);
   const a4=inv.type==='F'||(inv.type==='R'&&original?.type==='F');
   const sign=inv.type==='R'?-1:1;
   const rows=inv.lines.map(l=>'<tr><td>'+esc(l.label)+'</td><td>'+l.qty+'</td><td>'+esc(euro(sign*l.grossUnit))+'</td><td>'+esc(euro(sign*l.grossUnit*l.qty))+'</td></tr>').join('');
   const totals=inv.taxGroups.map(t=>'<tr><td>Base '+t.rate+'%</td><td>'+esc(euro(t.base))+'</td></tr><tr><td>IVA '+t.rate+'%</td><td>'+esc(euro(t.tax))+'</td></tr>').join('');
-  return '<!doctype html><html lang="es"><meta charset="utf-8"><title>'+esc(inv.number)+'</title><style>@page{size:'+(a4?'A4 portrait':'portrait')+';margin:5mm}body{font:'+ (a4?'15px':'12px')+' system-ui,sans-serif;color:#222;max-width:'+(a4?'180mm':'72mm')+';margin:0 auto;padding:2mm}h1{text-align:center;font:700 24px Georgia,serif}h2{font-size:14px}aside{font-weight:bold;border:2px solid #222;padding:5px;text-align:center}table{width:100%;border-collapse:collapse;table-layout:auto;margin:8px 0}th,td{text-align:right;border-bottom:1px solid #ccc;padding:4px 2px;overflow-wrap:anywhere}td:first-child,th:first-child{text-align:left}.lst-ticket-lines{table-layout:fixed}.lst-ticket-lines th:nth-child(1){width:43%}.lst-ticket-lines th:nth-child(2){width:9%}.lst-ticket-lines th:nth-child(3),.lst-ticket-lines th:nth-child(4){width:24%}.lst-ticket-lines th:not(:first-child),.lst-ticket-lines td:not(:first-child){white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:0.92em}p{margin:5px 0}.total{font-weight:bold;font-size:15px}</style><h1>L’Studio Ana</h1><aside>PRUEBA · SIN VALIDEZ FISCAL</aside><h2>'+esc(demoTypes[inv.type])+' · '+esc(inv.number)+'</h2><p>Fecha simulada: '+esc(fmtDate(inv.date))+'</p><p>Emisor ficticio · sin NIF válido</p>'+(inv.type==='F'?'<p>Cliente ficticio · domicilio y NIF no válidos</p>':'')+(original?'<p>Rectifica: '+esc(original.number)+'</p>':'')+'<table class="lst-ticket-lines"><thead><tr><th>Concepto</th><th>Ud.</th><th>PVP</th><th>Importe</th></tr></thead><tbody>'+rows+'</tbody></table><table>'+totals+'<tr class="total"><td>Total</td><td>'+esc(euro(inv.total))+'</td></tr><tr><td>Anticipo simulado</td><td>'+esc(euro(inv.advance))+'</td></tr><tr><td>'+ (inv.type==='R'?'Reembolso simulado del saldo':'Cobro simulado del saldo')+'</td><td>'+esc(euro(inv.due))+'</td></tr></table><p>'+esc(demoMethods[inv.method])+'</p><p>Sin cobro real, sin QR fiscal y sin envío a Hacienda. No usar como factura ni justificante de pago.</p></html>';
+  return '<!doctype html><html lang="es"><meta charset="utf-8"><title>'+esc(inv.number)+'</title><style>@page{size:'+(a4?'A4 portrait':'portrait')+';margin:3mm}body{font:'+ (a4?'15px':'12px')+' system-ui,sans-serif;color:#222;max-width:'+(a4?'180mm':'72mm')+';margin:0 auto;padding:0}h1{text-align:center;font:700 18px Georgia,serif;margin:0 0 3px}.lst-ticket-logo{text-align:center;margin:0 0 3px}.lst-ticket-logo img{max-width:36mm;max-height:12mm;object-fit:contain}h2{font-size:13px;margin:4px 0}aside{font-size:10px;font-weight:bold;border:1px solid #222;padding:2px;text-align:center}table{width:100%;border-collapse:collapse;table-layout:auto;margin:4px 0}th,td{text-align:right;border-bottom:1px solid #ccc;padding:2px 2px;overflow-wrap:anywhere}td:first-child,th:first-child{text-align:left}.lst-ticket-lines{table-layout:fixed}.lst-ticket-lines th:nth-child(1){width:43%}.lst-ticket-lines th:nth-child(2){width:9%}.lst-ticket-lines th:nth-child(3),.lst-ticket-lines th:nth-child(4){width:24%}.lst-ticket-lines th:not(:first-child),.lst-ticket-lines td:not(:first-child){white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:0.92em}p{margin:2px 0}.total{font-weight:bold;font-size:15px}</style>'+(logo?'<div class="lst-ticket-logo"><img src="'+esc(logo.dataUrl)+'" alt="L’Studio Ana"></div>':'<h1>L’Studio Ana</h1>')+'<aside>PRUEBA · SIN VALIDEZ FISCAL</aside><h2>'+esc(demoTypes[inv.type])+' · '+esc(inv.number)+'</h2><p>Fecha simulada: '+esc(fmtDate(inv.date))+'</p>'+(a4?'<p>Emisor ficticio · sin NIF válido</p>':'')+(inv.type==='F'?'<p>Cliente ficticio · domicilio y NIF no válidos</p>':'')+(original?'<p>Rectifica: '+esc(original.number)+'</p>':'')+'<table class="lst-ticket-lines"><thead><tr><th>Concepto</th><th>Ud.</th><th>PVP</th><th>Importe</th></tr></thead><tbody>'+rows+'</tbody></table><table>'+totals+'<tr class="total"><td>Total</td><td>'+esc(euro(inv.total))+'</td></tr>'+(inv.advance!==0?'<tr><td>Anticipo simulado</td><td>'+esc(euro(inv.advance))+'</td></tr><tr><td>'+ (inv.type==='R'?'Reembolso del saldo':'Cobro del saldo')+'</td><td>'+esc(euro(inv.due))+'</td></tr>':'')+'</table><p>'+ (inv.type==='R'?'Devolución: ':'Pago: ')+esc(demoMethods[inv.method])+'</p><p>Simulación · sin cobro real ni envío a Hacienda.</p></html>';
 }
 function download(name:string,data:string,type:string){
   const u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(u),1000);
 }
 function initialHistory(){try{return {docs:readDemoHistory(localStorage.getItem(key)),error:''};}catch{return {docs:[] as DemoInvoice[],error:'No se pudo recuperar el historial de prueba. Puedes reiniciarlo desde este apartado.'};}}
-export default function CashBillingLab({onExit,services=[]}:{onExit:()=>void;services?:CashQuickService[]}){
+export default function CashBillingLab({onExit,services=[],receiptLogo=""}:{onExit:()=>void;services?:CashQuickService[];receiptLogo?:string}){
   const [initial]=useState(initialHistory);
   const [history,setHistory]=useState<DemoInvoice[]>(initial.docs);
   const [storageError,setStorageError]=useState(initial.error);
@@ -93,12 +94,12 @@ export default function CashBillingLab({onExit,services=[]}:{onExit:()=>void;ser
     if(!window.confirm('¿Borrar solo el historial ficticio de este navegador?'))return;
     try{localStorage.removeItem(key);setHistory([]);setSelected(undefined);setStorageError('');setMessage('Historial de pruebas reiniciado.');}catch{setMessage('No se pudo borrar el historial de prueba.');}
   }
-  function print(doc:DemoInvoice){
-    try{printDemoInvoiceHtml(documentHtml(doc,history));setMessage('Si el diálogo de impresión no aparece, utiliza Descargar PDF y abre el archivo para imprimirlo.');}
+  async function print(doc:DemoInvoice){
+    try{const logo=await prepareDemoLogo(receiptLogo);await printDemoInvoiceHtml(documentHtml(doc,history,logo));setMessage('Si el diálogo de impresión no aparece, utiliza Descargar PDF y abre el archivo para imprimirlo.');}
     catch{setMessage('El navegador bloqueó la impresión. Utiliza Descargar PDF y abre el archivo para imprimirlo.');}
   }
-  function downloadPdf(doc:DemoInvoice){
-    try{downloadDemoInvoicePdf(doc,history);}
+  async function downloadPdf(doc:DemoInvoice){
+    try{const logo=await prepareDemoLogo(receiptLogo);downloadDemoInvoicePdf(doc,history,logo);}
     catch{setMessage('No se pudo descargar el PDF. Revisa los permisos de descarga del navegador.');}
   }
   function csv(){
