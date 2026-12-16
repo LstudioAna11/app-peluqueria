@@ -8,6 +8,7 @@ import { attachAppointmentVoucher, currentToken, fetchVouchers, StudioApiError, 
 import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
 import type { CashQuickService } from './cashQuickServices';
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
+import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice-v1
 import './cash-register.css';
 import './cash-register-density.css'; // lst-cash-density-v1
 import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
@@ -965,6 +966,7 @@ function CashPractice({ header, onExit }: { header: ReceiptHeader; onExit: () =>
             <div className="cash-actions">
               <button type="button" aria-haspopup="dialog" onClick={() => setPreview(movementTicket(sale, header, true))}>Vista previa</button>
             </div>
+            <CashInvoicePractice sale={sale} initialVat={header.vatRate} />
           </li>)}
         </ul>
       </section>}
@@ -1856,7 +1858,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
       {!receiptHeaderLoading && <ReceiptHeaderSettings
         header={receiptHeader} shared={receiptHeaderShared} onSaved={applyReceiptHeader} />}
       <section className="cash-card cash-settings-practice">
-        <div><h3>Practicar con Caja</h3><p>Ensaya el cobro, el ticket y el cierre sin guardar movimientos reales.</p></div>
+        <div><h3>Practicar con Caja</h3><p>Ensaya el cobro, el ticket, la factura y el cierre sin guardar movimientos reales.</p><small>VERI*FACTU: conexión pendiente. Facturas únicamente de simulación.</small></div>
         <button type="button" disabled={blocked || receiptHeaderLoading} onClick={() => setPractice(true)}>Modo de prueba</button>
       </section>
     </div>}
