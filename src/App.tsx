@@ -63,6 +63,7 @@ import { hideServicePriceText } from './portalPrivatePriceText'; // lst-private-
 import { catalogServiceCopy, catalogVariantCopy, sameCatalogText, serviceCardLabel } from './portalServiceCopy';
 import { catalogLabel, catalogPrice, experienceCopy } from './portalCatalogLabels';
 import * as studioApi from './studioApi';
+import ClientFamilyEditor from './ClientFamilyEditor'; // lst-edit-family-v1
 function clientDisplayNumber(client: {registroId?: string} | null | undefined): string {
   const match = /^LSTUDIO-(\d+)$/.exec(client?.registroId || '');
   return match ? String(Number(match[1])) : 'Pendiente';
@@ -640,6 +641,8 @@ export interface ClientRecord {
   serverId?: string;
   emailHolderId?: string | null;
   familyRelationship?: string | null;
+  relatedClientId?: string | null;
+  relatedRelationship?: string | null;
   idNum: number;
   registroId: string;
   nombre: string;
@@ -2043,7 +2046,9 @@ function StudioApp() {
     if (!/^\d{4}$/.test(normalizedPin)) return 'El PIN debe tener exactamente 4 números.';
     if (normalizedPin === bizConfig.masterPin) return 'El PIN de cliente no puede ser el PIN maestro.';
     const emailMatches = normalizedEmail ? listaClientes.filter(client => client.idNum !== excludeId && normalizeEmail(client.email) === normalizedEmail) : [];
-    if (emailMatches.length && (!familyOwnerId || !emailMatches.some(client => client.serverId === familyOwnerId && !client.emailHolderId && !client.archivedAt)))
+    const originalIdentity=excludeId===undefined?undefined:listaClientes.find(c=>c.idNum===excludeId);
+    const existingOwnerGroup=!!originalIdentity?.serverId&&!originalIdentity.emailHolderId&&normalizeEmail(originalIdentity.email)===normalizedEmail&&emailMatches.every(c=>c.emailHolderId===originalIdentity.serverId);
+    if (emailMatches.length && !existingOwnerGroup && (!familyOwnerId || !emailMatches.some(client => client.serverId === familyOwnerId && !client.emailHolderId && !client.archivedAt)))
       return 'Este email ya existe. Para compartirlo, selecciona su titular y el parentesco.';
     if (listaClientes.some(client => client.idNum !== excludeId && String(client.pinAcceso).trim() === normalizedPin)) return 'Este PIN ya está asignado a otra persona. Elige otro.';
     return null;
@@ -2056,12 +2061,11 @@ function StudioApp() {
     if (!original) { alert('No encontramos la ficha original.'); return; }
     if (clientDetailsDraft.telefono !== original.telefono && !optionalPhoneValid(clientDetailsDraft.telefono)) { alert('Revisa el teléfono y su prefijo internacional.'); return; }
     if (!clientDetailsDraft.nombre.trim()) { alert('Indica el nombre de la persona.'); return; }
-    const error = validateClientIdentity(clientDetailsDraft.email, clientDetailsDraft.pinAcceso, original.idNum);
+    if(original.emailHolderId&&normalizeEmail(clientDetailsDraft.email)!==normalizeEmail(original.email)){alert('Modifica el correo compartido desde Parentesco y correo familiar.');return;}
+    const error = validateClientIdentity(clientDetailsDraft.email, clientDetailsDraft.pinAcceso, original.idNum, original.emailHolderId||undefined);
     if (error) { alert(error); return; }
     const oldEmail = normalizeEmail(original.email);
-    if (oldEmail && listaClientes.filter(client => normalizeEmail(client.email) === oldEmail).length > 1) {
-      alert('Varias fichas comparten el email actual. Revisa esa duplicidad antes de actualizar las citas.'); return;
-    }
+
     const updated = { ...original, nombre: clientDetailsDraft.nombre.trim(), apellidos: clientDetailsDraft.apellidos.trim(),
       telefono: internationalPhone(clientDetailsDraft.telefono), email: normalizeEmail(clientDetailsDraft.email),
       pinAcceso: clientDetailsDraft.pinAcceso.trim(), fechaNacimiento: clientDetailsDraft.fechaNacimiento.trim() };
@@ -2074,7 +2078,7 @@ function StudioApp() {
     }catch(error){alert(error instanceof Error?error.message:'No se pudieron guardar los datos en el servidor.');return;}
     finally{clientDetailsSavingRef.current=false;}
     setListaClientes(previous => previous.map(client => client.idNum === original.idNum ? updated : client));
-    if (oldEmail && listaClientes.filter(client => normalizeEmail(client.email) === oldEmail).length === 1) setAppointments(previous => previous.map(appointment => normalizeEmail(appointment.email) === oldEmail ? {
+    if (original.serverId) setAppointments(previous => previous.map(appointment => appointment.clientId === original.serverId ? {
       ...appointment, email: updated.email, phone: updated.telefono, clientName: (updated.nombre + ' ' + updated.apellidos).trim()
     } : appointment));
     setBusquedaCliente(updated.registroId || updated.email); setClientDetailsDraft(null);
@@ -3474,6 +3478,8 @@ function StudioApp() {
         serverId: c.id,
         emailHolderId: c.email_holder_id || null,
         familyRelationship: c.family_relationship || null,
+        relatedClientId: c.family_owner_id || c.email_holder_id || null,
+        relatedRelationship: c.family_relation || c.family_relationship || null,
         idNum: Number(c.legacy_id) || 0,
         registroId: c.registration_id || '',
         nombre: c.first_name || '',
@@ -3531,6 +3537,8 @@ function StudioApp() {
         serverId: c.id,
         emailHolderId: c.email_holder_id || null,
         familyRelationship: c.family_relationship || null,
+        relatedClientId: c.family_owner_id || c.email_holder_id || null,
+        relatedRelationship: c.family_relation || c.family_relationship || null,
         idNum: Number(c.legacy_id) || 0,
         registroId: c.registration_id || '',
         nombre: c.first_name || '',
@@ -6424,7 +6432,18 @@ function StudioApp() {
               onChange={event => setClientDetailsDraft({ ...clientDetailsDraft, [field]: field === 'pinAcceso' ? event.target.value.replace(/[^0-9]/g, '').slice(0, 4) : event.target.value })}
               style={{ display: 'block', width: '100%', boxSizing: 'border-box', padding: '11px', marginTop: '6px', background: '#322A25', color: '#FFF8EE', border: '1px solid #3A312A', borderRadius: '6px', fontSize: '15px' }} />}
           </label>)}
-          <p style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6 }}>Al cambiar el email, nombre o teléfono se actualizarán las citas vinculadas a esta ficha.</p>
+          {clientDetailsDraft.serverId && (()=>{
+            const savedClient=listaClientes.find(c=>c.serverId===clientDetailsDraft.serverId);
+            if(!savedClient)return null;
+            return <ClientFamilyEditor key={savedClient.serverId} client={savedClient} clients={listaClientes} onSaved={result=>{
+              const changes={email:result.email,emailHolderId:result.emailHolderId,familyRelationship:result.familyRelationship,relatedClientId:result.relatedClientId,relatedRelationship:result.relatedRelationship};
+              setListaClientes(prev=>prev.map(c=>c.serverId===result.id?{...c,...changes}:c));
+              setClientDetailsDraft(prev=>prev?.serverId===result.id?{...prev,...changes}:prev);
+              setAppointments(prev=>prev.map(a=>a.clientId===result.id&&!a.completedAt&&isActiveAppointment(a)&&normalizeEmail(a.email)===normalizeEmail(savedClient.email)?{...a,email:result.email}:a));
+              void syncFromServer().catch(()=>{});
+            }}/>;
+          })()}
+          <p style={{color:'#D6CBB8',fontSize:12,lineHeight:1.6}}>El botón Guardar parentesco conserva los demás datos del formulario. Guarda los datos de contacto por separado.</p>
           <button type="submit" style={{ padding: '12px', background: 'linear-gradient(135deg, #C99E52 0%, #B3823B 100%)', border: 0, borderRadius: '6px', cursor: 'pointer' }}>Guardar datos</button>
           <button type="button" onClick={() => setClientDetailsDraft(null)} style={{ padding: '12px', marginLeft: '10px', background: 'none', color: '#D6CBB8', border: '1px solid #3A312A', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
         </form>

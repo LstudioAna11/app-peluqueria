@@ -477,3 +477,6 @@ export const onlineAgendaEvents = <T>(token:string,eventId?:string) => call<T>('
 
 // lst-image-optimizer-v1
 export const imageOptimizerRequest = <T>(token:string,body:Record<string,unknown>) => call<T>('image-optimizer',{token,body});
+
+// lst-edit-family-v1
+export const saveClientFamilyOnServer=(token:string,body:{id:string;relativeId:string|null;relation:string|null;shareEmail:boolean;email:string;expectedEmail:string;expectedHolderId:string|null;expectedRelativeId:string|null;expectedRelation:string|null})=>call<{ok:true;id:string;email:string;emailHolderId:string|null;familyRelationship:string|null;relatedClientId:string|null;relatedRelationship:string|null}>('client-family-edit',{method:'PUT',token,body});
