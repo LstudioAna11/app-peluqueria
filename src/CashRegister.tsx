@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { attachAppointmentVoucher, currentToken, fetchVouchers, StudioApiError, studioCashRegister } from './studioApi';
 import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
-import { cashQuickPriceLabel, type CashQuickService } from './cashQuickServices'; // lst-cash-variant-prices-v1
+import { cashQuickPriceLabel, cashQuickReferenceCents, type CashQuickService } from './cashQuickServices'; // lst-cash-variant-prices-v1
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
 import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice-v1
 import CashBillingLab from './CashBillingLab'; // lst-billing-lab-2027-v1
@@ -831,7 +831,7 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
     {!matching.length && <p className="cash-pos-note" role="status">No hay servicios que coincidan.</p>}
     {selected && <p className="cash-pos-note">Seleccionado: {selected.label}{variant ? ' · ' + variant.label : ''}</p>}
     {selected && (selected.variants.length ? variant?.priceCents === null : selected.priceCents === null)
-      && <p className="cash-pos-note">Introduce el precio acordado en el campo Importe.</p>}
+      && <p className="cash-pos-note">Comprueba y, si hace falta, modifica el importe final antes de registrar el cobro.</p>}
   </fieldset>;
 }
 
@@ -1322,6 +1322,10 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   const finalAfterDiscount = final === null ? null : final - discountCents;
   const due = dueBeforeDiscount === null ? null : dueBeforeDiscount - discountCents;
   const activeSale = appointment ? due : cents(movementAmount);
+  const selectedQuickService = quickServices.find(service => service.id === quickSelection?.serviceId);
+  const selectedQuickPrice = selectedQuickService?.variants.length
+    ? selectedQuickService.variants.find(item => item.id === quickSelection?.variantId) : selectedQuickService;
+  const quickNeedsConfirmation = !appointment && kind === 'sale' && selectedQuickPrice?.priceCents === null;
   const mixedSale = kind === 'sale' && method === 'mixed' && !giftMode && !isCourtesy;
   const cashPart = paymentDraft.cash.trim() ? cents(paymentDraft.cash) : 0;
   const cardPart = paymentDraft.card.trim() ? cents(paymentDraft.card) : 0;
@@ -1390,9 +1394,11 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     const selectedMethod = kind === 'sale' ? method : 'cash';
     const paymentParts = mixedSale && parts ? parts : undefined;
     const split = paymentParts && paymentPartLines(paymentParts).map(row => `${row.label} ${row.value}`).join(' + ');
-    if (kind === 'sale' && !window.confirm(split
+    const paymentConfirmation = split
       ? `¿Registrar el cobro de ${money(amountCents)} con este reparto? ${split}.`
-      : `¿Registrar ${money(amountCents)} ya cobrados por ${methods[selectedMethod]}?`)) return;
+      : `¿Registrar ${money(amountCents)} ya cobrados por ${methods[selectedMethod]}?`;
+    if (kind === 'sale' && !window.confirm((quickNeedsConfirmation
+      ? 'El precio del catálogo requiere comprobación. Confirma que el importe indicado es el importe final acordado. ' : '') + paymentConfirmation)) return;
     const name = !appointment && kind === 'sale' ? ticketClientName.trim() : '';
     recordSale({
       operation: discountCents > 0 ? 'record-discount' : name ? 'record-named' : 'record',
@@ -1484,7 +1490,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
 
   function pickQuickService(service: CashQuickService, variantId?: string) {
     const variant = service.variants.find(item => item.id === variantId);
-    const price = service.variants.length ? variant?.priceCents : service.priceCents;
+    const price = cashQuickReferenceCents(service.variants.length ? variant : service);
     setQuickSelection({ serviceId: service.id, variantId: variant?.id });
     setDescription((service.label + (variant ? ' · ' + variant.label : '')).slice(0, 200));
     setMovementAmount(price == null ? '' : decimal(price));
@@ -1734,6 +1740,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
                 {description.trim() ? <div className="cash-live-line"><dt>{description}</dt><dd>{activeSale === null ? '—' : money(activeSale)}</dd></div> : <div className="cash-live-line"><dt>Selecciona un servicio o indica un concepto.</dt></div>}
                 <div className="cash-live-total" aria-live="polite"><dt>Total</dt><dd>{activeSale === null ? '—' : money(activeSale)}</dd></div>
               </dl>
+              {quickNeedsConfirmation && <p style={{fontSize:12,color:'#76521f'}}>Importe pendiente de confirmar. Puedes ajustarlo antes de cobrar.</p>}
               {ticketClientName.trim() && <p>{ticketClientName}</p>}
               {description && <button type="button" className="cash-live-clear" disabled={blocked} onClick={() => {setQuickSelection(undefined);setDescription('');setMovementAmount('');setCashReceived('');setPaymentDraft(emptyPaymentParts);}}>Quitar concepto</button>}
             </section>}

@@ -5,6 +5,17 @@ import { isStraighteningSupplement } from './StraighteningProduct';
 type QuickVariant = { id: string; label: string; priceCents: number | null; catalogPrice?: string; catalogPriceType?: SubService['priceType'] };
 export type CashQuickService = QuickVariant & { variants: QuickVariant[]; categoryId?: string; categoryLabel?: string };
 
+// lst-cash-reference-v1: a numeric reference is not a fixed tariff.
+export function cashQuickReferenceCents(item?: QuickVariant): number | null {
+  if (!item) return null;
+  if (item.priceCents !== null) return item.priceCents;
+  const raw = (item.catalogPrice?.trim() || '').replace(/^(?:desde|a partir de|aproximad[oa]|aprox\.?)\s*:?\s*/i, '');
+  const amount = exactPrice(raw);
+  if (amount === null) return null;
+  const value = Math.round(amount * 100);
+  return value > 0 && value <= 99_999_999 ? value : null;
+}
+
 export function cashQuickPriceLabel(item: QuickVariant, money: (cents: number) => string): string {
   if (item.priceCents !== null) return money(item.priceCents);
   const raw = (item.catalogPrice?.trim() || '').replace(/^desde\s*:?\s*/i, '');

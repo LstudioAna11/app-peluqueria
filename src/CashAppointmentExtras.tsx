@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { studioProducts } from './studioApi';
-import { cashQuickPriceLabel, type CashQuickService } from './cashQuickServices';
+import { cashQuickPriceLabel, cashQuickReferenceCents, type CashQuickService } from './cashQuickServices';
 
 type Product = { id: string; name: string; brand: string; sku: string; price_cents: number; stock: number };
 type ProductPage = { items: Product[]; total: number; pageSize: number };
@@ -109,7 +109,7 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
             const options=service.variants.length ? service.variants.filter(item => !query || service.label.toLowerCase().includes(query) || item.label.toLowerCase().includes(query)) : [undefined];
             return options.map(option => <button type="button" key={JSON.stringify([service.id,option?.id])} disabled={disabled}
               aria-pressed={serviceId===service.id && variantId===(option?.id ?? '')}
-              onClick={() => {setServiceId(service.id);setVariantId(option?.id ?? '');setPrice('');}}>
+              onClick={() => {const reference=cashQuickReferenceCents(option ?? service);setServiceId(service.id);setVariantId(option?.id ?? '');setPrice(reference===null?'':(reference/100).toFixed(2).replace('.',','));}}>
               <span className="cash-live-service-name">{service.label}</span>
               {option && <span className="cash-live-variant-name">{option.label}</span>}
               <span className="cash-live-price-row"><strong>{cashQuickPriceLabel(option ?? service,money).replace(/ · confirmar$/, '')}</strong>
@@ -120,7 +120,7 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
         </div>
         {!visibleServices.length && <p role="status">No hay servicios que coincidan.</p>}
         {selected && <p><strong>{selected.label}</strong>{variant ? ' · ' + variant.label : ''}</p>}
-        {chosen && (chosen.priceCents === null ? <label>Importe confirmado (€)<input value={price} inputMode="decimal" disabled={disabled}
+        {chosen && (chosen.priceCents === null ? <label>Comprueba el importe final (€)<input value={price} inputMode="decimal" disabled={disabled}
           placeholder="0,00" onChange={event => setPrice(event.target.value)} /></label> : <p>Precio {money(chosen.priceCents)}</p>)}
         <button type="button" disabled={disabled || !chosen || servicePrice === null || servicePrice < 1 ||
           lines.some(line => line.kind === 'service' && line.id === serviceId && line.variantId === (variant?.id || undefined)) || lines.length >= 24}
@@ -128,7 +128,7 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
             if (!selected || !chosen || servicePrice === null) return;
             add({ kind:'service', id: selected.id, variantId: variant?.id, label: selected.label + (variant ? ' · ' + variant.label : ''), unitCents: servicePrice, quantity:1 });
             setServiceId('');setVariantId('');setPrice('');
-          }}>Añadir servicio</button>
+          }}>{chosen?.priceCents === null ? 'Confirmar importe y añadir' : 'Añadir servicio'}</button>
       </>}
       {lines.length >= 24 && <p role="status">El cobro admite hasta 24 líneas adicionales.</p>}
     </div>}
