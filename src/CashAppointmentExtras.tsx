@@ -110,7 +110,11 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
             return options.map(option => <button type="button" key={JSON.stringify([service.id,option?.id])} disabled={disabled}
               aria-pressed={serviceId===service.id && variantId===(option?.id ?? '')}
               onClick={() => {setServiceId(service.id);setVariantId(option?.id ?? '');setPrice('');}}>
-              <span>{service.label}{option ? ' · '+option.label : ''}</span><small>{cashQuickPriceLabel(option ?? service,money)}</small>
+              <span className="cash-live-service-name">{service.label}</span>
+              {option && <span className="cash-live-variant-name">{option.label}</span>}
+              <span className="cash-live-price-row"><strong>{cashQuickPriceLabel(option ?? service,money).replace(/ · confirmar$/, '')}</strong>
+                {(option ?? service).priceCents === null && <small>Confirmar</small>}
+              </span>
             </button>);
           })}
         </div>

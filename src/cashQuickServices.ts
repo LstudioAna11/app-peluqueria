@@ -7,11 +7,11 @@ export type CashQuickService = QuickVariant & { variants: QuickVariant[]; catego
 
 export function cashQuickPriceLabel(item: QuickVariant, money: (cents: number) => string): string {
   if (item.priceCents !== null) return money(item.priceCents);
-  const raw = item.catalogPrice?.trim() || '';
+  const raw = (item.catalogPrice?.trim() || '').replace(/^desde\s*:?\s*/i, '');
   if (!raw) return 'Precio manual';
   const parsed = exactPrice(raw);
   if (parsed !== null && parsed > 0 && parsed <= 999999.99) {
-    const prefix = item.catalogPriceType === 'desde' ? 'Desde ' : item.catalogPriceType === 'aprox' ? 'Aprox. ' : '';
+    const prefix = item.catalogPriceType === 'aprox' ? 'Aprox. ' : '';
     return prefix + money(Math.round(parsed * 100)) + ' · confirmar';
   }
   return raw.slice(0, 60) + ' · confirmar';

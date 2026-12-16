@@ -31,3 +31,61 @@
  .cash-register .cash-live-appointment {grid-template-columns:minmax(0,1fr);}
  .cash-register .cash-live-categories button {min-height:44px;}
 }
+
+
+/* lst-cash-readable-v1: preserve intrinsic grid rows and keep every price visible. */
+.cash-register .cash-live-catalog .cash-shortcut-buttons,
+.cash-register .cash-live-extra-grid,
+.cash-register.cash-density-compact .cash-live-extra-grid {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr))!important;
+  grid-auto-rows:max-content!important;
+  align-content:start;
+  align-items:stretch;
+  gap:9px!important;
+  padding:4px;
+  max-height:440px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.cash-register .cash-live-catalog .cash-shortcut-buttons button,
+.cash-register .cash-live-extra-grid button,
+.cash-register.cash-density-compact .cash-live-extra-grid button {
+  display:flex!important;
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:stretch;
+  box-sizing:border-box;
+  min-height:86px!important;
+  height:auto!important;
+  max-height:none!important;
+  padding:10px!important;
+  gap:4px!important;
+  font-size:13px!important;
+  line-height:1.35!important;
+  text-align:left!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  border-radius:8px;
+}
+.cash-register .cash-live-service-name,
+.cash-register .cash-live-variant-name,
+.cash-register .cash-live-price-row {
+  display:block;
+  min-width:0;
+  flex-shrink:0;
+  overflow:visible;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+.cash-register .cash-live-service-name {font-weight:650;color:#fff8ee;}
+.cash-register .cash-live-variant-name {font-weight:500;color:#d6cbb8;font-size:12px;}
+.cash-register .cash-live-price-row {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;margin-top:auto;padding-top:5px;border-top:1px solid #62503c;color:#e5c58c;}
+.cash-register .cash-live-price-row strong {font-variant-numeric:tabular-nums;font-weight:750;font-size:15px;line-height:1.35;}
+.cash-register .cash-live-price-row small {color:#d6cbb8;font-size:11px!important;line-height:1.35!important;font-weight:500;}
+@container cash-register (max-width:480px) {
+  .cash-register .cash-live-catalog .cash-shortcut-buttons,
+  .cash-register .cash-live-extra-grid,
+  .cash-register.cash-density-compact .cash-live-extra-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important;max-height:420px;gap:8px!important;}
+}

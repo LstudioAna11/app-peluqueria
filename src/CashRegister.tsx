@@ -820,8 +820,11 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
         return options.map(option => <button type="button" key={JSON.stringify([service.id,option?.id])}
           aria-pressed={selection?.serviceId === service.id && selection?.variantId === option?.id}
           onClick={() => onSelect(service,option?.id)}>
-          <span title={service.label}>{service.label}{option ? ' · ' + option.label : ''}</span>
-          <small>{cashQuickPriceLabel(option ?? service,money)}</small>
+          <span className="cash-live-service-name">{service.label}</span>
+          {option && <span className="cash-live-variant-name">{option.label}</span>}
+          <span className="cash-live-price-row"><strong>{cashQuickPriceLabel(option ?? service,money).replace(/ · confirmar$/, '')}</strong>
+            {(option ?? service).priceCents === null && <small>Confirmar</small>}
+          </span>
         </button>);
       })}
     </div>

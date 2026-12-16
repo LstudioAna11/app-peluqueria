@@ -1,0 +1,33 @@
+
+/* L'Studio Ana - live POS, presentation only. */
+.cash-register .cash-live-checkout {display:grid;gap:12px;min-width:0;}
+.cash-register .cash-live-general {grid-template-columns:minmax(230px,.8fr) minmax(0,1.65fr);grid-template-areas:"ticket catalog";align-items:start;}
+.cash-register .cash-live-general .cash-pos-main {grid-area:catalog;}
+.cash-register .cash-live-general .cash-pos-amount {grid-area:ticket;}
+.cash-register .cash-live-appointment {display:grid;grid-template-columns:minmax(245px,.9fr) minmax(0,1.5fr);align-items:start;gap:12px;min-width:0;}
+.cash-register .cash-live-appointment > :not(.cash-service-breakdown):not(.cash-live-appointment-form) {grid-column:1/-1;}
+.cash-register .cash-live-appointment-form {grid-template-columns:minmax(0,1fr);}
+.cash-register .cash-live-ticket {background:#faf5eb;color:#32271f;border:1px solid #d5c6b3;border-radius:10px;padding:14px;min-width:0;box-shadow:0 3px 12px #160e091c;display:grid;gap:10px;}
+.cash-register .cash-live-ticket h3 {color:#35281e;font-size:1.04rem;line-height:1.3;}
+.cash-register .cash-live-ticket dl {display:grid;gap:0;}
+.cash-register .cash-live-ticket dl>div {display:flex;justify-content:space-between;align-items:baseline;gap:9px;padding:8px 0;border-bottom:1px solid #dfd4c6;font-size:.86rem;}
+.cash-register .cash-live-ticket dt {min-width:0;overflow-wrap:anywhere;}
+.cash-register .cash-live-ticket dd {color:#36291e;flex:none;font-weight:650;font-variant-numeric:tabular-nums;}
+.cash-register .cash-live-ticket .cash-live-total {border-bottom:0;border-top:1px dashed #aa947c;margin-top:8px;padding:12px 0 0;font-weight:800;font-size:1rem;}
+.cash-register .cash-live-ticket .cash-live-total dd {font-size:1.45rem;}
+.cash-register .cash-live-ticket :is(.cash-live-clear,.cash-remove-addon) {background:#fffaf2;color:#583b24;border-color:#c8b7a1;min-height:32px;font-size:.75rem;padding:4px 8px;}
+.cash-register .cash-live-categories {display:flex;flex-wrap:wrap;gap:6px;}
+.cash-register .cash-live-categories button {min-height:36px;font-size:.78rem;padding:6px 10px;}
+.cash-register .cash-live-categories button[aria-pressed=true] {background:#c9a264;color:#251b12;border-color:#d6b77d;}
+.cash-register :is(.cash-live-catalog,.cash-live-extra-grid) .cash-shortcut-buttons,.cash-register .cash-live-extra-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,115px),1fr));max-height:340px;overflow:auto;align-content:start;padding:2px;}
+.cash-register :is(.cash-live-catalog,.cash-live-extra-grid) button[aria-pressed=true] {border-color:#e4c185;}
+.cash-register .cash-live-extra-grid button {display:grid;justify-items:start;text-align:left;overflow-wrap:anywhere;white-space:normal;}
+.cash-register .cash-live-appointment .cash-addon-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:7px;max-height:330px;overflow:auto;}
+.cash-register .cash-live-appointment .cash-addon-list li {display:grid;align-content:space-between;gap:8px;min-width:0;}
+.cash-register .cash-live-appointment .cash-addon-list li button {width:100%;}
+.cash-register .cash-live-appointment .cash-pos-main {gap:11px;}
+@container cash-register (max-width:660px) {
+ .cash-register .cash-live-general {grid-template-columns:minmax(0,1fr);grid-template-areas:"catalog" "ticket";}
+ .cash-register .cash-live-appointment {grid-template-columns:minmax(0,1fr);}
+ .cash-register .cash-live-categories button {min-height:44px;}
+}
