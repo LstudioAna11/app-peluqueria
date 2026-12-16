@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { studioProducts } from './studioApi';
-import type { CashQuickService } from './cashQuickServices';
+import { cashQuickPriceLabel, type CashQuickService } from './cashQuickServices';
 
 type Product = { id: string; name: string; brand: string; sku: string; price_cents: number; stock: number };
 type ProductPage = { items: Product[]; total: number; pageSize: number };
@@ -22,7 +22,7 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
   const [serviceQuery, setServiceQuery] = useState('');
   const group = (service: CashQuickService) => (service as CashQuickService & { categoryLabel?: string }).categoryLabel || 'Servicios';
   const categories = [...new Set(services.map(group))];
-  const visibleServices = services.filter(service => (!category || group(service) === category) && service.label.toLowerCase().includes(serviceQuery.trim().toLowerCase()));
+  const visibleServices = services.filter(service => (!category || group(service) === category) && (service.label.toLowerCase().includes(serviceQuery.trim().toLowerCase()) || service.variants.some(item => item.label.toLowerCase().includes(serviceQuery.trim().toLowerCase()))));
   const [serviceId, setServiceId] = useState('');
   const [variantId, setVariantId] = useState('');
   const [price, setPrice] = useState('');
@@ -104,15 +104,17 @@ export function CashAppointmentExtras({ services, lines, disabled, money, parseC
         </div>
         <label className="cash-field">Buscar servicio<input type="search" value={serviceQuery} disabled={disabled} placeholder="Nombre del servicio…" onChange={event => setServiceQuery(event.target.value)} /></label>
         <div className="cash-shortcut-buttons cash-live-extra-grid">
-          {visibleServices.map(service => <button type="button" key={service.id} disabled={disabled} aria-pressed={serviceId === service.id} onClick={() => {setServiceId(service.id);setVariantId('');setPrice('');}}>
-            <span>{service.label}</span><small>{service.variants.length ? 'Elegir variante' : service.priceCents === null ? 'Precio manual' : money(service.priceCents)}</small>
-          </button>)}
+          {visibleServices.flatMap(service => {
+            const query=serviceQuery.trim().toLowerCase();
+            const options=service.variants.length ? service.variants.filter(item => !query || service.label.toLowerCase().includes(query) || item.label.toLowerCase().includes(query)) : [undefined];
+            return options.map(option => <button type="button" key={JSON.stringify([service.id,option?.id])} disabled={disabled}
+              aria-pressed={serviceId===service.id && variantId===(option?.id ?? '')}
+              onClick={() => {setServiceId(service.id);setVariantId(option?.id ?? '');setPrice('');}}>
+              <span>{service.label}{option ? ' · '+option.label : ''}</span><small>{cashQuickPriceLabel(option ?? service,money)}</small>
+            </button>);
+          })}
         </div>
         {!visibleServices.length && <p role="status">No hay servicios que coincidan.</p>}
-        {!!selected?.variants.length && <label>Opción<select value={variantId} disabled={disabled}
-          onChange={event => { setVariantId(event.target.value); setPrice(''); }}><option value="">Selecciona una opción</option>
-          {selected.variants.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-        </select></label>}
         {selected && <p><strong>{selected.label}</strong>{variant ? ' · ' + variant.label : ''}</p>}
         {chosen && (chosen.priceCents === null ? <label>Importe confirmado (€)<input value={price} inputMode="decimal" disabled={disabled}
           placeholder="0,00" onChange={event => setPrice(event.target.value)} /></label> : <p>Precio {money(chosen.priceCents)}</p>)}

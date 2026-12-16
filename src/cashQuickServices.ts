@@ -2,8 +2,20 @@ import type { Appointment, CatalogCategory, SubService } from './App';
 import { exactPrice } from './promotionPricing';
 import { isStraighteningSupplement } from './StraighteningProduct';
 
-type QuickVariant = { id: string; label: string; priceCents: number | null };
+type QuickVariant = { id: string; label: string; priceCents: number | null; catalogPrice?: string; catalogPriceType?: SubService['priceType'] };
 export type CashQuickService = QuickVariant & { variants: QuickVariant[]; categoryId?: string; categoryLabel?: string };
+
+export function cashQuickPriceLabel(item: QuickVariant, money: (cents: number) => string): string {
+  if (item.priceCents !== null) return money(item.priceCents);
+  const raw = item.catalogPrice?.trim() || '';
+  if (!raw) return 'Precio manual';
+  const parsed = exactPrice(raw);
+  if (parsed !== null && parsed > 0 && parsed <= 999999.99) {
+    const prefix = item.catalogPriceType === 'desde' ? 'Desde ' : item.catalogPriceType === 'aprox' ? 'Aprox. ' : '';
+    return prefix + money(Math.round(parsed * 100)) + ' · confirmar';
+  }
+  return raw.slice(0, 60) + ' · confirmar';
+}
 
 export function cashQuickServices(
   catalog: CatalogCategory[], appointments: Appointment[], bookingName: (service: SubService) => string, today: string,
@@ -37,8 +49,9 @@ export function cashQuickServices(
         categoryId: categoryByService.get(service.id)?.id,
         categoryLabel: categoryByService.get(service.id)?.label,
         priceCents: priceInCents(service.price),
+        catalogPrice: service.price, catalogPriceType: service.priceType,
         variants: service.hasVariants
-          ? (service.variants ?? []).map(variant => ({ id: variant.id, label: variant.name, priceCents: priceInCents(variant.price) }))
+          ? (service.variants ?? []).map(variant => ({ id: variant.id, label: variant.name, priceCents: priceInCents(variant.price), catalogPrice: variant.price, catalogPriceType: service.priceType }))
           : [],
       };
     });

@@ -1833,7 +1833,7 @@ function StudioApp() {
         if(!catalogValuesMatch((stored.subservices||[]).map(item=>item.id),category.subservices.map(item=>item.id)))differences.push(category.title+': orden de servicios');
         if(stored.title!==category.title)differences.push(category.title+': nombre de categoría');
         for(const field of ['portalTitle','slogan','imageUrl'] as const)if((stored[field]||'')!==(category[field]||''))differences.push(category.title+': '+field);
-        const keys = ['highlightComparison', 'name', 'bookingName', 'imageUrl', 'imageIsAiPlaceholder', 'includesText', 'achievedText', 'forWhomText', 'conditionsText', 'cutAllowedIds', 'addonGroups', 'bufferMinutes', 'bizumPolicy', 'bizumAmount', 'slogan', 'tonerPolicy', 'stylingPolicy', 'tonerAllowedIds', 'stylingAllowedIds', 'tonerMessage', 'stylingMessage', 'allowCutGo', 'isCutGoService', 'isStylingService', 'isTonerService', 'requiresAssessment',"staffSupplementFor","variants","active"] as const;
+        const keys = ['highlightComparison', 'name', 'bookingName', 'imageUrl', 'imageIsAiPlaceholder', 'includesText', 'achievedText', 'forWhomText', 'conditionsText', 'cutAllowedIds', 'addonGroups', 'bufferMinutes', 'bizumPolicy', 'bizumAmount', 'slogan', 'tonerPolicy', 'stylingPolicy', 'tonerAllowedIds', 'stylingAllowedIds', 'tonerMessage', 'stylingMessage', 'allowCutGo', 'isCutGoService', 'isStylingService', 'isTonerService', 'requiresAssessment',"staffSupplementFor","variants","active","price","priceType"] as const;
         for(const service of category.subservices){
           const saved=stored.subservices?.find(item=>item.id===service.id);
           if(!saved){differences.push(bookingName(service)+': servicio no encontrado');continue;}

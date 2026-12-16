@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { attachAppointmentVoucher, currentToken, fetchVouchers, StudioApiError, studioCashRegister } from './studioApi';
 import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
-import type { CashQuickService } from './cashQuickServices';
+import { cashQuickPriceLabel, type CashQuickService } from './cashQuickServices'; // lst-cash-variant-prices-v1
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
 import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice-v1
 import CashBillingLab from './CashBillingLab'; // lst-billing-lab-2027-v1
@@ -801,7 +801,7 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
   const group = (service: CashQuickService) => (service as CashQuickService & { categoryLabel?: string }).categoryLabel || 'Servicios';
   const categories = [...new Set(services.map(group))];
   const query = normalize(serviceQuery);
-  const matching = services.filter(service => (!category || group(service) === category) && (!query || normalize(service.label).includes(query)));
+  const matching = services.filter(service => (!category || group(service) === category) && (!query || (normalize(service.label).includes(query) || service.variants.some(item => normalize(item.label).includes(query)))));
   const selected = services.find(service => service.id === selection?.serviceId);
   const variant = selected?.variants.find(item => item.id === selection?.variantId);
   return <fieldset className="cash-choice-group cash-shortcuts cash-live-catalog" disabled={disabled}>
@@ -815,21 +815,18 @@ function CashServiceShortcuts({ services, selection, disabled, onSelect }: {
       <input type="search" value={serviceQuery} placeholder="Nombre del servicio…" onChange={event => setServiceQuery(event.target.value)} />
     </label>
     <div className="cash-shortcut-buttons">
-      {matching.map(service => <button type="button" key={service.id}
-        aria-pressed={selection?.serviceId === service.id} onClick={() => onSelect(service)}>
-        <span title={service.label}>{service.label}</span>
-        <small>{service.variants.length ? 'Elegir variante' : service.priceCents === null ? 'Precio manual' : money(service.priceCents)}</small>
-      </button>)}
+      {matching.flatMap(service => {
+        const options = service.variants.length ? service.variants.filter(item => !query || normalize(service.label).includes(query) || normalize(item.label).includes(query)) : [undefined];
+        return options.map(option => <button type="button" key={JSON.stringify([service.id,option?.id])}
+          aria-pressed={selection?.serviceId === service.id && selection?.variantId === option?.id}
+          onClick={() => onSelect(service,option?.id)}>
+          <span title={service.label}>{service.label}{option ? ' · ' + option.label : ''}</span>
+          <small>{cashQuickPriceLabel(option ?? service,money)}</small>
+        </button>);
+      })}
     </div>
     {!matching.length && <p className="cash-pos-note" role="status">No hay servicios que coincidan.</p>}
-    {!!selected?.variants.length && <label className="cash-field">Variante de {selected.label}
-      <select value={selection?.variantId ?? ''} onChange={event => onSelect(selected, event.target.value || undefined)}>
-        <option value="">Elige una variante</option>
-        {selected.variants.map(item => <option key={item.id} value={item.id}>
-          {item.label}{item.priceCents === null ? '' : ' · ' + money(item.priceCents)}
-        </option>)}
-      </select>
-    </label>}
+    {selected && <p className="cash-pos-note">Seleccionado: {selected.label}{variant ? ' · ' + variant.label : ''}</p>}
     {selected && (selected.variants.length ? variant?.priceCents === null : selected.priceCents === null)
       && <p className="cash-pos-note">Introduce el precio acordado en el campo Importe.</p>}
   </fieldset>;
