@@ -71,7 +71,7 @@ export function buildDemoInvoicePdf(invoice:DemoInvoice,all:DemoInvoice[]):Uint8
     }
     y+=5;labels();
   }
-  function finish(){pages.push({ops,height:a4?841.89:Math.max(190,y+margin)});ops=[];y=margin;}
+  function finish(){pages.push({ops,height:a4?841.89:Math.max(240,y+margin)});ops=[];y=margin;}
   function space(needed:number){if(a4&&y+needed>790){finish();header(true);}}
   header();
   for(const item of invoice.lines){
@@ -92,7 +92,7 @@ export function buildDemoInvoicePdf(invoice:DemoInvoice,all:DemoInvoice[]):Uint8
   t(methods[invoice.method],margin,y);y+=lh;
   y+=4;for(const s of wrap('Sin cobro real, sin QR fiscal y sin envío a Hacienda. No usar como factura ni justificante de pago.',content,font)){t(s,margin,y);y+=lh;}
   finish();
-  const objects:string[]=['','<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  const objects:string[]=['','<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
   const pageIds:number[]=[];
   for(const page of pages){
     const f=(n:number)=>n.toFixed(2);
@@ -102,7 +102,7 @@ export function buildDemoInvoicePdf(invoice:DemoInvoice,all:DemoInvoice[]):Uint8
       return '1 w '+f(op.x)+' '+f(page.height-op.y-op.h)+' '+f(op.w)+' '+f(op.h)+' re S';
     }).join('\n')+'\n';
     const pageId=objects.length,streamId=pageId+1;pageIds.push(pageId);
-    objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+f(width)+' '+f(page.height)+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>');
+    objects.push('<< /Type /Page /Parent 2 0 R /Rotate 0 /MediaBox [0 0 '+f(width)+' '+f(page.height)+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>');
     objects.push('<< /Length '+cmds.length+' >>\nstream\n'+cmds+'endstream');
   }
   objects[2]='<< /Type /Pages /Count '+pageIds.length+' /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] >>';
