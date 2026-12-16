@@ -9,6 +9,7 @@ import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
 import type { CashQuickService } from './cashQuickServices';
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
 import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice-v1
+import CashBillingLab from './CashBillingLab'; // lst-billing-lab-2027-v1
 import './cash-register.css';
 import './cash-register-density.css'; // lst-cash-density-v1
 import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
@@ -1104,6 +1105,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   const [notice, setNotice] = useState('');
   const [ticketPreview, setTicketPreview] = useState<PrintableTicket>();
   const [practice, setPractice] = useState(false);
+  const [billingPractice,setBillingPractice]=useState(false);
   const [receiptHeader, setReceiptHeader] = useState(readReceiptHeader);
   const [receiptHeaderLoading, setReceiptHeaderLoading] = useState(true);
   const [receiptHeaderShared, setReceiptHeaderShared] = useState(false);
@@ -1491,6 +1493,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     setPaymentDraft(emptyPaymentParts);
   }
 
+  if (!appointment && billingPractice) return <CashBillingLab onExit={()=>{setBillingPractice(false);setReload(v=>v+1);}} />;
   if (!appointment && practice) return <CashPractice header={receiptHeader} onExit={() => {
     setPractice(false);
     setReload(value => value + 1);
@@ -1857,6 +1860,10 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
       aria-labelledby={cashPanelId + '-tab-settings'} hidden={cashTab !== 'settings'}>
       {!receiptHeaderLoading && <ReceiptHeaderSettings
         header={receiptHeader} shared={receiptHeaderShared} onSaved={applyReceiptHeader} />}
+      <section className="cash-card cash-settings-practice">
+        <div><h3>Facturación 2027</h3><p>Ensaya facturas, cobros y devoluciones. Facturación real y VERI*FACTU desactivados.</p></div>
+        <button type="button" disabled={blocked || receiptHeaderLoading} onClick={()=>setBillingPractice(true)}>Pruebas de facturación</button>
+      </section>
       <section className="cash-card cash-settings-practice">
         <div><h3>Practicar con Caja</h3><p>Ensaya el cobro, el ticket, la factura y el cierre sin guardar movimientos reales.</p><small>VERI*FACTU: conexión pendiente. Facturas únicamente de simulación.</small></div>
         <button type="button" disabled={blocked || receiptHeaderLoading} onClick={() => setPractice(true)}>Modo de prueba</button>
