@@ -1,0 +1,13 @@
+.lst-reservation-policy{border:1px solid #806344;border-radius:9px;padding:12px;display:grid;gap:8px;min-width:0;background:#302721;color:#fff8ee;font-size:13px}
+.lst-reservation-policy p{margin:0;line-height:1.45;color:#d6cbb8}
+.lst-reservation-policy strong{color:#e4c687;overflow-wrap:anywhere}
+.lst-reservation-policy-summary,.lst-reservation-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lst-reservation-policy .lst-reservation-active{color:#f2d18a;font-weight:650}
+.lst-reservation-policy button{border:1px solid #9a794b;border-radius:6px;padding:8px 12px;background:#3e342c;color:#fff8ee;min-height:40px;font:inherit;cursor:pointer}
+.lst-reservation-policy button:disabled{opacity:.5;cursor:default}
+.lst-reservation-policy input:not([type=checkbox]),.lst-reservation-policy select{background:#241e1a;border:1px solid #9a794b;border-radius:6px;color:#fff8ee;padding:8px;min-height:40px;font:inherit;min-width:0;box-sizing:border-box;width:100%}
+.lst-reservation-policy input[type=search]{flex:1 1 190px}
+.lst-reservation-edit{display:grid;gap:8px;padding:8px 0}
+.lst-reservation-edit label{display:grid;gap:4px;color:#d6cbb8}
+.lst-reservation-list{max-height:60vh;overflow:auto;display:grid;gap:8px}
+.lst-reservation-list article{border:1px solid #655039;border-radius:8px;padding:10px;display:grid;gap:8px}

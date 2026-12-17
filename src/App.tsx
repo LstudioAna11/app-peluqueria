@@ -2640,6 +2640,7 @@ function StudioApp() {
     let result:Awaited<ReturnType<typeof studioApi.createAppointmentOnServer>>;
     try{
       result = await studioApi.createAppointmentOnServer(token, {
+      reservationPolicyVersion:1,
       id: draft.id, clientId: bookingClientId, voucherId: draft.voucherId, voucherExpectedCents:draft.voucher?.amountCents, promotionId: draft.promotion?.promotionId, promotionOriginId: draft.promotionOrigin?.id,
       dateKey: draft.dateKey, time: draft.time, dayName: draft.dayName,
       durationMinutes: draft.durationMinutes, bookingChannel: draft.bookingChannel || (studioApi.storedRole() === 'admin' ? 'admin' : 'portal'),
@@ -4258,6 +4259,20 @@ function StudioApp() {
       finally{visualBookingBusyRef.current=false;setVisualBookingBusy(false);}
     }
     if(voucherQuote)newApp.voucher={...voucherQuote,state:'held'};
+    // lst-reservation-policy-ui-v1: check only when requesting a new booking.
+    let personalMinimum=0;
+    if(!retry&&studioApi.storedRole()==='client'){
+      const token=studioApi.currentToken();
+      if(!token){setVisualBookingError('Vuelve a entrar en tu perfil antes de reservar.');return;}
+      visualBookingBusyRef.current=true;setVisualBookingBusy(true);
+      try{
+        const policy=await studioApi.getOwnReservationPolicy(token);
+        if(studioApi.currentToken()!==token||policy.clientId!==currentClientRecord?.serverId||studioApi.storedClientId()!==policy.clientId)throw new Error('Vuelve a entrar en tu perfil antes de reservar.');
+        personalMinimum=Number(policy.minimum)||0;
+      }catch(error){setVisualBookingError(localActionError(error,'portalErrorBooking'));return;}
+      finally{visualBookingBusyRef.current=false;setVisualBookingBusy(false);}
+      if(personalMinimum>0&&!window.confirm('Esta reserva está sujeta a un anticipo. Antes de realizar el Bizum, registra la solicitud para consultar el importe definitivo y su referencia. ¿Continuar?'))return;
+    }
     const approvalReason = getApprovalReason(selectedServicesToBook, newApp.dateKey);
     const profEmp = activeEmployees.find(e => e.id === selectedProfessionalId);
     newApp.professionalId = selectedProfessionalId;
@@ -4270,7 +4285,7 @@ function StudioApp() {
       return;
     }
     const voucherDeposit=voucherQuote?.dueCents==null?serviceDepositAmount(newApp.services,newApp.durationMinutes):Math.min(serviceDepositAmount(newApp.services,newApp.durationMinutes),voucherQuote.dueCents/100);
-    if (voucherDeposit>0) {
+    if (voucherDeposit>0 && personalMinimum===0 && !retry) {
       newApp.advancePayment = createAdvancePayment(newApp.services,newApp.durationMinutes);
       newApp.advancePayment.amount=voucherDeposit;
       newApp.serviceSubcategory = newApp.serviceSubcategory.replace(/^RESERVADO/, 'PENDIENTE BIZUM');
@@ -6334,6 +6349,12 @@ function StudioApp() {
             : registeredAppointment.advancePayment?.status === 'pending'
             ? 'Tu solicitud está registrada. La cita queda pendiente de comprobar la reserva anticipada por Bizum.'
             : 'Tu cita ya está en la agenda. Puedes consultarla en Mis citas.'}</p>
+          {currentScreen!=='adminPanel'&&registeredAppointment.saturdayApproval?.status!=='pending'&&registeredAppointment.advancePayment?.status==='pending'&&<div style={{border:'1px solid #B98A3E',borderRadius:8,padding:12,marginTop:12,lineHeight:1.55}}>
+            <strong style={{color:'#E4C687'}}>{tf('bookingPayBizum',{amount:new Intl.NumberFormat(portalLocale,{style:'currency',currency:'EUR'}).format(registeredAppointment.advancePayment.amount),phone:bizConfig.bizumNumber})}</strong>
+            <p style={{margin:'8px 0'}}>{t('paymentConceptHelp')}</p><div dir="ltr" style={{overflowWrap:'anywhere'}}>{advancePaymentConcept(registeredAppointment)}</div>
+            <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(advancePaymentConcept(registeredAppointment));alert(t('copiedConcept'));}catch{alert(t('copyFailed'));}}} style={{padding:8,marginTop:8}}>{t('copyConcept')}</button>
+            <p style={{marginBottom:0,color:'#D6CBB8'}}>{t('paymentPendingExplanation')}</p>
+          </div>}
           {currentScreen==='adminPanel'&&(<p style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6 }}>WhatsApp no se envía automáticamente. El botón abre un mensaje preparado; debes pulsar «Enviar» en WhatsApp.</p>) }
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '18px' }}>
             {currentScreen!=='adminPanel'&&<button type="button" onClick={()=>{setViewApptModal(registeredAppointment);setRegisteredAppointment(null);setCurrentScreen('myAppointmentsPage');}} style={{minHeight:44,padding:'12px 16px',background:'#C49A58',color:'#29231F',border:'1px solid #C49A58',borderRadius:7,fontWeight:600,cursor:'pointer'}}>Ver mi cita</button>}{currentScreen==='adminPanel'&&(<button type="button" onClick={() => {
@@ -7037,7 +7058,7 @@ function StudioApp() {
 <button type="button" onClick={() => { setRepeatAppointmentMode(false); setRescheduleModalAppt(viewApptModal); setNewRescheduleDate(viewApptModal.dateKey); setNewRescheduleTime(viewApptModal.time); setViewApptModal(null); }} style={{ backgroundColor: '#322A25', border: '1px solid #C5A059', color: '#FFF8EE', padding: '12px 16px', borderRadius: '8px', cursor: 'pointer', minHeight: '44px', fontSize: '14px' }}>Cambiar cita</button><details className="lst-appt-more"><summary>Más acciones</summary><div>{!viewApptModal.completedAt && isActiveAppointment(viewApptModal) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
               <button type="button" disabled={adminStatusBusy||viewApptModal.lifecycleStatus==='cancelled'} onClick={() => changeAppointmentStatus(viewApptModal, 'cancelled')} style={{ padding: '10px', border: '1px solid #3A312A', color: '#C0392B', background: '#322A25', borderRadius: '6px', cursor: 'pointer' }}>{viewApptModal.lifecycleStatus === 'cancelled' ? 'Cita cancelada' : 'Cancelar cita'}</button>
 
-            </div>}{!viewApptModal.completedAt && isActiveAppointment(viewApptModal) && (<button type="button" onClick={() => changeAppointmentStatus(viewApptModal, 'no_show')} style={{ padding: '10px', border: '1px solid #C5A059', color: '#D6CBB8', background: '#322A25', borderRadius: '6px', cursor: 'pointer' }}>No presentada</button>)}
+            </div>}{!viewApptModal.completedAt && isActiveAppointment(viewApptModal) && (<button type="button" onClick={() => changeAppointmentStatus(viewApptModal, 'no_show')} style={{ padding: '10px', border: '1px solid #C5A059', color: '#D6CBB8', background: '#322A25', borderRadius: '6px', cursor: 'pointer' }}>No se presentó</button>)}
 <button disabled={deletingAppointmentId !== null} onClick={(e) => void handleDeleteAppointment(viewApptModal.id, e)} style={{ backgroundColor: '#F2DCD8', border: '1px solid #C0392B', color: '#8A2F23', padding: '8px 12px', borderRadius: '6px', fontSize: '13px', cursor: 'pointer', fontWeight: 'bold' }}>{deletingAppointmentId === viewApptModal.id ? 'Eliminando…' : 'Eliminar cita'}</button></div></details></footer></div></>) : (<ClientAppointmentDetail
             title="Mi cita"
             date={viewApptModal.dateKey.split('-').reverse().join('/')}

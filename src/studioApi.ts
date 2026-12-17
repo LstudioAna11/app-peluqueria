@@ -204,6 +204,7 @@ export const deleteTimeBlock = (token: string, id: string) =>
   call<{ ok: true }>("timeblock", { method: "DELETE", token, body: { id } });
 
 export interface ServerAppointmentInput {
+  reservationPolicyVersion?: number;
   clientNote?: string;
   waiveDeposit?: boolean;
   voucherId?: string | null;
@@ -480,3 +481,9 @@ export const imageOptimizerRequest = <T>(token:string,body:Record<string,unknown
 
 // lst-edit-family-v1
 export const saveClientFamilyOnServer=(token:string,body:{id:string;relativeId:string|null;relation:string|null;shareEmail:boolean;email:string;expectedEmail:string;expectedHolderId:string|null;expectedRelativeId:string|null;expectedRelation:string|null})=>call<{ok:true;id:string;email:string;emailHolderId:string|null;familyRelationship:string|null;relatedClientId:string|null;relatedRelationship:string|null}>('client-family-edit',{method:'PUT',token,body});
+
+// lst-reservation-policy-ui-v1
+export type ClientReservationPolicyRow = {client_id:string;no_show_count:number;last_no_show:string|null;active:boolean;amount:number|null;clear_after_visit:boolean};
+export const listReservationPolicies=(token:string)=>call<{rows:ClientReservationPolicyRow[]}>('client-reservation-policy',{token,body:{operation:'list'}});
+export const saveReservationPolicy=(token:string,value:{clientId:string;active:boolean;amountCents:number;clearAfterVisit:boolean})=>call<{ok:true}>('client-reservation-policy',{token,body:{operation:'save',...value}});
+export const getOwnReservationPolicy=(token:string)=>call<{clientId:string;minimum:number}>('client-reservation-policy',{token,body:{operation:'self'}});
