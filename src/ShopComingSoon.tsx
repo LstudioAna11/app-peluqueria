@@ -1,3 +1,4 @@
+import ShopClientOrders from './ShopClientOrders'; // lst-shop-client-orders-v1
 import React, { useId, useRef, useState } from 'react';
 import { ShoppingBag, ArrowRight, X } from 'lucide-react';
 import './shop-coming-soon.css';
@@ -72,6 +73,7 @@ export default function ShopComingSoon({ admin = false, dialogRef }: { admin?: b
           <h2 id={titleId}>L’Studio Shop</h2>
           <p>THE HAIR BEAUTY BOUTIQUE</p>
         </header>
+        {!admin && dialogRef && <ShopClientOrders />}
         <div className="lst-shop-brands">{brands.map(brand => <BrandCard key={brand.id} brand={brand}/>)}</div>
         <footer className="lst-shop-footer">
           <h3>Próximamente</h3>
