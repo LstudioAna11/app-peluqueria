@@ -46,14 +46,14 @@ export function testStock(productId:string,physical:number,orders:TestOrder[],no
  const real=Number.isSafeInteger(physical)&&physical>=0?physical:0;
  return {physical:real,reserved,sold,remaining:Math.max(0,real-reserved-sold)};
 }
-export function addTestOrder(lines:TestLine[],physical:Record<string,number>,origin:'online'|'studio'='online'):TestOrder {
+export function addTestOrder(lines:TestLine[],physical:Record<string,number>,origin:'online'|'studio'='online',payment:TestPayment='card'):TestOrder {
  const orders=readTestOrders(),now=Date.now();
  let order=createTestOrder(lines,now);
  for(const line of order.lines){
   const stock=testStock(line.id,physical[line.id],orders,now);
   if(line.qty>stock.remaining)throw Error('Existencias insuficientes en la simulación: '+line.name+'.');
  }
- if(origin==='studio')order={...order,origin:'studio',state:'collected',payment:'card'};
+ if(origin==='studio'){if(!['card','cash','bizum'].includes(payment))throw Error('Forma de pago no válida.');order={...order,origin:'studio',state:'collected',payment};}
  else order={...order,origin:'online'};
  writeTestOrders([order,...orders]);
  return order;
@@ -63,6 +63,7 @@ export function updateTestOrder(id:string,action:Parameters<typeof transitionTes
  if(index<0)throw Error('Este pedido de prueba ya no existe.');
  const next=orders.slice();next[index]=transitionTestOrder(orders[index],action,Date.now(),payment);
  writeTestOrders(next);
+ return next[index];
 }
 
-// lst-shop-virtual-stock-v1
+// lst-shop-cash-practice-v1

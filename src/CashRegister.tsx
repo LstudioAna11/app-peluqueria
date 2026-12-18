@@ -1,3 +1,5 @@
+import ShopCashPractice from './ShopCashPractice'; // lst-shop-cash-practice-v1
+import type {TestOrder,TestPayment} from './shopTestOrders';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -910,7 +912,10 @@ function CashPractice({header,onExit,services,density}:{header:ReceiptHeader;onE
   const summary:[string,number][]=[['Fondo inicial',openingCents??0],['Efectivo',totals.cash],['Tarjeta',totals.card],['Bizum',totals.bizum],['Efectivo esperado',expected]];
   if(closing){summary.push(['Efectivo contado',closing.counted],['Diferencia de efectivo',closing.counted-expected]);if(closing.terminal!==null)summary.push(['Diferencia de tarjeta',closing.terminal-totals.card]);}
   const catalogue=services.map(service=>({...service,priceCents:practiceReferenceCents(service),variants:service.variants.map(variant=>({...variant,priceCents:practiceReferenceCents(variant)}))}));
+  const [shopPracticeNotice,setShopPracticeNotice]=useState('');
   function addCatalog(item:unknown){
+    if(item&&typeof item==='object'&&(item as {kind?:string}).kind==='product'){setShopPracticeNotice('Para descontar unidades de prueba, selecciona productos desde el boton Productos y recogidas.');return;}
+    setShopPracticeNotice('');
     const line=practiceCashCatalogLine(item,crypto.randomUUID(),decimal);
     if(!line)return;
     setLines(current=>practiceCashAdd(current,line));
@@ -931,6 +936,12 @@ function CashPractice({header,onExit,services,density}:{header:ReceiptHeader;onE
     setSales(current=>[...current,{...sale,ticket_number:current.length+1}]);
     setLines([]);setEditing(null);
   }
+  function registerShopSale(order:TestOrder,payment:TestPayment){
+    const amount=order.lines.reduce((sum,line)=>sum+line.unitCents*line.qty,0);
+    const serviceReceipt:ServiceReceipt={items:order.lines.map(line=>[(line.qty>1?line.qty+' × ':'')+line.name,line.qty*line.unitCents]),total_cents:amount};
+    const sale:Movement & {method:TenderMethod}={id:order.id,recorded_at:new Date().toISOString(),kind:'sale',method:payment,amount_cents:amount,description:(order.origin==='studio'?'Venta tienda · ':'Recogida · ')+order.code,service_receipt:serviceReceipt,appointment_id:null,bank_reference:null,invoice_reference:null,refunded:false};
+    setSales(current=>current.some(item=>item.id===sale.id)?current:[...current,{...sale,ticket_number:current.length+1}]);
+  }
   function exit(){if((lines.length||sales.length)&&!window.confirm('¿Salir y descartar todos los cobros de prueba de este turno?'))return;onExit();}
   return <section className={`cash-register cash-density-${density} lst-practice-cash-unified`} aria-label="Caja de prueba">
     <section className="cash-card cash-practice-banner">
@@ -945,6 +956,8 @@ function CashPractice({header,onExit,services,density}:{header:ReceiptHeader;onE
         <div className="lst-pos-mobile-total" aria-live="polite"><strong>{amountCents===null?(lines.length?'Importe pendiente':money(0)):money(amountCents)}</strong><span>{lines.length} conceptos</span><button type="button" onClick={()=>ticket.current?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver ticket</button></div>
         <div className="lst-pos-catalog">
           <PracticeBillingCatalog services={catalogue} disabled={lines.length>=30} onAdd={addCatalog}/>
+          {shopPracticeNotice&&<p role="status" className="cash-pos-note">{shopPracticeNotice}</p>}
+          <ShopCashPractice disabled={lines.length>0} onSale={registerShopSale}/>
           {!services.length&&<p className="cash-pos-note">El catálogo de servicios no está disponible. Puedes añadir un concepto manual.</p>}
           <button type="button" disabled={lines.length>=30} onClick={addManual}>+ Añadir concepto manual</button>
           {lines.length>=30&&<p role="status">Máximo de 30 líneas por ticket.</p>}
