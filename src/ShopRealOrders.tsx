@@ -1,3 +1,4 @@
+import ShopReadyNoticePreview from './ShopReadyNoticePreview'; // lst-shop-ready-preview-v1
 import {useEffect,useRef,useState} from 'react';
 import {ClipboardList,Package,Clock3,CheckCircle2,X,RefreshCw,LockKeyhole,ShoppingBag,Mail} from 'lucide-react';
 import {currentToken,storedRole} from './studioApi';
@@ -61,5 +62,5 @@ function OrdersContent({onClose}:{onClose:()=>void}){
 }
 export default function ShopRealOrders(){
  const dialog=useRef<HTMLDialogElement>(null),[open,setOpen]=useState(false);
- return <section className="lst-realshop-entry"><div><h3><ClipboardList size={23}/> Pedidos reales</h3><p>Reservas, recogidas, avisos y devoluciones de la tienda.</p></div><button type="button" className="lst-realshop-main" onClick={()=>{dialog.current?.showModal();setOpen(true);}}>Gestionar pedidos</button><dialog className="lst-realshop-dialog" ref={dialog} aria-labelledby="lst-realshop-title" onClose={()=>setOpen(false)}>{open&&<OrdersContent onClose={()=>dialog.current?.close()}/>}</dialog></section>;
+ return <section className="lst-realshop-entry"><div><h3><ClipboardList size={23}/> Pedidos reales</h3><p>Reservas, recogidas, avisos y devoluciones de la tienda.</p></div><div className="lst-realshop-entry-actions"><ShopReadyNoticePreview /><button type="button" className="lst-realshop-main" onClick={()=>{dialog.current?.showModal();setOpen(true);}}>Gestionar pedidos</button></div><dialog className="lst-realshop-dialog" ref={dialog} aria-labelledby="lst-realshop-title" onClose={()=>setOpen(false)}>{open&&<OrdersContent onClose={()=>dialog.current?.close()}/>}</dialog></section>;
 }
