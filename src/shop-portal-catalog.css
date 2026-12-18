@@ -1,0 +1,44 @@
+.lst-portalshop{text-align:left;color:#fff8ee;display:grid;gap:14px;min-width:0}
+.lst-portalshop-top,.lst-portalshop-tools{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.lst-portalshop-top>span{font-size:12px;line-height:1.4;color:#d9bd8c;flex:1}
+.lst-portalshop-gold,.lst-portalshop-outline,.lst-portalshop-filters button,.lst-portalshop-qty button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 12px;border:1px solid #a68b58;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.lst-portalshop-gold{background:#c99e52;color:#29231f}
+.lst-portalshop-outline,.lst-portalshop-filters button,.lst-portalshop-qty button{background:#302821;color:#e4c687}
+.lst-portalshop-preview{margin:0 0 16px;width:100%}
+.lst-portalshop button:disabled{opacity:.5;cursor:default}
+.lst-portalshop-tools label{flex:1 1 200px;display:flex;align-items:center;gap:8px;padding:9px 10px;background:#211b17;border:1px solid #8e754e;border-radius:8px;color:#e4c687}
+.lst-portalshop-tools input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:#fff8ee;font:inherit}
+.lst-portalshop-filters{display:flex;gap:7px;flex-wrap:wrap}
+.lst-portalshop-filters button{min-height:35px;font-size:12px;padding:7px 10px}
+.lst-portalshop-filters button[aria-pressed=true]{background:#c99e52;color:#29231f}
+.lst-portalshop-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,245px);gap:14px;align-items:start}
+.lst-portalshop-body main{min-width:0}
+.lst-portalshop h3{margin:0 0 10px!important;color:#e4c687;font-size:17px}
+.lst-portalshop p{margin:0;line-height:1.5;color:#e2d6c3;font-size:13px}
+.lst-portalshop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.lst-portalshop-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #8e754e;border-radius:10px;background:#302821}
+.lst-portalshop-photo{position:relative;display:grid;place-items:center;aspect-ratio:1/1;background:#e8dfd0;color:#9e8058;overflow:hidden}
+.lst-portalshop-photo img{width:100%;height:100%;object-fit:contain;display:block}
+.lst-portalshop-photo>span{position:absolute;top:7px;left:7px;font-size:9px;font-weight:700;letter-spacing:.04em;background:#302821;color:#e4c687;border-radius:5px;padding:5px 6px}
+.lst-portalshop-cardinfo{display:flex;flex-direction:column;gap:5px;padding:10px;flex:1;overflow-wrap:anywhere}
+.lst-portalshop-cardinfo small,.lst-portalshop-line small{font-size:11px;color:#cdbda7}
+.lst-portalshop-cardinfo h3{font-size:14px;line-height:1.3;margin:0!important;color:#fff8ee}
+.lst-portalshop-cardinfo p{font-size:12px}
+.lst-portalshop-cardinfo strong{color:#e4c687;font-size:16px;margin-top:auto}
+.lst-portalshop-card>button{margin:0 9px 9px;min-height:40px;padding:8px;font-size:12px}
+.lst-portalshop-bag{display:grid;gap:12px;border:1px solid #8e754e;background:#211b17;border-radius:10px;padding:13px;scroll-margin-top:12px;min-width:0}
+.lst-portalshop-bag h3{display:flex;gap:8px;align-items:center;margin:0!important}
+.lst-portalshop-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding-bottom:9px;border-bottom:1px solid #6f5a3d;font-size:12px}
+.lst-portalshop-line>div:first-child{grid-column:1/-1;display:grid;gap:4px;overflow-wrap:anywhere}
+.lst-portalshop-line>strong{text-align:right;color:#e4c687;white-space:nowrap}
+.lst-portalshop-qty{display:flex;gap:5px;align-items:center}
+.lst-portalshop-qty button{padding:4px;min-height:32px;min-width:32px}
+.lst-portalshop-total{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;color:#e4c687}
+.lst-portalshop-total strong{font-size:21px}
+.lst-portalshop-pickup{display:flex;gap:9px;align-items:flex-start;color:#e4c687}
+.lst-portalshop-pickup svg{flex-shrink:0}
+.lst-portalshop-alert,.lst-portalshop-result,.lst-portalshop-empty{padding:14px;border:1px solid #92774c;border-radius:9px;color:#f0d7b0;background:#342a20;font-size:14px;line-height:1.5}
+.lst-portalshop-alert button{margin:8px 8px 0 0}
+.lst-portalshop-result{display:flex;gap:9px;align-items:flex-start;background:#294637;border-color:#528461;color:#d4f0d7}
+.lst-portalshop-empty{display:grid;gap:8px;justify-items:center;text-align:center;padding:25px 12px}
+@media(max-width:680px){.lst-portalshop-body{grid-template-columns:minmax(0,1fr)}.lst-portalshop-bag{width:auto}.lst-portalshop-grid{gap:9px}.lst-portalshop-cardinfo h3{font-size:13px}.lst-portalshop-cardinfo p{font-size:11px}}

@@ -1,3 +1,4 @@
+import ShopPortalCatalog from './ShopPortalCatalog'; // lst-shop-portal-catalog-v1
 import ShopClientOrders from './ShopClientOrders'; // lst-shop-client-orders-v1
 import React, { useId, useRef, useState } from 'react';
 import { ShoppingBag, ArrowRight, X } from 'lucide-react';
@@ -74,6 +75,7 @@ export default function ShopComingSoon({ admin = false, dialogRef }: { admin?: b
           <p>THE HAIR BEAUTY BOUTIQUE</p>
         </header>
         {!admin && dialogRef && <ShopClientOrders />}
+        <ShopPortalCatalog admin={admin} privatePortal={!!dialogRef}>
         <div className="lst-shop-brands">{brands.map(brand => <BrandCard key={brand.id} brand={brand}/>)}</div>
         <footer className="lst-shop-footer">
           <h3>Próximamente</h3>
@@ -82,6 +84,7 @@ export default function ShopComingSoon({ admin = false, dialogRef }: { admin?: b
           <p>Reserva online · Recoge y paga en el Studio</p>
           <small>Estamos preparando la tienda. Los pedidos aún no están disponibles.</small>
         </footer>
+        </ShopPortalCatalog>
       </div>
     </dialog>
   </Wrapper>;
