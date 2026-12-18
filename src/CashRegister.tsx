@@ -15,6 +15,7 @@ import './cash-register-density.css'; // lst-cash-density-v1
 import './cash-live-pos.css'; // lst-live-pos-v1
 import { buildCashBasket, readCashBasketDescription, type CashBasketLine } from './cashBasket'; // lst-cash-basket-v1
 import './cash-basket.css';
+import './cash-category-visibility.css'; // lst-cash-category-visibility-v1
 import {readCashPending,saveCashPending,clearCashPending,withCashRecoveryLock,cashRecoveryEvent,cashRecoveryStorageKey} from './cashRecovery';
 
 type Method = 'cash' | 'card' | 'bizum' | 'transfer' | 'courtesy' | 'mixed';
