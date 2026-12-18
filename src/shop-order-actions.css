@@ -1,0 +1,12 @@
+.lst-shop-action-confirm{display:grid;gap:12px;padding:14px;border:1px solid #c99e52;border-radius:9px;background:#302821;margin-top:8px}
+.lst-shop-action-confirm h4{margin:0;color:#e4c687;font-size:16px}
+.lst-shop-action-confirm p,.lst-shop-action-note{margin:0;font-size:13px;line-height:1.55;color:#e0d0b9}
+.lst-shop-action-amount{font-size:28px;color:#e4c687;line-height:1.2}
+.lst-shop-action-methods{display:flex;flex-wrap:wrap;gap:8px}
+.lst-shop-action-methods button{flex:1 1 98px;background:#261f19;color:#fff8ee;border:1px solid #8e7754;border-radius:7px;padding:10px;font:inherit;cursor:pointer}
+.lst-shop-action-methods button[aria-pressed=true]{background:#c99e52;color:#29231f;font-weight:700}
+.lst-shop-action-check,.lst-shop-action-line{display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:14px;line-height:1.4}
+.lst-shop-action-check{justify-content:flex-start}
+.lst-shop-action-check input{accent-color:#c99e52;width:20px;height:20px;flex-shrink:0}
+.lst-shop-action-line select{background:#211b16;color:#fff8ee;border:1px solid #8e7754;border-radius:6px;padding:8px}
+.lst-shop-action-result{padding:10px 12px;border:1px solid #8e7754;border-radius:8px;background:#332a21;color:#f6e1bb;font-size:14px;line-height:1.4}
