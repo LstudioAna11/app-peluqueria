@@ -1,0 +1,30 @@
+.lst-shop-entry{box-sizing:border-box;width:100%;margin:12px 0;padding:16px;border:1px solid #8e754e;border-radius:14px;background:linear-gradient(135deg,#31271f,#211b17);color:#fff8ee;text-align:left;}
+.lst-shop-intro{display:flex;align-items:center;gap:12px}
+.lst-shop-bag{display:grid;place-items:center;flex:none;width:43px;height:43px;border:1px solid #8e754e;border-radius:50%;color:#e4c687;background:#c99e5215}
+.lst-shop-intro h2{color:#e4c687!important;font:normal 23px/1.2 'Royal Hefana',Georgia,serif!important;margin:0!important}
+.lst-shop-intro p,.lst-shop-help{margin:5px 0 0!important;font-size:13px!important;line-height:1.55;color:#d6cbb8}
+.lst-shop-open{box-sizing:border-box;width:100%;display:flex;gap:10px;justify-content:center;align-items:center;min-height:48px;margin-top:13px;padding:10px 12px;border:1px solid #c49a58;border-radius:9px;background:#c49a58;color:#211b17!important;font-size:14px;font-weight:650;cursor:pointer}
+.lst-shop-open:focus-visible,.lst-shop-close:focus-visible{outline:2px solid #fff8ee;outline-offset:3px}
+.lst-shop-dialog{box-sizing:border-box;width:min(760px,calc(100% - 24px));max-width:760px;max-height:calc(100dvh - 24px);padding:0;border:1px solid #b89a65;border-radius:17px;background:#29231f;color:#fff8ee;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 80px #0009;}
+.lst-shop-dialog::backdrop{background:#0d0a08d9}
+.lst-shop-main{position:relative;padding:24px clamp(12px,4vw,36px);text-align:center;box-sizing:border-box}
+.lst-shop-close{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;border:1px solid #8e754e;border-radius:50%;background:#30271f;color:#e4c687;cursor:pointer}
+.lst-shop-heading{padding:10px 28px 20px}
+.lst-shop-heading h2{font:normal clamp(27px,6vw,46px)/1.15 'Royal Hefana',Georgia,serif!important;color:#e4c687!important;margin:0 0 8px!important}
+.lst-shop-heading p{letter-spacing:.16em;font-size:10px;line-height:1.5;color:#d6cbb8;margin:0}
+.lst-shop-brands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lst-shop-brand{min-width:0;border-radius:12px;overflow:hidden;border:1px solid #8e754e;background:#211b17}
+.lst-shop-brand-art{min-height:86px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:8px;gap:3px;box-sizing:border-box;background:linear-gradient(135deg,#c8a873,#f5e4c1)}
+.lst-shop-authentic .lst-shop-brand-art{background:linear-gradient(135deg,#e1cbb1,#fff5e3)}
+.lst-shop-blondme .lst-shop-brand-art{background:linear-gradient(135deg,#e7d5be,#e4d7e8)}
+.lst-shop-stmnt .lst-shop-brand-art{background:linear-gradient(135deg,#473b31,#b08b50)}
+.lst-shop-brand-art img{width:calc((100% - 6px)/3);min-width:0;height:100%;object-fit:contain;display:block;border-radius:6px;max-height:180px}
+.lst-shop-brand-caption{min-height:76px;padding:12px 6px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.lst-shop-brand-caption h3{margin:0!important;color:#e4c687!important;font-size:clamp(10px,2.7vw,15px)!important;font-weight:650;line-height:1.3;letter-spacing:.035em;overflow-wrap:anywhere}
+.lst-shop-brand-caption p{margin:0!important;color:#d6cbb8;font-size:12px;line-height:1.35}
+.lst-shop-footer{margin:20px auto 0;color:#d6cbb8}
+.lst-shop-footer h3{margin:0 0 8px!important;color:#e4c687!important;font:normal 29px/1.2 'Royal Hefana',Georgia,serif!important;}
+.lst-shop-footer p{margin:7px 0;line-height:1.55;font-size:14px}
+.lst-shop-collect{display:flex;align-items:center;justify-content:center;gap:7px;border-top:1px solid #8e754e;padding-top:15px;margin-top:17px;letter-spacing:.1em;color:#e4c687;font-size:14px;font-weight:600}
+.lst-shop-footer small{display:block;color:#b8aa94;font-size:12px;margin:12px 0 0}
+@media(max-width:375px){.lst-shop-brands{gap:7px}.lst-shop-brand-art{padding:4px;gap:2px}.lst-shop-brand-caption{min-height:82px;padding:8px 4px}}

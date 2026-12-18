@@ -1,3 +1,4 @@
+import ShopComingSoon from './ShopComingSoon'; // lst-shop-coming-soon-v1
 // lst-prefijos-internacionales-v1
 import PhoneField, { internationalPhone, phoneDigits, optionalPhoneValid } from './PhoneField';
 import {bookingDigest,portalSendKey,readPortalSend,writePortalSend,clearPortalSend,type PortalSendMarker} from './portalBookingRecovery';
@@ -5525,6 +5526,7 @@ function StudioApp() {
           <button type="button" onClick={()=>{setRecoveryToken('');setRecoveryOpen(true);}} style={{background:'none',border:0,color:'#E4C687',padding:'14px 4px',minHeight:44,fontSize:12,cursor:'pointer'}}>{pinRecoveryCopy(currentLang).forgot}</button>
           <div style={{ width: '34px', height: '1px', background: 'rgba(212, 175, 55, 0.5)', margin: '30px auto 20px' }} />
           <button type="button" onClick={() => setCurrentScreen('clientRegistration')} style={{ background: 'none', border: 'none', color: '#D8C29A', padding: '12px 4px', minHeight: '44px', fontSize: '12px', cursor: 'pointer', lineHeight: 1.6 }}>{t('firstTimeRegister')}</button>
+          <ShopComingSoon />
           {showInstallBanner && <p style={{ color: '#C9BCA9', fontSize: '11px', lineHeight: 1.7, margin: '16px 0 0' }}>{t('installDesc')}</p>}
         </main>
       )}
@@ -5627,6 +5629,7 @@ function StudioApp() {
             </details>
           </div>
           <AppointmentCountdown visits={clientCountdownAppointments} onView={()=>setCurrentScreen('myAppointmentsPage')} serviceName={id=>{const appointment=clientCountdownAppointments.find(item=>item.id===id);return appointment?appointmentServiceNames(appointment):'';}}/>
+          <ShopComingSoon />
           <React.Suspense fallback={null}><LazyClubClient key={currentClientRecord?.serverId||'client-club'} lang={currentLang}/></React.Suspense>
           
           <section aria-label={t('homeBook')} style={{ background: 'linear-gradient(135deg, #221D19 0%, #322A25 100%)', border: '1px solid rgba(212, 175, 55, 0.45)', borderRadius: '14px', padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
