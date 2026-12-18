@@ -1,0 +1,28 @@
+.lst-shop-orders-content{padding:clamp(12px,2.4vw,25px)}
+.lst-shop-orders-header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:18px}
+.lst-shop-orders-header h2{color:#e4c687;margin:0;font:normal clamp(23px,3vw,32px)/1.2 Georgia,serif!important}
+.lst-shop-orders-header p,.lst-shop-orders-empty{font-size:13px;line-height:1.55;color:#d6cbb8;margin:6px 0}
+.lst-shop-orders-summary,.lst-shop-orders-filters{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.lst-shop-orders-summary span{flex:1;min-width:80px;text-align:center;padding:11px 8px;border:1px solid #8e754e;background:#211b17;border-radius:8px;color:#d6cbb8;font-size:13px}
+.lst-shop-orders-summary strong{display:block;color:#e4c687;font-size:25px}
+.lst-shop-orders-filters button{min-height:44px;padding:8px 14px;border:1px solid #8e754e;border-radius:8px;background:#31271f;color:#fff8ee;font-weight:600;cursor:pointer}
+.lst-shop-orders-filters button[aria-pressed=true]{background:#c49a58;color:#211b17}
+.lst-shop-orders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:13px}
+.lst-shop-order-card{display:flex;flex-direction:column;gap:10px;padding:15px;background:#211b17;border:1px solid #8e754e;border-radius:12px;min-width:0}
+.lst-shop-order-heading{display:flex;justify-content:space-between;align-items:start;gap:7px;flex-wrap:wrap}
+.lst-shop-order-heading h3{margin:0;color:#e4c687;font:600 16px/1.3 Georgia,serif}
+.lst-shop-order-heading p{margin:4px 0 0;color:#d6cbb8;font-size:12px}
+.lst-shop-order-status{border-radius:8px;padding:6px 8px;font-size:12px;font-weight:600;color:#211b17;background:#c49a58}
+.lst-shop-order-ready,.lst-shop-order-collected{background:#a8d7aa}
+.lst-shop-order-cancelled,.lst-shop-order-expired{background:#d8aa9a}
+.lst-shop-order-lines{display:flex;flex-direction:column;gap:8px}
+.lst-shop-order-lines>div,.lst-shop-order-total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px;line-height:1.4;color:#fff8ee}
+.lst-shop-order-lines>div>span{min-width:0;overflow-wrap:anywhere}
+.lst-shop-order-lines strong{color:#e4c687;white-space:nowrap}
+.lst-shop-order-total{padding-top:10px;border-top:1px solid #8e754e}
+.lst-shop-order-total strong{font-size:22px;color:#e4c687}
+.lst-shop-order-deadline{display:flex;gap:7px;align-items:center;color:#e4c687;font-size:13px;margin:0}
+.lst-shop-order-notice{border:1px solid #70593d;background:#31271f;padding:10px;border-radius:8px;color:#d6cbb8;font-size:13px;line-height:1.5;margin:0}
+.lst-shop-order-payment{display:flex;flex-direction:column;gap:5px;color:#d6cbb8;font-size:13px}
+.lst-shop-order-payment select{border:1px solid #8e754e;background:#31271f;color:#fff8ee;border-radius:8px;padding:8px;min-height:44px}
+@media(max-width:550px){.lst-shop-orders-filters button{flex:1 1 43%}}

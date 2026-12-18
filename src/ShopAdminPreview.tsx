@@ -1,3 +1,4 @@
+import {addTestOrder} from './shopTestOrders'; // lst-shop-test-orders-v1
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBag, Search, X, Package, Plus, Minus, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { currentToken, storedRole, studioProducts } from './studioApi';
@@ -146,7 +147,7 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
           {!lines.length?<p>Añade productos para probar una reserva.</p>:lines.map(({p,qty})=><div key={p.id} className="lst-shop-preview-line"><strong>{p.name}</strong><div><span className="lst-shop-preview-qty"><button type="button" aria-label={'Quitar una unidad de '+p.name} onClick={()=>change(p,-1)}><Minus size={15}/></button><span>{qty}</span><button type="button" aria-label={'Añadir una unidad de '+p.name} disabled={qty>=p.stock} onClick={()=>change(p,1)}><Plus size={15}/></button></span><strong>{eur(p.price_cents*qty)}</strong></div></div>)}
           <div className="lst-shop-preview-total"><span>Total · {units} ud.</span><strong>{eur(total)}</strong></div>
           <p>Click & Collect · Pago en el Studio</p>
-          <button type="button" className="lst-shop-preview-add" disabled={!units} onClick={()=>setMessage('Prueba completada. No se ha registrado ningún pedido ni descontado stock.')}>Simular reserva</button>
+          <button type="button" className="lst-shop-preview-add" disabled={!units} onClick={()=>{try{const order=addTestOrder(lines.map(({p,qty})=>({id:p.id,name:p.name,brand:p.brand,unitCents:p.price_cents,qty})));setCart({});setMessage('Pedido '+order.code+' creado. Abre Pedidos de prueba en Productos para gestionarlo. No se ha descontado stock.');}catch(e){setMessage(e instanceof Error?e.message:'No se pudo crear el pedido de prueba.');}}}>Simular reserva</button>
           <button type="button" className="lst-shop-preview-button" disabled={!units} onClick={()=>{setCart({});setMessage('');}}>Vaciar carrito</button>
           {message&&<p role="status" className="lst-shop-preview-note">{message}</p>}
         </aside>
