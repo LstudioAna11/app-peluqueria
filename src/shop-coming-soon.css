@@ -28,3 +28,6 @@
 .lst-shop-collect{display:flex;align-items:center;justify-content:center;gap:7px;border-top:1px solid #8e754e;padding-top:15px;margin-top:17px;letter-spacing:.1em;color:#e4c687;font-size:14px;font-weight:600}
 .lst-shop-footer small{display:block;color:#b8aa94;font-size:12px;margin:12px 0 0}
 @media(max-width:375px){.lst-shop-brands{gap:7px}.lst-shop-brand-art{padding:4px;gap:2px}.lst-shop-brand-caption{min-height:82px;padding:8px 4px}}
+
+/* lst-shop-campaign-v2 */
+.lst-shop-brand-art{padding:0!important;gap:0;aspect-ratio:4/3;min-height:0;overflow:hidden}.lst-shop-brand-art img.lst-shop-photo{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center 60%;border-radius:0}

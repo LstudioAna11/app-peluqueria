@@ -34,10 +34,12 @@ function ProductPhoto({ path }: { path: string }) {
     onError={() => setFailed(true)} />;
 }
 
+const campaignPhotos = {"balmain":"shop-campaign/balmain.jpg","authentic":"shop-campaign/authentic.jpg","blondme":"shop-campaign/blondme.jpg","stmnt":"shop-campaign/stmnt.jpg"};
 function BrandCard({ brand }: { brand: typeof brands[number] }) {
+  const [campaignFailed, setCampaignFailed] = useState(false);
   return <article className={'lst-shop-brand lst-shop-' + brand.id}>
     <div className="lst-shop-brand-art" aria-hidden="true">
-      {brand.files.map(path => <ProductPhoto key={path} path={path}/>)}
+      {campaignFailed ? brand.files.map(path => <ProductPhoto key={path} path={path}/>) : <img className="lst-shop-photo" src={campaignPhotos[brand.id].startsWith("https:") ? campaignPhotos[brand.id] : import.meta.env.BASE_URL + campaignPhotos[brand.id]} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setCampaignFailed(true)} />}
     </div>
     <div className="lst-shop-brand-caption"><h3>{brand.name}</h3><p>{brand.desc}</p></div>
   </article>;
@@ -78,3 +80,5 @@ export default function ShopComingSoon({ admin = false }: { admin?: boolean }) {
     </dialog>
   </section>;
 }
+
+// lst-shop-campaign-v2
