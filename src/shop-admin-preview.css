@@ -47,3 +47,10 @@
 @media(max-width:720px){.lst-shop-preview-body{display:flex;flex-direction:column}.lst-shop-preview-grid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.lst-shop-preview-cart{position:static;width:100%;box-sizing:border-box}.lst-shop-preview-brands button{flex:1 1 43%}.lst-shop-preview-product{padding:8px}.lst-shop-preview-entry .lst-shop-preview-add{width:100%}}
 @media(max-width:350px){.lst-shop-preview-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.lst-shop-preview-toolbar{position:sticky;top:0;z-index:2;background:#29231f;padding:8px 0}.lst-shop-preview-toolbar .lst-shop-preview-search{flex-basis:100%}.lst-shop-preview-toolbar button{flex:1}.lst-shop-preview-cart{scroll-margin-top:115px}}
+
+/* lst-shop-settings-persistent-v1 */
+.lst-shop-save-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;padding:13px;border:1px solid #8e754e;background:#211b17;border-radius:10px}
+.lst-shop-save-bar>div{flex:1;min-width:180px;color:#e4c687;font-size:14px}
+.lst-shop-save-bar p{margin:4px 0 0;color:#d6cbb8;font-size:12px;line-height:1.5}
+.lst-shop-save-bar .lst-shop-save-status{flex-basis:100%;font-size:13px;color:#e4c687}
+@media(max-width:720px){.lst-shop-save-bar>div{flex-basis:100%}.lst-shop-save-bar button{flex:1 1 43%}.lst-shop-save-bar button.lst-shop-preview-add{flex-basis:100%}}

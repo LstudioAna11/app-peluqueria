@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ShoppingBag, Search, X, Package, Plus, Minus, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { currentToken, storedRole, studioProducts } from './studioApi';
 import './shop-admin-preview.css';
+import {readShopSettings,saveShopSettings,type ShopSettings} from './shopSettingsApi';
 
 type Product = { id: string; brand: string; name: string; microtext: string; active: boolean; price_cents: number; stock: number; imageUrl: string | null };
 type Page = { items: Product[]; total: number; pageSize: number };
@@ -37,7 +38,7 @@ async function readCatalog(token: string, cancelled: () => boolean): Promise<Pro
   throw Error('El catálogo supera el límite de esta vista de prueba.');
 }
 
-function PreviewContent({onClose}:{onClose:()=>void}) {
+function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boolean,busy:boolean)=>void}) {
   const cartRef=useRef<HTMLElement>(null);
   const [products,setProducts]=useState<Product[]>([]);
   const [brand,setBrand]=useState('');
@@ -49,19 +50,46 @@ function PreviewContent({onClose}:{onClose:()=>void}) {
   const [error,setError]=useState('');
   const [revision,setRevision]=useState(0);
   const [message,setMessage]=useState('');
+  const [settings,setSettings]=useState<ShopSettings|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [selectionStatus,setSelectionStatus]=useState('');
   useEffect(()=>{
     let cancelled=false;
     const token=currentToken();
-    setLoading(true);setError('');setProducts([]);setCart({});setMessage('');
+    setLoading(true);setError('');setProducts([]);setCart({});setMessage('');setSettings(null);setSelectionStatus('');
     if (!token || storedRole()!=='admin') {setLoading(false);setError('Accede a la intranet para consultar el catálogo.');return;}
-    readCatalog(token,()=>cancelled).then(rows=>{if(!cancelled)setProducts(rows);})
+    Promise.all([readCatalog(token,()=>cancelled),readShopSettings(token)]).then(([rows,config])=>{if(!cancelled){const allowed=new Set(config.visibleProductIds);setProducts(rows);setHidden(new Set(rows.filter(p=>!allowed.has(p.id)).map(p=>p.id)));setSettings(config);}})
       .catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:'No se pudo cargar el inventario.');})
       .finally(()=>{if(!cancelled)setLoading(false);});
     return()=>{cancelled=true;};
   },[revision]);
   const brands=[...new Set(products.map(p=>p.brand))].sort((a,b)=>a.localeCompare(b,'es'));
   const ready=products.filter(p=>available(p)&&visible(p,hidden)).length;
-  const shown=products.filter(p=>visible(p,hidden)).length;
+  const selectedIds=products.filter(p=>visible(p,hidden)).map(p=>p.id).sort();
+  const shown=selectedIds.length;
+  const dirty=!!settings&&JSON.stringify(selectedIds)!==JSON.stringify([...settings.visibleProductIds].sort());
+  useEffect(()=>{onDirty(dirty,saving);return()=>onDirty(false,false);},[dirty,saving,onDirty]);
+  function close(){if(saving)return;if(!dirty||window.confirm('Hay cambios de selección sin guardar. ¿Cerrar igualmente?'))onClose();}
+  function refresh(){if(saving)return;if(!dirty||window.confirm('¿Descartar cambios y volver a cargar la selección guardada?'))setRevision(v=>v+1);}
+  async function save(){
+    const token=currentToken();
+    if(!token||!settings||!dirty||saving)return;
+    setSaving(true);setSelectionStatus('');
+    try{
+      const updated=await saveShopSettings(token,settings.revision,selectedIds);
+      if(JSON.stringify([...updated.visibleProductIds].sort())!==JSON.stringify(selectedIds))throw Error('No se pudo verificar la selección. Actualiza el catálogo.');
+      setSettings(updated);setSelectionStatus('Selección guardada en el servidor. La tienda sigue cerrada.');
+    }catch(e){setSelectionStatus(e instanceof Error?e.message:'No se pudo guardar la selección.');}
+    finally{setSaving(false);}
+  }
+  function selectAvailable(){
+    if(saving||!settings)return;
+    setHidden(previous=>{const next=new Set(previous);for(const p of products)if(available(p))next.delete(p.id);return next;});setSelectionStatus('');
+  }
+  function hideAll(){
+    if(saving||!settings||!window.confirm('¿Ocultar todos los productos de la futura tienda? Se aplicará al guardar.'))return;
+    setHidden(new Set(products.map(p=>p.id)));setCart({});setMessage('');setSelectionStatus('');
+  }
   const q=searchText(query.trim());
   const filtered=products.filter(p=>(!brand||p.brand===brand)&&(!q||searchText(p.name+' '+p.brand).includes(q))&&(filter==='all'||(filter==='ready'?available(p)&&visible(p,hidden):visible(p,hidden))));
   const lines=products.filter(p=>available(p)&&visible(p,hidden)&&(cart[p.id]||0)>0).map(p=>({p,qty:Math.min(p.stock,cart[p.id])}));
@@ -75,24 +103,31 @@ function PreviewContent({onClose}:{onClose:()=>void}) {
     });setMessage('');
   }
   function toggle(p:Product) {
-    if(!hasPrice(p))return;
+    if(!hasPrice(p)||saving||!settings)return;
     setHidden(previous=>{const next=new Set(previous);if(next.has(p.id))next.delete(p.id);else next.add(p.id);return next;});
-    setCart(previous=>{const next={...previous};delete next[p.id];return next;});setMessage('');
+    setCart(previous=>{const next={...previous};delete next[p.id];return next;});setMessage('');setSelectionStatus('');
   }
   return <div className="lst-shop-preview-layout">
     <header className="lst-shop-preview-header">
       <div><h2 id="lst-shop-preview-title">L’Studio Shop · Catálogo</h2><p>Vista previa privada · Sin reservas ni cobros reales</p></div>
-      <button type="button" className="lst-shop-preview-icon" onClick={onClose} aria-label="Cerrar catálogo"><X size={21}/></button>
+      <button type="button" className="lst-shop-preview-icon" onClick={close} disabled={saving} aria-label="Cerrar catálogo"><X size={21}/></button>
     </header>
     <div className="lst-shop-preview-toolbar">
       <label className="lst-shop-preview-search"><Search size={18}/><input aria-label="Buscar producto" placeholder="Buscar producto o marca" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-      <button type="button" className="lst-shop-preview-button" disabled={loading} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={16}/> Actualizar</button>
+      <button type="button" className="lst-shop-preview-button" disabled={loading||saving} onClick={refresh}><RefreshCw size={16}/> Actualizar</button>
       <button type="button" className="lst-shop-preview-button" disabled={loading||!!error} onClick={()=>cartRef.current?.scrollIntoView({block:'start',behavior:'smooth'})}><ShoppingBag size={16}/> Carrito ({units})</button>
     </div>
     {loading?<p role="status" className="lst-shop-preview-note">Cargando precios y existencias del inventario…</p>:error?<p role="alert" className="lst-shop-preview-note">{error}</p>:<>
-      <div className="lst-shop-preview-counts"><span><strong>{products.length}</strong> productos</span><span><strong>{shown}</strong> visibles en prueba</span><span><strong>{ready}</strong> reservables</span></div>
+      <div className="lst-shop-preview-counts"><span><strong>{products.length}</strong> productos</span><span><strong>{shown}</strong> seleccionados</span><span><strong>{ready}</strong> reservables</span></div>
+      <div className="lst-shop-save-bar">
+        <div><strong>Selección de la tienda · {settings?.mode==='maintenance'?'En mantenimiento':'En preparación'}</strong><p>{dirty?'Cambios sin guardar':'Selección sincronizada con el servidor'}</p></div>
+        <button type="button" className="lst-shop-preview-button" disabled={saving||!settings} onClick={selectAvailable}>Seleccionar disponibles</button>
+        <button type="button" className="lst-shop-preview-button" disabled={saving||!settings||!shown} onClick={hideAll}>Ocultar todos</button>
+        <button type="button" className="lst-shop-preview-add" disabled={saving||!dirty||!settings} onClick={()=>void save()}>{saving?'Guardando…':'Guardar selección'}</button>
+        {selectionStatus&&<p role="status" className="lst-shop-save-status">{selectionStatus}</p>}
+      </div>
       <nav className="lst-shop-preview-brands" aria-label="Marcas"><button type="button" aria-pressed={!brand} onClick={()=>setBrand('')}>Todas</button>{brands.map(name=><button type="button" key={name} aria-pressed={name===brand} onClick={()=>setBrand(name)}>{name}</button>)}</nav>
-      <div className="lst-shop-preview-filters"><label>Mostrar <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">Todo el inventario</option><option value="ready">Disponibles para reservar</option><option value="preview">Visibles en esta prueba</option></select></label><span>{filtered.length} resultados</span></div>
+      <div className="lst-shop-preview-filters"><label>Mostrar <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">Todo el inventario</option><option value="ready">Disponibles para reservar</option><option value="preview">Seleccionados para tienda</option></select></label><span>{filtered.length} resultados</span></div>
       <div className="lst-shop-preview-body">
         <main className="lst-shop-preview-grid">
           {filtered.length===0&&<p>No hay productos que coincidan con el filtro.</p>}
@@ -102,7 +137,7 @@ function PreviewContent({onClose}:{onClose:()=>void}) {
             <p className="lst-shop-preview-description">{p.microtext||''}</p>
             <div className="lst-shop-preview-price">{hasPrice(p)?eur(p.price_cents):'—'}</div>
             <span className={available(p)?'lst-shop-preview-available':'lst-shop-preview-unavailable'}>{label(p)}{Number.isInteger(p.stock)&&p.stock>=0?' · '+p.stock+' ud.':''}</span></div>
-            {hasPrice(p)&&<button type="button" className="lst-shop-preview-visibility" aria-pressed={visible(p,hidden)} onClick={()=>toggle(p)}>{visible(p,hidden)?<><Eye size={16}/> Visible en prueba</>:<><EyeOff size={16}/> Oculto en prueba</>}</button>}
+            {hasPrice(p)&&<button type="button" className="lst-shop-preview-visibility" aria-pressed={visible(p,hidden)} disabled={saving||!settings} onClick={()=>toggle(p)}>{visible(p,hidden)?<><Eye size={16}/> Visible al abrir</>:<><EyeOff size={16}/> Oculto al abrir</>}</button>}
             <button type="button" className="lst-shop-preview-add" disabled={!available(p)||!visible(p,hidden)||(cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)}><Plus size={16}/> Añadir a la prueba{cart[p.id]? ' ('+cart[p.id]+')':''}</button>
           </article>)}
         </main>
@@ -117,15 +152,20 @@ function PreviewContent({onClose}:{onClose:()=>void}) {
         </aside>
       </div>
     </>}
-    <footer className="lst-shop-preview-note">Los datos se leen del inventario real. La visibilidad y el carrito de esta prueba se descartan al cerrar. Los precios, los productos y el stock se editan en el inventario habitual. La tienda pública sigue en preparación.</footer>
+    <footer className="lst-shop-preview-note">Los datos se leen del inventario real. Guarda la selección para conservarla en el servidor. El carrito sigue siendo una prueba temporal. La tienda pública sigue cerrada.</footer>
   </div>;
 }
 export default function ShopAdminPreview(){
   const dialog=useRef<HTMLDialogElement>(null);
   const [open,setOpen]=useState(false);
+  const dirtyRef=useRef(false);
+  const busyRef=useRef(false);
+  const dirtyChanged=useRef((value:boolean,busy:boolean)=>{dirtyRef.current=value;busyRef.current=busy;}).current;
   return <section className="lst-shop-preview-entry">
     <div><h3>Preparar catálogo de la tienda</h3><p>Revisa productos, marcas, precios y prueba el carrito antes de abrir.</p></div>
     <button type="button" className="lst-shop-preview-add" onClick={()=>{dialog.current?.showModal();setOpen(true);}}><ShoppingBag size={18}/> Abrir catálogo de prueba</button>
-    <dialog ref={dialog} className="lst-shop-preview-dialog" aria-labelledby="lst-shop-preview-title" onClose={()=>setOpen(false)}>{open&&<PreviewContent onClose={()=>dialog.current?.close()}/>}</dialog>
+    <dialog ref={dialog} className="lst-shop-preview-dialog" aria-labelledby="lst-shop-preview-title" onCancel={event=>{if(busyRef.current||(dirtyRef.current&&!window.confirm('Hay cambios pendientes. ¿Cerrar sin guardar?')))event.preventDefault();}} onClose={()=>{dirtyRef.current=false;busyRef.current=false;setOpen(false);}}>{open&&<PreviewContent onDirty={dirtyChanged} onClose={()=>dialog.current?.close()}/>}</dialog>
   </section>;
 }
+
+// lst-shop-settings-persistent-v1
