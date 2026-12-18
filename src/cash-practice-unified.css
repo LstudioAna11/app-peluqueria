@@ -1,0 +1,14 @@
+/* Only Cash practice, uses the same billing POS layout and catalogue. */
+.cash-register.lst-practice-cash-unified .lst-practice-cash-layout{min-width:0}
+.cash-register.lst-practice-cash-unified .lst-pos-ticket{padding:12px;gap:10px}
+.cash-register.lst-practice-cash-unified .lst-pos-ticket .lst-bill-cart-name small{display:block;margin-top:3px}
+.cash-register.lst-practice-cash-unified .lst-pos-ticket .lst-bill-cart-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-edit{grid-column:1/-1;display:grid;gap:7px;padding:8px;border-radius:6px;min-width:0}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-edit label{display:grid;gap:3px}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-edit input{width:100%;min-width:0;box-sizing:border-box}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-error{color:#8e3429;font-size:12px;line-height:1.35}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-tenders{min-width:0;border:0;padding:0}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-tenders legend{color:#634b30;font-size:12px;padding:0;margin-bottom:5px}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-tenders .lst-bill-tabs{display:flex;flex-wrap:wrap;gap:5px}
+.cash-register.lst-practice-cash-unified .lst-practice-cash-tenders button{flex:1 1 auto;min-height:40px;padding:7px 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.cash-register.lst-practice-cash-unified .lst-pos-ticket>button{width:100%;box-sizing:border-box}

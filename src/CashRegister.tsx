@@ -11,6 +11,12 @@ import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppoi
 import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice-v1
 import CashBillingLab from './CashBillingLab'; // lst-billing-lab-2027-v1
 import './cash-register.css';
+import PracticeBillingCatalog from './CashBillingCatalog';
+import { practiceCashCatalogLine, practiceCashAdd, practiceCashTotals, type PracticeCashLine } from './cashPracticeUnified';
+import { cashQuickReferenceCents as practiceReferenceCents } from './cashQuickServices';
+import './cash-billing-compact.css';
+import './cash-billing-pos.css';
+import './cash-practice-unified.css';
 import './cash-register-density.css'; // lst-cash-density-v1
 import './cash-live-pos.css'; // lst-live-pos-v1
 import { buildCashBasket, readCashBasketDescription, type CashBasketLine } from './cashBasket'; // lst-cash-basket-v1
@@ -879,126 +885,120 @@ function Keypad({ label, value, onChange, disabled }: {
   </div>;
 }
 
-function CashPractice({ header, onExit }: { header: ReceiptHeader; onExit: () => void }) {
-  const [opening, setOpening] = useState('0');
-  const [openingCents, setOpeningCents] = useState<number>();
-  const [sales, setSales] = useState<(Movement & { method: TenderMethod })[]>([]);
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
-  const [method, setMethod] = useState<TenderMethod>('card');
-  const [counted, setCounted] = useState('');
-  const [terminal, setTerminal] = useState('');
-  const [closing, setClosing] = useState<{ counted: number; terminal: number | null }>();
-  const [preview, setPreview] = useState<PrintableTicket>();
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
-
-  const totals = { cash: 0, card: 0, bizum: 0 };
-  for (const sale of sales) totals[sale.method] += sale.amount_cents;
-  const amountCents = cents(amount);
-  const countedCents = cents(counted);
-  const terminalCents = terminal.trim() ? cents(terminal) : null;
-  const expected = (openingCents ?? 0) + totals.cash;
-  const summary: [string, number][] = [
-    ['Fondo inicial', openingCents ?? 0], ['Efectivo', totals.cash], ['Tarjeta', totals.card], ['Bizum', totals.bizum],
-    ['Efectivo esperado', expected],
-  ];
-  if (closing) {
-    summary.push(['Efectivo contado', closing.counted], ['Diferencia de efectivo', closing.counted - expected]);
-    if (closing.terminal !== null) summary.push(['Diferencia de tarjeta', closing.terminal - totals.card]);
+// lst-cash-practice-unified-v1: reuse the billing catalogue, but keep the training cash ledger local.
+function CashPractice({header,onExit,services,density}:{header:ReceiptHeader;onExit:()=>void;services:CashQuickService[];density:'compact'|'normal'|'large'}){
+  const [opening,setOpening]=useState('0');
+  const [openingCents,setOpeningCents]=useState<number>();
+  const [sales,setSales]=useState<(Movement & {method:TenderMethod})[]>([]);
+  const [lines,setLines]=useState<PracticeCashLine[]>([]);
+  const [method,setMethod]=useState<TenderMethod>('card');
+  const [counted,setCounted]=useState('');
+  const [terminal,setTerminal]=useState('');
+  const [closing,setClosing]=useState<{counted:number;terminal:number|null}>();
+  const [preview,setPreview]=useState<PrintableTicket>();
+  const [editing,setEditing]=useState<string|null>(null);
+  const heading=useRef<HTMLHeadingElement>(null);
+  const ticket=useRef<HTMLDivElement>(null);
+  useEffect(()=>{heading.current?.focus();},[]);
+  const totals={cash:0,card:0,bizum:0};
+  for(const sale of sales)totals[sale.method]+=sale.amount_cents;
+  const basket=practiceCashTotals(lines,cents);
+  const amountCents=basket.total;
+  const expected=(openingCents??0)+totals.cash;
+  const countedCents=cents(counted);
+  const terminalCents=terminal.trim()?cents(terminal):null;
+  const summary:[string,number][]=[['Fondo inicial',openingCents??0],['Efectivo',totals.cash],['Tarjeta',totals.card],['Bizum',totals.bizum],['Efectivo esperado',expected]];
+  if(closing){summary.push(['Efectivo contado',closing.counted],['Diferencia de efectivo',closing.counted-expected]);if(closing.terminal!==null)summary.push(['Diferencia de tarjeta',closing.terminal-totals.card]);}
+  const catalogue=services.map(service=>({...service,priceCents:practiceReferenceCents(service),variants:service.variants.map(variant=>({...variant,priceCents:practiceReferenceCents(variant)}))}));
+  function addCatalog(item:unknown){
+    const line=practiceCashCatalogLine(item,crypto.randomUUID(),decimal);
+    if(!line)return;
+    setLines(current=>practiceCashAdd(current,line));
+    if(!line.unit)setEditing(line.key);
   }
-
-  return <section className="cash-register" aria-label="Caja de prueba">
+  function addManual(){
+    if(lines.length>=30)return;
+    const line:PracticeCashLine={key:crypto.randomUUID(),identity:null,label:'',unit:'',quantity:1};
+    setLines(current=>current.length<30?[...current,line]:current);setEditing(line.key);
+  }
+  function patch(key:string,change:Partial<Pick<PracticeCashLine,'unit'|'label'|'quantity'>>){setLines(current=>current.map(line=>line.key===key?{...line,...change}:line));}
+  function remove(key:string){setLines(current=>current.filter(line=>line.key!==key));setEditing(current=>current===key?null:current);}
+  function register(){
+    if(!basket.items||amountCents===null||basket.error||closing||openingCents===undefined)return;
+    const serviceReceipt:ServiceReceipt={items:basket.items.map(item=>[item.label,item.total]),total_cents:amountCents};
+    const sale:Movement & {method:TenderMethod}={id:crypto.randomUUID(),recorded_at:new Date().toISOString(),kind:'sale',method,amount_cents:amountCents,
+      description:basket.items.map(item=>item.label).join(' + '),service_receipt:serviceReceipt,appointment_id:null,bank_reference:null,invoice_reference:null,refunded:false};
+    setSales(current=>[...current,{...sale,ticket_number:current.length+1}]);
+    setLines([]);setEditing(null);
+  }
+  function exit(){if((lines.length||sales.length)&&!window.confirm('¿Salir y descartar todos los cobros de prueba de este turno?'))return;onExit();}
+  return <section className={`cash-register cash-density-${density} lst-practice-cash-unified`} aria-label="Caja de prueba">
     <section className="cash-card cash-practice-banner">
-      <div>
-        <h2 ref={heading} tabIndex={-1}>Modo de prueba</h2>
-        <p>Simula aquí los cobros sin usar dinero ni el datáfono. Al salir se descarta la prueba.</p>
-      </div>
-      <button type="button" onClick={onExit}>Salir del modo de prueba</button>
+      <div><h2 ref={heading} tabIndex={-1}>Modo de prueba</h2><p>Simula cobros y cierres. No se cobra dinero ni se modifica el stock.</p></div>
+      <button type="button" onClick={exit}>Salir del modo de prueba</button>
     </section>
-    {openingCents === undefined ? <form className="cash-card cash-opening" onSubmit={event => {
-      event.preventDefault();
-      const value = cents(opening);
-      if (value !== null) setOpeningCents(value);
-    }}>
-      <div><h3>Abrir turno de prueba</h3></div>
-      <Amount label="Fondo inicial de prueba (€)" value={opening} onChange={event => setOpening(event.target.value)} />
-      <button className="cash-primary" disabled={cents(opening) === null}>Abrir caja de prueba</button>
-    </form> : <>
-      {!closing && <form className="cash-card" onSubmit={event => {
-        event.preventDefault();
-        if (amountCents === null || amountCents < 1) return;
-        const sale = {
-          id: crypto.randomUUID(), recorded_at: new Date().toISOString(), kind: 'sale' as const, method,
-          amount_cents: amountCents, description: description.trim() || 'Servicio de prueba',
-          appointment_id: null, bank_reference: null, invoice_reference: null, refunded: false,
-        };
-        setSales(current => [...current, { ...sale, ticket_number: current.length + 1 }]);
-        setAmount('');
-        setDescription('');
-      }}>
-        <h3>Simular un cobro</h3>
-        <div className="cash-pos">
-          <div className="cash-pos-main">
-            <label className="cash-field">Concepto de prueba
-              <input maxLength={200} placeholder="Servicio de prueba" value={description} onChange={event => setDescription(event.target.value)} />
-            </label>
-            <fieldset className="cash-choice-group">
-              <legend>Método de pago simulado</legend>
-              <div className="cash-method-buttons">
-                {methodButtons.map(({ value, Icon }) => <label key={value} className="cash-choice cash-method">
-                  <input type="radio" name="practice-payment-method" value={value} checked={method === value} onChange={() => setMethod(value)} />
-                  <Icon size={19} aria-hidden="true" />{methods[value]}
-                </label>)}
-              </div>
-            </fieldset>
-          </div>
-          <div className="cash-pos-amount">
-            <Keypad label="Importe de prueba" value={amount} onChange={setAmount} disabled={false} />
-            <button className="cash-primary" disabled={amountCents === null || amountCents < 1}>Registrar cobro de prueba</button>
-          </div>
+    {openingCents===undefined?<form className="cash-card cash-opening" onSubmit={event=>{event.preventDefault();const value=cents(opening);if(value!==null)setOpeningCents(value);}}>
+      <div><h3>Abrir turno de prueba</h3></div><Amount label="Fondo inicial de prueba (€)" value={opening} onChange={event=>setOpening(event.target.value)}/>
+      <button type="submit" className="cash-primary" disabled={cents(opening)===null}>Abrir caja de prueba</button>
+    </form>:<>
+      {!closing&&<section className="cash-card lst-pos-layout lst-practice-cash-layout">
+        <div className="lst-pos-mobile-total" aria-live="polite"><strong>{amountCents===null?(lines.length?'Importe pendiente':money(0)):money(amountCents)}</strong><span>{lines.length} conceptos</span><button type="button" onClick={()=>ticket.current?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver ticket</button></div>
+        <div className="lst-pos-catalog">
+          <PracticeBillingCatalog services={catalogue} disabled={lines.length>=30} onAdd={addCatalog}/>
+          {!services.length&&<p className="cash-pos-note">El catálogo de servicios no está disponible. Puedes añadir un concepto manual.</p>}
+          <button type="button" disabled={lines.length>=30} onClick={addManual}>+ Añadir concepto manual</button>
+          {lines.length>=30&&<p role="status">Máximo de 30 líneas por ticket.</p>}
         </div>
-      </form>}
-      {!!sales.length && <section className="cash-card">
-        <h3>Tickets de prueba</h3>
-        <ul className="cash-movements">
-          {[...sales].reverse().map(sale => <li key={sale.id}>
-            <div className="cash-movement-line">
-              <div className="cash-movement-info">
-                <strong>{sale.description}</strong>
-                <small>PRUEBA-{sale.ticket_number} · {methods[sale.method]}</small>
-              </div>
-              <strong className="cash-movement-amount">{money(sale.amount_cents)}</strong>
+        <div className="lst-pos-ticket" ref={ticket} aria-label="Ticket de prueba">
+          <div className="cash-section-heading"><h3>Ticket de prueba</h3><span>{lines.reduce((sum,line)=>sum+line.quantity,0)} uds.</span></div>
+          {!lines.length&&<p className="cash-pos-note">Pulsa un servicio o producto para añadirlo al ticket.</p>}
+          <div className="lst-bill-cart">
+            {lines.map(line=>{
+              const unit=cents(line.unit);const complete=unit!==null&&unit>0&&line.label.trim();
+              return <article className="lst-bill-cart-row" key={line.key}>
+                <span className="lst-bill-cart-name">{line.label||'Concepto manual'}<small> · {line.quantity} × {unit===null?'Importe pendiente':money(unit)}</small></span>
+                <strong className="lst-bill-cart-total">{complete?money(unit!*line.quantity):'—'}</strong>
+                <div className="lst-bill-cart-actions">
+                  <button type="button" aria-label={'Reducir cantidad de '+(line.label||'concepto')} disabled={line.quantity<=1} onClick={()=>patch(line.key,{quantity:line.quantity-1})}>−</button>
+                  <span>{line.quantity}</span><button type="button" aria-label={'Aumentar cantidad de '+(line.label||'concepto')} disabled={line.quantity>=99} onClick={()=>patch(line.key,{quantity:line.quantity+1})}>+</button>
+                  <button type="button" onClick={()=>setEditing(current=>current===line.key?null:line.key)}>Editar</button>
+                  <button type="button" aria-label={'Quitar '+(line.label||'concepto')} onClick={()=>remove(line.key)}>Quitar</button>
+                </div>
+                {editing===line.key&&<div className="lst-bill-edit lst-practice-cash-edit">
+                  <label>Concepto<input value={line.label} maxLength={180} placeholder="Nombre del concepto" onChange={event=>patch(line.key,{label:event.target.value})}/></label>
+                  <label>PVP por unidad (€)<input value={line.unit} inputMode="decimal" maxLength={9} placeholder="0,00" onChange={event=>patch(line.key,{unit:event.target.value})}/></label>
+                  <button type="button" onClick={()=>setEditing(null)}>Aceptar</button>
+                </div>}
+              </article>;
+            })}
+          </div>
+          <dl className="cash-summary"><div aria-live="polite"><dt>Total de prueba</dt><dd>{amountCents===null?(lines.length?'—':money(0)):money(amountCents)}</dd></div></dl>
+          {!!lines.length&&basket.error&&<p role="status" className="lst-practice-cash-error">{basket.error}</p>}
+          <fieldset className="cash-choice-group lst-practice-cash-tenders">
+            <legend>Método de pago simulado</legend>
+            <div className="lst-bill-tabs" role="group" aria-label="Método de pago simulado">
+              {methodButtons.map(({value,Icon})=><button type="button" key={value} aria-pressed={method===value} onClick={()=>setMethod(value)}><Icon size={16} aria-hidden="true"/>{methods[value]}</button>)}
             </div>
-            <div className="cash-actions">
-              <button type="button" aria-haspopup="dialog" onClick={() => setPreview(movementTicket(sale, header, true))}>Vista previa</button>
-            </div>
-            <CashInvoicePractice sale={sale} initialVat={header.vatRate} />
-          </li>)}
-        </ul>
+          </fieldset>
+          <button type="button" className="cash-primary" disabled={amountCents===null||!!basket.error} onClick={register}>Cobrar de prueba{amountCents===null?'':' · '+money(amountCents)}</button>
+          {!!lines.length&&<button type="button" onClick={()=>{if(window.confirm('¿Vaciar el ticket de prueba?')){setLines([]);setEditing(null);}}}>Vaciar ticket</button>}
+          {!!sales.length&&<div className="lst-pos-last"><small>Último ticket · PRUEBA-{sales[sales.length-1].ticket_number}</small><div className="cash-actions"><button type="button" onClick={()=>setPreview(movementTicket(sales[sales.length-1],header,true))}>Ver / imprimir ticket</button></div></div>}
+        </div>
       </section>}
+      {!!sales.length&&<section className="cash-card"><h3>Tickets de prueba</h3><ul className="cash-movements">
+        {[...sales].reverse().map(sale=><li key={sale.id}><div className="cash-movement-line"><div className="cash-movement-info"><strong>{sale.description}</strong><small>PRUEBA-{sale.ticket_number} · {methods[sale.method]}</small></div><strong className="cash-movement-amount">{money(sale.amount_cents)}</strong></div><div className="cash-actions"><button type="button" aria-haspopup="dialog" onClick={()=>setPreview(movementTicket(sale,header,true))}>Vista previa</button></div></li>)}
+      </ul></section>}
       <section className="cash-card">
-        <h3>{closing ? 'Cierre de prueba realizado' : 'Cierre de prueba'}</h3>
-        <dl className="cash-summary">{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{money(value)}</dd></div>)}</dl>
-        {closing ? <button type="button" aria-haspopup="dialog" onClick={() => setPreview(closingTicket(header, openingCents, totals, true))}>
-          Vista previa del cierre de prueba
-        </button> : <form className="cash-form" onSubmit={event => {
-          event.preventDefault();
-          if (countedCents !== null && (!terminal.trim() || terminalCents !== null)) setClosing({ counted: countedCents, terminal: terminalCents });
-        }}>
-          <div>
-            <Amount label="Efectivo contado de prueba (€)" value={counted} onChange={event => setCounted(event.target.value)} />
-            {countedCents !== null && <p className="cash-pos-note">Diferencia de efectivo {money(countedCents - expected)}</p>}
-          </div>
-          <div>
-            <Amount label="Total simulado del datáfono (€)" required={false} value={terminal} onChange={event => setTerminal(event.target.value)} />
-            {terminalCents !== null && <p className="cash-pos-note">Diferencia de tarjeta {money(terminalCents - totals.card)}</p>}
-          </div>
-          <button className="cash-primary" disabled={countedCents === null || (!!terminal.trim() && terminalCents === null)}>Cerrar caja de prueba</button>
+        <h3>{closing?'Cierre de prueba realizado':'Cierre de prueba'}</h3>
+        <dl className="cash-summary">{summary.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{money(value)}</dd></div>)}</dl>
+        {closing?<button type="button" aria-haspopup="dialog" onClick={()=>setPreview(closingTicket(header,openingCents,totals,true))}>Vista previa del cierre de prueba</button>:<form className="cash-form" onSubmit={event=>{event.preventDefault();if(countedCents===null||(terminal.trim()&&terminalCents===null))return;if(lines.length&&!window.confirm('¿Cerrar caja y descartar el ticket de prueba pendiente?'))return;setLines([]);setEditing(null);setClosing({counted:countedCents,terminal:terminalCents});}}>
+          <div><Amount label="Efectivo contado de prueba (€)" value={counted} onChange={event=>setCounted(event.target.value)}/>{countedCents!==null&&<p className="cash-pos-note">Diferencia de efectivo {money(countedCents-expected)}</p>}</div>
+          <div><Amount label="Total simulado del datáfono (€)" required={false} value={terminal} onChange={event=>setTerminal(event.target.value)}/>{terminalCents!==null&&<p className="cash-pos-note">Diferencia de tarjeta {money(terminalCents-totals.card)}</p>}</div>
+          <button type="submit" className="cash-primary" disabled={countedCents===null|| (!!terminal.trim()&&terminalCents===null)}>Cerrar caja de prueba</button>
         </form>}
       </section>
     </>}
-    {preview && <TicketPreview ticket={preview} onClose={() => setPreview(undefined)} />}
+    {preview&&<TicketPreview ticket={preview} onClose={()=>setPreview(undefined)}/>}
   </section>;
 }
 
@@ -1516,7 +1516,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   }
 
   if (!appointment && billingPractice) return <CashBillingLab receiptLogo={receiptHeader.logo} services={quickServices} onExit={()=>{setBillingPractice(false);setReload(v=>v+1);}} />;
-  if (!appointment && practice) return <CashPractice header={receiptHeader} onExit={() => {
+  if (!appointment && practice) return <CashPractice header={receiptHeader} services={quickServices} density={density} onExit={() => {
     setPractice(false);
     setReload(value => value + 1);
   }} />;
