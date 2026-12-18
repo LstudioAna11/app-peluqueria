@@ -1,6 +1,6 @@
 import {addTestOrder,readTestOrders,testStock,TEST_EVENT,type TestOrder} from './shopTestOrders'; // lst-shop-test-orders-v1
 import { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, Search, X, Package, Plus, Minus, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { ShoppingBag, Search, X, Package, Plus, Minus, RefreshCw, Eye, EyeOff, Star } from 'lucide-react';
 import { currentToken, storedRole, studioProducts } from './studioApi';
 import './shop-admin-preview.css';
 import {readShopSettings,saveShopSettings,type ShopSettings} from './shopSettingsApi';
@@ -53,8 +53,9 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
   },[]);
   const [brand,setBrand]=useState('');
   const [query,setQuery]=useState('');
-  const [filter,setFilter]=useState<'all'|'ready'|'preview'>('all');
+  const [filter,setFilter]=useState<'all'|'ready'|'preview'|'best'>('all');
   const [hidden,setHidden]=useState<Set<string>>(new Set());
+  const [best,setBest]=useState<string[]>([]);
   const [cart,setCart]=useState<Record<string,number>>({});
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
@@ -68,7 +69,7 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     const token=currentToken();
     setLoading(true);setError('');setProducts([]);setCart({});setMessage('');setSettings(null);setSelectionStatus('');
     if (!token || storedRole()!=='admin') {setLoading(false);setError('Accede a la intranet para consultar el catálogo.');return;}
-    Promise.all([readCatalog(token,()=>cancelled),readShopSettings(token)]).then(([rows,config])=>{if(!cancelled){const allowed=new Set(config.visibleProductIds);setProducts(rows);setHidden(new Set(rows.filter(p=>!allowed.has(p.id)).map(p=>p.id)));setSettings(config);}})
+    Promise.all([readCatalog(token,()=>cancelled),readShopSettings(token)]).then(([rows,config])=>{if(!cancelled){const allowed=new Set(config.visibleProductIds);setProducts(rows);setHidden(new Set(rows.filter(p=>!allowed.has(p.id)).map(p=>p.id)));setSettings(config);setBest(config.bestSellerIds);}})
       .catch(e=>{if(!cancelled)setError(e instanceof Error?e.message:'No se pudo cargar el inventario.');})
       .finally(()=>{if(!cancelled)setLoading(false);});
     return()=>{cancelled=true;};
@@ -79,7 +80,9 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
   const ready=products.filter(canReserve).length;
   const selectedIds=products.filter(p=>visible(p,hidden)).map(p=>p.id).sort();
   const shown=selectedIds.length;
-  const dirty=!!settings&&JSON.stringify(selectedIds)!==JSON.stringify([...settings.visibleProductIds].sort());
+  const bestIds=best.filter(id=>selectedIds.includes(id));
+  const bestProducts=bestIds.map(id=>products.find(p=>p.id===id)).filter((p):p is Product=>!!p);
+  const dirty=!!settings&&(JSON.stringify(selectedIds)!==JSON.stringify([...settings.visibleProductIds].sort())||JSON.stringify(bestIds)!==JSON.stringify(settings.bestSellerIds));
   useEffect(()=>{onDirty(dirty,saving);return()=>onDirty(false,false);},[dirty,saving,onDirty]);
   function close(){if(saving)return;if(!dirty||window.confirm('Hay cambios de selección sin guardar. ¿Cerrar igualmente?'))onClose();}
   function refresh(){if(saving)return;if(!dirty||window.confirm('¿Descartar cambios y volver a cargar la selección guardada?'))setRevision(v=>v+1);}
@@ -88,9 +91,9 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     if(!token||!settings||!dirty||saving)return;
     setSaving(true);setSelectionStatus('');
     try{
-      const updated=await saveShopSettings(token,settings.revision,selectedIds);
-      if(JSON.stringify([...updated.visibleProductIds].sort())!==JSON.stringify(selectedIds))throw Error('No se pudo verificar la selección. Actualiza el catálogo.');
-      setSettings(updated);setSelectionStatus('Selección guardada en el servidor. La tienda sigue cerrada.');
+      const updated=await saveShopSettings(token,settings.revision,selectedIds,bestIds);
+      if(JSON.stringify([...updated.visibleProductIds].sort())!==JSON.stringify(selectedIds)||JSON.stringify(updated.bestSellerIds)!==JSON.stringify(bestIds))throw Error('No se pudo verificar la selección. Actualiza el catálogo.');
+      setSettings(updated);setBest(updated.bestSellerIds);setSelectionStatus('Selección guardada en el servidor. La tienda sigue cerrada.');
     }catch(e){setSelectionStatus(e instanceof Error?e.message:'No se pudo guardar la selección.');}
     finally{setSaving(false);}
   }
@@ -100,10 +103,10 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
   }
   function hideAll(){
     if(saving||!settings||!window.confirm('¿Ocultar todos los productos de la futura tienda? Se aplicará al guardar.'))return;
-    setHidden(new Set(products.map(p=>p.id)));setCart({});setMessage('');setSelectionStatus('');
+    setHidden(new Set(products.map(p=>p.id)));setBest([]);setCart({});setMessage('');setSelectionStatus('');
   }
   const q=searchText(query.trim());
-  const filtered=products.filter(p=>(!brand||p.brand===brand)&&(!q||searchText(p.name+' '+p.brand).includes(q))&&(filter==='all'||(filter==='ready'?canReserve(p):visible(p,hidden))));
+  const filtered=products.filter(p=>(filter!=='best'||bestIds.includes(p.id))&&(!brand||p.brand===brand)&&(!q||searchText(p.name+' '+p.brand).includes(q))&&(filter==='all'||filter==='best'||(filter==='ready'?canReserve(p):visible(p,hidden))));
   const lines=products.filter(p=>canReserve(p)&&(cart[p.id]||0)>0).map(p=>({p,qty:Math.min(virtual(p).remaining,cart[p.id])}));
   const total=lines.reduce((sum,line)=>sum+line.p.price_cents*line.qty,0);
   const units=lines.reduce((sum,line)=>sum+line.qty,0);
@@ -114,8 +117,14 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
       if(qty)next[p.id]=qty;else delete next[p.id];return next;
     });setMessage('');
   }
+  function toggleBest(p:Product){
+    if(saving||!settings||!visible(p,hidden))return;
+    setBest(current=>current.includes(p.id)?current.filter(id=>id!==p.id):current.filter(id=>selectedIds.includes(id)).length<12?[...current.filter(id=>selectedIds.includes(id)),p.id]:current);
+    setSelectionStatus('');
+  }
   function toggle(p:Product) {
     if(!hasPrice(p)||saving||!settings)return;
+    if(visible(p,hidden))setBest(current=>current.filter(id=>id!==p.id));
     setHidden(previous=>{const next=new Set(previous);if(next.has(p.id))next.delete(p.id);else next.add(p.id);return next;});
     setCart(previous=>{const next={...previous};delete next[p.id];return next;});setMessage('');setSelectionStatus('');
   }
@@ -145,8 +154,13 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
         <button type="button" className="lst-shop-preview-add" disabled={saving||!dirty||!settings} onClick={()=>void save()}>{saving?'Guardando…':'Guardar selección'}</button>
         {selectionStatus&&<p role="status" className="lst-shop-save-status">{selectionStatus}</p>}
       </div>
+      <section aria-label="Best Sellers" style={{border:'1px solid #9a7a48',borderRadius:12,padding:14,margin:'12px 0',background:'#2b241e'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><div><h3 style={{color:'#E4C687',margin:'0 0 4px',fontSize:22,fontFamily:'Georgia,serif',fontWeight:400}}>Best Sellers</h3><p style={{margin:0,color:'#D6CBB8',fontSize:13}}>Los favoritos del Studio · {bestIds.length}/12 seleccionados</p></div><button type="button" className="lst-shop-preview-button" onClick={()=>{setFilter('best');setBrand('');setQuery('');}}>Ver selección</button></div>
+        {bestProducts.length===0?<p style={{color:'#D6CBB8',fontSize:13}}>Marca la estrella en los productos visibles que quieras destacar. Se guardarán junto con la selección de tienda.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginTop:12}}>{bestProducts.map(p=><article key={p.id} style={{padding:9,border:'1px solid #6f5b42',borderRadius:9,minWidth:0,background:'#211c18'}}><div style={{height:112,display:'grid',placeItems:'center',background:'#f4ede3',borderRadius:6,overflow:'hidden'}}>{p.imageUrl?<img src={p.imageUrl} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'contain'}}/>:<Package size={28} color="#6f5b42"/>}</div><p style={{margin:'8px 0 2px',fontSize:11,color:'#D6CBB8'}}>{p.brand}</p><strong style={{display:'block',fontSize:13,overflowWrap:'anywhere'}}>{p.name}</strong><p style={{color:'#E4C687',margin:'5px 0',fontSize:14}}>{eur(p.price_cents)}</p><button type="button" className="lst-shop-preview-button" disabled={saving} onClick={()=>toggleBest(p)} aria-label={'Quitar de Best Sellers: '+p.name}>Quitar</button></article>)}</div>}
+        <p style={{margin:'10px 0 0',color:'#D6CBB8',fontSize:12}}>Vista previa privada. Los destacados no se publicarán hasta la apertura.</p>
+      </section>
       <nav className="lst-shop-preview-brands" aria-label="Marcas"><button type="button" aria-pressed={!brand} onClick={()=>setBrand('')}>Todas</button>{brands.map(name=><button type="button" key={name} aria-pressed={name===brand} onClick={()=>setBrand(name)}>{name}</button>)}</nav>
-      <div className="lst-shop-preview-filters"><label>Mostrar <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">Todo el inventario</option><option value="ready">Disponibles para reservar</option><option value="preview">Seleccionados para tienda</option></select></label><span>{filtered.length} resultados</span></div>
+      <div className="lst-shop-preview-filters"><label>Mostrar <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">Todo el inventario</option><option value="ready">Disponibles para reservar</option><option value="preview">Seleccionados para tienda</option><option value="best">Best Sellers</option></select></label><span>{filtered.length} resultados</span></div>
       <div className="lst-shop-preview-body">
         <main className="lst-shop-preview-grid">
           {filtered.length===0&&<p>No hay productos que coincidan con el filtro.</p>}
@@ -157,6 +171,7 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
             <div className="lst-shop-preview-price">{hasPrice(p)?eur(p.price_cents):'—'}</div>
             <span className={available(p)?'lst-shop-preview-available':'lst-shop-preview-unavailable'}>{label(p)}{Number.isInteger(p.stock)&&p.stock>=0?' · '+p.stock+' ud. reales':''}</span><div className="lst-shop-virtual-stock"><strong>{virtual(p).remaining} disponibles en prueba</strong>{virtual(p).reserved} reservadas · {virtual(p).sold} vendidas en prueba</div></div>
             {hasPrice(p)&&<button type="button" className="lst-shop-preview-visibility" aria-pressed={visible(p,hidden)} disabled={saving||!settings} onClick={()=>toggle(p)}>{visible(p,hidden)?<><Eye size={16}/> Visible al abrir</>:<><EyeOff size={16}/> Oculto al abrir</>}</button>}
+            <button type="button" className="lst-shop-preview-visibility" aria-pressed={bestIds.includes(p.id)} disabled={saving||!settings||!visible(p,hidden)||(!bestIds.includes(p.id)&&bestIds.length>=12)} onClick={()=>toggleBest(p)} style={bestIds.includes(p.id)?{color:"#E4C687",borderColor:"#C49A58",background:"#3d2e1d"}:undefined}><Star size={16} fill={bestIds.includes(p.id)?"currentColor":"none"}/>{bestIds.includes(p.id)?"Best Seller":!visible(p,hidden)?"Haz visible primero":"Marcar Best Seller"}</button>
             <button type="button" className="lst-shop-preview-add" disabled={!canReserve(p)||(cart[p.id]||0)>=virtual(p).remaining} onClick={()=>change(p,1)}><Plus size={16}/> Añadir a la prueba{cart[p.id]? ' ('+cart[p.id]+')':''}</button>
           </article>)}
         </main>
@@ -191,3 +206,5 @@ export default function ShopAdminPreview(){
 // lst-shop-settings-persistent-v1
 
 // lst-shop-virtual-stock-v1
+
+// lst-shop-best-sellers-v1
