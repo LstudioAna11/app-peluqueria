@@ -1,7 +1,7 @@
 export type TestState='pending'|'preparing'|'ready'|'collected'|'cancelled'|'expired';
 export type TestPayment='card'|'cash'|'bizum';
 export type TestLine={id:string;name:string;brand:string;unitCents:number;qty:number};
-export type TestOrder={id:string;code:string;createdAt:number;updatedAt:number;state:TestState;lines:TestLine[];readyAt?:number;expiresAt?:number;payment?:TestPayment;simulatedExpiry?:boolean};
+export type TestOrder={id:string;code:string;createdAt:number;updatedAt:number;state:TestState;lines:TestLine[];readyAt?:number;expiresAt?:number;payment?:TestPayment;simulatedExpiry?:boolean;origin?:'studio'|'online'};
 export const TEST_WINDOW_MS=48*60*60*1000;
 const KEY='lst.shop.test-orders.v1';
 export const TEST_EVENT='lst-shop-test-orders-change';
@@ -35,9 +35,27 @@ export function writeTestOrders(orders:TestOrder[]){
  localStorage.setItem(KEY,JSON.stringify(orders));
  window.dispatchEvent(new Event(TEST_EVENT));
 }
-export function addTestOrder(lines:TestLine[]):TestOrder {
- const order=createTestOrder(lines);
- writeTestOrders([order,...readTestOrders()]);
+export function testStock(productId:string,physical:number,orders:TestOrder[],now=Date.now()){
+ let reserved=0,sold=0;
+ for(const order of orders){
+  const state=effectiveTestState(order,now);
+  const qty=order.lines.filter(line=>line.id===productId).reduce((sum,line)=>sum+line.qty,0);
+  if(['pending','preparing','ready'].includes(state))reserved+=qty;
+  if(state==='collected')sold+=qty;
+ }
+ const real=Number.isSafeInteger(physical)&&physical>=0?physical:0;
+ return {physical:real,reserved,sold,remaining:Math.max(0,real-reserved-sold)};
+}
+export function addTestOrder(lines:TestLine[],physical:Record<string,number>,origin:'online'|'studio'='online'):TestOrder {
+ const orders=readTestOrders(),now=Date.now();
+ let order=createTestOrder(lines,now);
+ for(const line of order.lines){
+  const stock=testStock(line.id,physical[line.id],orders,now);
+  if(line.qty>stock.remaining)throw Error('Existencias insuficientes en la simulación: '+line.name+'.');
+ }
+ if(origin==='studio')order={...order,origin:'studio',state:'collected',payment:'card'};
+ else order={...order,origin:'online'};
+ writeTestOrders([order,...orders]);
  return order;
 }
 export function updateTestOrder(id:string,action:Parameters<typeof transitionTestOrder>[1],payment?:TestPayment){
@@ -46,3 +64,5 @@ export function updateTestOrder(id:string,action:Parameters<typeof transitionTes
  const next=orders.slice();next[index]=transitionTestOrder(orders[index],action,Date.now(),payment);
  writeTestOrders(next);
 }
+
+// lst-shop-virtual-stock-v1

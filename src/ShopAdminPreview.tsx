@@ -1,4 +1,4 @@
-import {addTestOrder} from './shopTestOrders'; // lst-shop-test-orders-v1
+import {addTestOrder,readTestOrders,testStock,TEST_EVENT,type TestOrder} from './shopTestOrders'; // lst-shop-test-orders-v1
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBag, Search, X, Package, Plus, Minus, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { currentToken, storedRole, studioProducts } from './studioApi';
@@ -42,6 +42,15 @@ async function readCatalog(token: string, cancelled: () => boolean): Promise<Pro
 function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boolean,busy:boolean)=>void}) {
   const cartRef=useRef<HTMLElement>(null);
   const [products,setProducts]=useState<Product[]>([]);
+  const [testOrders,setTestOrders]=useState<TestOrder[]>([]);
+  const [testNow,setTestNow]=useState(Date.now());
+  const [testError,setTestError]=useState('');
+  useEffect(()=>{
+    const refreshTest=()=>{try{setTestOrders(readTestOrders());setTestError('');setTestNow(Date.now());}catch(e){setTestError(e instanceof Error?e.message:'No se pudo leer el stock de prueba.');}};
+    refreshTest();window.addEventListener(TEST_EVENT,refreshTest);window.addEventListener('storage',refreshTest);
+    const timer=window.setInterval(()=>setTestNow(Date.now()),30000);
+    return()=>{window.removeEventListener(TEST_EVENT,refreshTest);window.removeEventListener('storage',refreshTest);window.clearInterval(timer);};
+  },[]);
   const [brand,setBrand]=useState('');
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState<'all'|'ready'|'preview'>('all');
@@ -65,7 +74,9 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     return()=>{cancelled=true;};
   },[revision]);
   const brands=[...new Set(products.map(p=>p.brand))].sort((a,b)=>a.localeCompare(b,'es'));
-  const ready=products.filter(p=>available(p)&&visible(p,hidden)).length;
+  const virtual=(p:Product)=>testStock(p.id,p.stock,testOrders,testNow);
+  const canReserve=(p:Product)=>!testError&&available(p)&&visible(p,hidden)&&virtual(p).remaining>0;
+  const ready=products.filter(canReserve).length;
   const selectedIds=products.filter(p=>visible(p,hidden)).map(p=>p.id).sort();
   const shown=selectedIds.length;
   const dirty=!!settings&&JSON.stringify(selectedIds)!==JSON.stringify([...settings.visibleProductIds].sort());
@@ -92,14 +103,14 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     setHidden(new Set(products.map(p=>p.id)));setCart({});setMessage('');setSelectionStatus('');
   }
   const q=searchText(query.trim());
-  const filtered=products.filter(p=>(!brand||p.brand===brand)&&(!q||searchText(p.name+' '+p.brand).includes(q))&&(filter==='all'||(filter==='ready'?available(p)&&visible(p,hidden):visible(p,hidden))));
-  const lines=products.filter(p=>available(p)&&visible(p,hidden)&&(cart[p.id]||0)>0).map(p=>({p,qty:Math.min(p.stock,cart[p.id])}));
+  const filtered=products.filter(p=>(!brand||p.brand===brand)&&(!q||searchText(p.name+' '+p.brand).includes(q))&&(filter==='all'||(filter==='ready'?canReserve(p):visible(p,hidden))));
+  const lines=products.filter(p=>canReserve(p)&&(cart[p.id]||0)>0).map(p=>({p,qty:Math.min(virtual(p).remaining,cart[p.id])}));
   const total=lines.reduce((sum,line)=>sum+line.p.price_cents*line.qty,0);
   const units=lines.reduce((sum,line)=>sum+line.qty,0);
   function change(p:Product,delta:number) {
-    if(!available(p)||!visible(p,hidden))return;
+    if(!canReserve(p))return;
     setCart(current=>{
-      const next={...current},qty=Math.max(0,Math.min(p.stock,(next[p.id]||0)+delta));
+      const next={...current},qty=Math.max(0,Math.min(virtual(p).remaining,(next[p.id]||0)+delta));
       if(qty)next[p.id]=qty;else delete next[p.id];return next;
     });setMessage('');
   }
@@ -107,6 +118,13 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     if(!hasPrice(p)||saving||!settings)return;
     setHidden(previous=>{const next=new Set(previous);if(next.has(p.id))next.delete(p.id);else next.add(p.id);return next;});
     setCart(previous=>{const next={...previous};delete next[p.id];return next;});setMessage('');setSelectionStatus('');
+  }
+  function submitTest(origin:'online'|'studio'){
+    try{
+      if(!units||testError)return;
+      const order=addTestOrder(lines.map(({p,qty})=>({id:p.id,name:p.name,brand:p.brand,unitCents:p.price_cents,qty})),Object.fromEntries(products.map(p=>[p.id,p.stock])),origin);
+      setCart({});setMessage((origin==='online'?'Reserva ':'Venta en Studio ')+order.code+' creada. Solo se ha reducido el stock disponible de prueba.');
+    }catch(e){setMessage(e instanceof Error?e.message:'No se pudo crear la prueba.');}
   }
   return <div className="lst-shop-preview-layout">
     <header className="lst-shop-preview-header">
@@ -137,17 +155,18 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
             <div className="lst-shop-preview-product-text"><span className="lst-shop-preview-brand">{p.brand}</span><h3>{p.name}</h3>
             <p className="lst-shop-preview-description">{p.microtext||''}</p>
             <div className="lst-shop-preview-price">{hasPrice(p)?eur(p.price_cents):'—'}</div>
-            <span className={available(p)?'lst-shop-preview-available':'lst-shop-preview-unavailable'}>{label(p)}{Number.isInteger(p.stock)&&p.stock>=0?' · '+p.stock+' ud.':''}</span></div>
+            <span className={available(p)?'lst-shop-preview-available':'lst-shop-preview-unavailable'}>{label(p)}{Number.isInteger(p.stock)&&p.stock>=0?' · '+p.stock+' ud. reales':''}</span><div className="lst-shop-virtual-stock"><strong>{virtual(p).remaining} disponibles en prueba</strong>{virtual(p).reserved} reservadas · {virtual(p).sold} vendidas en prueba</div></div>
             {hasPrice(p)&&<button type="button" className="lst-shop-preview-visibility" aria-pressed={visible(p,hidden)} disabled={saving||!settings} onClick={()=>toggle(p)}>{visible(p,hidden)?<><Eye size={16}/> Visible al abrir</>:<><EyeOff size={16}/> Oculto al abrir</>}</button>}
-            <button type="button" className="lst-shop-preview-add" disabled={!available(p)||!visible(p,hidden)||(cart[p.id]||0)>=p.stock} onClick={()=>change(p,1)}><Plus size={16}/> Añadir a la prueba{cart[p.id]? ' ('+cart[p.id]+')':''}</button>
+            <button type="button" className="lst-shop-preview-add" disabled={!canReserve(p)||(cart[p.id]||0)>=virtual(p).remaining} onClick={()=>change(p,1)}><Plus size={16}/> Añadir a la prueba{cart[p.id]? ' ('+cart[p.id]+')':''}</button>
           </article>)}
         </main>
         <aside ref={cartRef} className="lst-shop-preview-cart">
-          <h3><ShoppingBag size={21}/> Carrito de prueba</h3>
-          {!lines.length?<p>Añade productos para probar una reserva.</p>:lines.map(({p,qty})=><div key={p.id} className="lst-shop-preview-line"><strong>{p.name}</strong><div><span className="lst-shop-preview-qty"><button type="button" aria-label={'Quitar una unidad de '+p.name} onClick={()=>change(p,-1)}><Minus size={15}/></button><span>{qty}</span><button type="button" aria-label={'Añadir una unidad de '+p.name} disabled={qty>=p.stock} onClick={()=>change(p,1)}><Plus size={15}/></button></span><strong>{eur(p.price_cents*qty)}</strong></div></div>)}
+          <h3><ShoppingBag size={21}/> Carrito de prueba</h3><p>Los pedidos activos y las ventas simuladas reducen las unidades de prueba, no el inventario real. {testError&&<strong role="alert">{testError}</strong>}</p>
+          {!lines.length?<p>Añade productos para probar una reserva.</p>:lines.map(({p,qty})=><div key={p.id} className="lst-shop-preview-line"><strong>{p.name}</strong><div><span className="lst-shop-preview-qty"><button type="button" aria-label={'Quitar una unidad de '+p.name} onClick={()=>change(p,-1)}><Minus size={15}/></button><span>{qty}</span><button type="button" aria-label={'Añadir una unidad de '+p.name} disabled={qty>=virtual(p).remaining} onClick={()=>change(p,1)}><Plus size={15}/></button></span><strong>{eur(p.price_cents*qty)}</strong></div></div>)}
           <div className="lst-shop-preview-total"><span>Total · {units} ud.</span><strong>{eur(total)}</strong></div>
           <p>Click & Collect · Pago en el Studio</p>
-          <button type="button" className="lst-shop-preview-add" disabled={!units} onClick={()=>{try{const order=addTestOrder(lines.map(({p,qty})=>({id:p.id,name:p.name,brand:p.brand,unitCents:p.price_cents,qty})));setCart({});setMessage('Pedido '+order.code+' creado. Abre Pedidos de prueba en Productos para gestionarlo. No se ha descontado stock.');}catch(e){setMessage(e instanceof Error?e.message:'No se pudo crear el pedido de prueba.');}}}>Simular reserva</button>
+          <button type="button" className="lst-shop-preview-add" disabled={!units||!!testError} onClick={()=>submitTest('online')}>Simular reserva</button>
+          <button type="button" className="lst-shop-preview-button" disabled={!units||!!testError} onClick={()=>submitTest('studio')}>Simular venta de salón (tarjeta)</button>
           <button type="button" className="lst-shop-preview-button" disabled={!units} onClick={()=>{setCart({});setMessage('');}}>Vaciar carrito</button>
           {message&&<p role="status" className="lst-shop-preview-note">{message}</p>}
         </aside>
@@ -170,3 +189,5 @@ export default function ShopAdminPreview(){
 }
 
 // lst-shop-settings-persistent-v1
+
+// lst-shop-virtual-stock-v1

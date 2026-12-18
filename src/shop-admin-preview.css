@@ -54,3 +54,6 @@
 .lst-shop-save-bar p{margin:4px 0 0;color:#d6cbb8;font-size:12px;line-height:1.5}
 .lst-shop-save-bar .lst-shop-save-status{flex-basis:100%;font-size:13px;color:#e4c687}
 @media(max-width:720px){.lst-shop-save-bar>div{flex-basis:100%}.lst-shop-save-bar button{flex:1 1 43%}.lst-shop-save-bar button.lst-shop-preview-add{flex-basis:100%}}
+
+/* lst-shop-virtual-stock-v1 */
+.lst-shop-virtual-stock{border-top:1px solid #70593d;margin:8px 0 0;padding-top:7px;line-height:1.55;color:#d6cbb8;font-size:12px}.lst-shop-virtual-stock strong{color:#e4c687;display:block;}
