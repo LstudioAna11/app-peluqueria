@@ -1,3 +1,4 @@
+import ShopRealOrders from './ShopRealOrders'; // lst-shop-real-orders-v1
 import ShopTestOrders from './ShopTestOrders'; // lst-shop-test-orders-v1
 import ShopAdminPreview from './ShopAdminPreview'; // lst-shop-admin-preview-v1
 import ShopComingSoon from './ShopComingSoon'; // lst-shop-coming-soon-v1
@@ -1136,7 +1137,7 @@ export default function AdminPanelView(props: Props) {
             </div>
           )}
           {adminTab === 'products' && <ProductInventory />}
-          {adminTab === 'shop' && <section aria-label="Tienda online">{/* Gestion de LStudio Shop */}<ShopComingSoon admin /><ShopAdminPreview /><ShopTestOrders /></section>}
+          {adminTab === 'shop' && <section aria-label="Tienda online">{/* Gestion de LStudio Shop */}<ShopComingSoon admin /><ShopAdminPreview /><ShopRealOrders /><ShopTestOrders /></section>}
           {adminTab === 'cash' && studioApi.storedRole() === 'admin' && <div style={{display:'flex',justifyContent:'flex-end',marginBottom:8}}>
             <button type="button" onClick={()=>{if(window.confirm('Abre el editor de tarifas después de terminar cualquier cobro en curso. ¿Continuar?')){setCashPricesOpen(true);setAdminTab('catalog');}}} style={{padding:'9px 14px',minHeight:40,background:'#3E342C',color:'#E4C687',border:'1px solid #947749',borderRadius:8,cursor:'pointer'}}>Editar tarifas de servicios y variantes</button>
           </div>}
