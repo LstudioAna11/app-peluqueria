@@ -75,13 +75,13 @@ interface Props {
   agendaDensity: 'fit' | 'compact' | 'normal' | 'large';
   setAgendaFitRow: React.Dispatch<React.SetStateAction<number>>;
   setAgendaDensity: React.Dispatch<React.SetStateAction<'fit' | 'compact' | 'normal' | 'large'>>;
-  adminTab: "agenda" | "clients" | "catalog" | "config" | "detractors" | "crm" | "demands" | "holidays" | "news" | "vouchers" | "club" | "cash" | "products";
+  adminTab: "agenda" | "clients" | "catalog" | "config" | "detractors" | "crm" | "demands" | "holidays" | "news" | "vouchers" | "club" | "cash" | "products" | "shop";
   headerLogoSrc: string;
   bizConfig: BusinessConfig;
   fallbackHeaderLogo: (event: React.SyntheticEvent<HTMLImageElement>) => void;
   t: (key: string) => string;
   setCurrentScreen: React.Dispatch<React.SetStateAction<"clientPin" | "clientRegistration" | "clientPortal" | "myAppointmentsPage" | "catalogBooking" | "categoryScreen" | "serviceDetail" | "visualAgenda" | "clientHistoryPage" | "adminLogin" | "adminPanel">>;
-  setAdminTab: React.Dispatch<React.SetStateAction<"agenda" | "clients" | "catalog" | "config" | "detractors" | "crm" | "demands" | "holidays" | "news" | "vouchers" | "club" | "cash" | "products">>;
+  setAdminTab: React.Dispatch<React.SetStateAction<"agenda" | "clients" | "catalog" | "config" | "detractors" | "crm" | "demands" | "holidays" | "news" | "vouchers" | "club" | "cash" | "products" | "shop">>;
   renderAgendaLinks: () => JSX.Element;
   feedbackList: FeedbackRecord[];
   activeEmployees: StudioEmployee[];
@@ -1111,10 +1111,13 @@ export default function AdminPanelView(props: Props) {
               {([['agenda', 'Agenda'], ['clients', 'Clientes'], ['catalog', 'Catálogo'], ['cash', 'Caja']] as const).map(([tab, label]) => <button type="button" key={tab} aria-current={!promotionsOpen && adminTab === tab ? 'page' : undefined} onClick={() => { setPromotionsOpen(false); setAdminTab(tab); }} style={{ minHeight: '48px', padding: '12px 6px', backgroundColor: !promotionsOpen && adminTab === tab ? '#C49A58' : '#3E342C', color: !promotionsOpen && adminTab === tab ? '#29231F' : '#FFF8EE', border: '1px solid rgba(228, 198, 135, 0.45)', borderRadius: '9px', fontSize: '14px', cursor: 'pointer', fontWeight: 'bold' }}>{label}</button>)}
             </div>
             <button type="button" aria-current={promotionsOpen ? "page" : undefined} onClick={() => { setAgendaExpanded(false); setPromotionsOpen(true); }} style={{minHeight:48,padding:14,borderRadius:9,border:"1px solid #C5A059",background:promotionsOpen ? "#C49A58" : "#322A25",color:promotionsOpen ? "#221D19" : "#FFF8EE",cursor:"pointer"}}>Promociones</button>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+              {([['products','Inventario'],['shop','Tienda online']] as const).map(([tab,label])=><button type="button" key={tab} aria-current={!promotionsOpen&&adminTab===tab?'page':undefined} onClick={()=>{setPromotionsOpen(false);setAdminTab(tab);}} style={{minHeight:48,padding:'12px 6px',backgroundColor:!promotionsOpen&&adminTab===tab?'#C49A58':'#3E342C',color:!promotionsOpen&&adminTab===tab?'#29231F':'#FFF8EE',border:'1px solid rgba(228,198,135,.45)',borderRadius:9,fontSize:14,fontWeight:'bold',cursor:'pointer'}}>{label}</button>)}
+            </div>
             <details style={{ backgroundColor: '#322A25', border: '1px solid rgba(212, 175, 55, 0.25)', borderRadius: '9px', padding: '14px' }}>
-              <summary style={{ color: '#E4C687', cursor: 'pointer', fontSize: '14px' }}>Más opciones{!['agenda', 'clients', 'catalog', 'cash'].includes(adminTab) ? ' · ' + ({ config: 'Configuración', detractors: 'Buzón', crm: 'CRM e informes', demands: 'Demanda perdida', holidays: 'Vacaciones y festivos', club: 'L’Studio Club', products: 'Productos' } as Record<string, string>)[adminTab] : ''}</summary>
+              <summary style={{ color: '#E4C687', cursor: 'pointer', fontSize: '14px' }}>Más opciones{!['agenda', 'clients', 'catalog', 'cash', 'products', 'shop'].includes(adminTab) ? ' · ' + ({ config: 'Configuración', detractors: 'Buzón', crm: 'CRM e informes', demands: 'Demanda perdida', holidays: 'Vacaciones y festivos', club: 'L’Studio Club', products: 'Inventario', shop: 'Tienda online' } as Record<string, string>)[adminTab] : ''}</summary>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px', marginTop: '14px' }}>
-                {([['products', 'Productos'], ['config', 'Configuración'], ['detractors', `Buzón (${feedbackList.filter(f => !f.resolvedAt).length})`], ['crm', 'CRM e informes'], ['demands', 'Demanda perdida'], ['news', 'Novedades'], ['vouchers', 'Bonos'], ['club', 'L’Studio Club']] as const).map(([tab, label]) => <button type="button" key={tab} aria-current={!promotionsOpen && adminTab === tab ? 'page' : undefined} onClick={() => { setPromotionsOpen(false); setAdminTab(tab); }} style={{ minHeight: '44px', padding: '10px 12px', textAlign: 'left', backgroundColor: !promotionsOpen && adminTab === tab ? '#322A25' : 'transparent', border: '1px solid #C5A059', color: !promotionsOpen && adminTab === tab ? '#F3D994' : '#FFF8EE', borderRadius: '7px', fontSize: '13px', cursor: 'pointer' }}>{label}</button>)}
+                {([['config', 'Configuración'], ['detractors', `Buzón (${feedbackList.filter(f => !f.resolvedAt).length})`], ['crm', 'CRM e informes'], ['demands', 'Demanda perdida'], ['news', 'Novedades'], ['vouchers', 'Bonos'], ['club', 'L’Studio Club']] as const).map(([tab, label]) => <button type="button" key={tab} aria-current={!promotionsOpen && adminTab === tab ? 'page' : undefined} onClick={() => { setPromotionsOpen(false); setAdminTab(tab); }} style={{ minHeight: '44px', padding: '10px 12px', textAlign: 'left', backgroundColor: !promotionsOpen && adminTab === tab ? '#322A25' : 'transparent', border: '1px solid #C5A059', color: !promotionsOpen && adminTab === tab ? '#F3D994' : '#FFF8EE', borderRadius: '7px', fontSize: '13px', cursor: 'pointer' }}>{label}</button>)}
               </div>
             </details>
           </nav>
@@ -1122,7 +1125,7 @@ export default function AdminPanelView(props: Props) {
           <nav id="lst-studio-management-nav" className="studio-desktop-nav" aria-label="Menú lateral de 360studio">
             {!promotionsOpen && adminTab==='agenda' && !agendaMenuFolded && <button className="lst-agenda-menu-toggle" type="button" aria-controls="lst-studio-management-nav" aria-expanded={true} onClick={()=>setAgendaMenuFolded(true)}>Plegar menú</button>}
             <p style={{ color: '#C9BCA9', fontSize: '11px', letterSpacing: '2px', padding: '0 12px', margin: '0 0 12px' }}>GESTIÓN DEL STUDIO</p>
-            {([['agenda', 'Agenda Maestra'], ['clients', 'Clientes'], ['catalog', 'Catálogo'], ['cash', 'Caja'], ['products', 'Productos'], ['config', 'Configuración'], ['detractors', `Buzón (${feedbackList.filter(f => !f.resolvedAt).length})`], ['crm', 'CRM e informes'], ['demands', 'Demanda perdida'], ['news', 'Novedades'], ['vouchers', 'Bonos'], ['club', 'L’Studio Club']] as const).map(([tab, label]) => <React.Fragment key={tab}><button type="button" key={tab} aria-current={!promotionsOpen && adminTab === tab ? 'page' : undefined} onClick={() => { setPromotionsOpen(false); setAdminTab(tab); }} style={{ width: '100%', textAlign: 'left', minHeight: '48px', padding: '14px', backgroundColor: !promotionsOpen && adminTab === tab ? 'rgba(201, 158, 82, 0.16)' : 'transparent', color: !promotionsOpen && adminTab === tab ? '#F3D994' : '#FFF8EE', border: !promotionsOpen && adminTab === tab ? '1px solid rgba(228, 198, 135, 0.45)' : '1px solid transparent', borderRadius: '9px', fontSize: '14px', cursor: 'pointer' }}>{label}</button></React.Fragment>)}
+            {([['agenda', 'Agenda Maestra'], ['clients', 'Clientes'], ['catalog', 'Catálogo'], ['cash', 'Caja'], ['products', 'Inventario'], ['shop', 'Tienda online'], ['config', 'Configuración'], ['detractors', `Buzón (${feedbackList.filter(f => !f.resolvedAt).length})`], ['crm', 'CRM e informes'], ['demands', 'Demanda perdida'], ['news', 'Novedades'], ['vouchers', 'Bonos'], ['club', 'L’Studio Club']] as const).map(([tab, label]) => <React.Fragment key={tab}><button type="button" key={tab} aria-current={!promotionsOpen && adminTab === tab ? 'page' : undefined} onClick={() => { setPromotionsOpen(false); setAdminTab(tab); }} style={{ width: '100%', textAlign: 'left', minHeight: '48px', padding: '14px', backgroundColor: !promotionsOpen && adminTab === tab ? 'rgba(201, 158, 82, 0.16)' : 'transparent', color: !promotionsOpen && adminTab === tab ? '#F3D994' : '#FFF8EE', border: !promotionsOpen && adminTab === tab ? '1px solid rgba(228, 198, 135, 0.45)' : '1px solid transparent', borderRadius: '9px', fontSize: '14px', cursor: 'pointer' }}>{label}</button></React.Fragment>)}
           <button type="button" aria-current={promotionsOpen ? "page" : undefined} onClick={() => { setAgendaExpanded(false); setPromotionsOpen(true); }} style={{minHeight:48,padding:14,borderRadius:9,border:"1px solid #C5A059",background:promotionsOpen ? "#C49A58" : "#322A25",color:promotionsOpen ? "#221D19" : "#FFF8EE",cursor:"pointer"}}>Promociones</button>
           </nav>
           <main className="studio-admin-content">
@@ -1132,7 +1135,8 @@ export default function AdminPanelView(props: Props) {
               No hay profesionales configurados. Ve a Configuración → Empleados y añade al menos una persona en activo para que las personas puedan elegir profesional al reservar.
             </div>
           )}
-          {adminTab === 'products' && <><ShopComingSoon admin /><ShopAdminPreview /><ShopTestOrders /><ProductInventory /></>}
+          {adminTab === 'products' && <ProductInventory />}
+          {adminTab === 'shop' && <section aria-label="Tienda online">{/* Gestion de LStudio Shop */}<ShopComingSoon admin /><ShopAdminPreview /><ShopTestOrders /></section>}
           {adminTab === 'cash' && studioApi.storedRole() === 'admin' && <div style={{display:'flex',justifyContent:'flex-end',marginBottom:8}}>
             <button type="button" onClick={()=>{if(window.confirm('Abre el editor de tarifas después de terminar cualquier cobro en curso. ¿Continuar?')){setCashPricesOpen(true);setAdminTab('catalog');}}} style={{padding:'9px 14px',minHeight:40,background:'#3E342C',color:'#E4C687',border:'1px solid #947749',borderRadius:8,cursor:'pointer'}}>Editar tarifas de servicios y variantes</button>
           </div>}
@@ -2653,3 +2657,5 @@ export default function AdminPanelView(props: Props) {
 // lst-crm-client-access-v1
 
 // lst-lost-demand-v1
+
+// lst-shop-separate-tab-v1

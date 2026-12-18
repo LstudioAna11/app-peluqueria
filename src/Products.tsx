@@ -201,7 +201,7 @@ export default function ProductInventory() {
   }
 
   return <section className="lst-products">
-    <header className="lst-products-head"><h2>Productos</h2>
+    <header className="lst-products-head"><h2>Inventario</h2>
       {!offline && <button type="button" className="lst-product-primary" onClick={() => { setStock(null); setEditor('new'); }}><Plus size={17} aria-hidden="true" /> Nuevo producto</button>}</header>
     {offline ? <p>Conéctate para consultar el inventario.</p> : <>
       {editor && <ProductEditor key={editor === 'new' ? editor : editor.id} product={editor === 'new' ? undefined : editor} onSaved={refresh} onClose={() => setEditor(null)} />}
@@ -455,3 +455,5 @@ export function ClientProductRoutine({ clientId, t = spanishText, locale, hideHe
     </>}
   </ProductRoutineSection>;
 }
+
+// lst-shop-separate-tab-v1
