@@ -1,3 +1,4 @@
+import ShopCustomerPreview from './ShopCustomerPreview';
 import {addTestOrder,readTestOrders,testStock,TEST_EVENT,type TestOrder} from './shopTestOrders'; // lst-shop-test-orders-v1
 import { useEffect, useRef, useState } from 'react';
 import { ShoppingBag, Search, X, Package, Plus, Minus, RefreshCw, Eye, EyeOff, Star } from 'lucide-react';
@@ -51,6 +52,7 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     const timer=window.setInterval(()=>setTestNow(Date.now()),30000);
     return()=>{window.removeEventListener(TEST_EVENT,refreshTest);window.removeEventListener('storage',refreshTest);window.clearInterval(timer);};
   },[]);
+  const [customerPreview,setCustomerPreview]=useState(false);
   const [brand,setBrand]=useState('');
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState<'all'|'ready'|'preview'|'best'>('all');
@@ -135,6 +137,7 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
       setCart({});setMessage((origin==='online'?'Reserva ':'Venta en Studio ')+order.code+' creada. Solo se ha reducido el stock disponible de prueba.');
     }catch(e){setMessage(e instanceof Error?e.message:'No se pudo crear la prueba.');}
   }
+  if(customerPreview&&!loading&&!error&&settings)return <ShopCustomerPreview products={products.filter(p=>visible(p,hidden))} bestIds={bestIds} cart={cart} maxQty={p=>{const item=products.find(row=>row.id===p.id);return item?(canReserve(item)?virtual(item).remaining:0):0;}} onChange={(p,delta)=>{const item=products.find(row=>row.id===p.id);if(item)change(item,delta);}} onClear={()=>{setCart({});setMessage('');}} onReserve={()=>submitTest('online')} onBack={()=>{setCustomerPreview(false);}} message={message} error={testError} dirty={dirty}/>;
   return <div className="lst-shop-preview-layout">
     <header className="lst-shop-preview-header">
       <div><h2 id="lst-shop-preview-title">L’Studio Shop · Catálogo</h2><p>Vista previa privada · Sin reservas ni cobros reales</p></div>
@@ -142,6 +145,7 @@ function PreviewContent({onClose,onDirty}:{onClose:()=>void;onDirty:(value:boole
     </header>
     <div className="lst-shop-preview-toolbar">
       <label className="lst-shop-preview-search"><Search size={18}/><input aria-label="Buscar producto" placeholder="Buscar producto o marca" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      <button type="button" className="lst-shop-preview-add" disabled={loading||saving||!!error||!settings} onClick={()=>{setMessage('');setCustomerPreview(true);}}><ShoppingBag size={18}/> Ver como cliente</button>
       <button type="button" className="lst-shop-preview-button" disabled={loading||saving} onClick={refresh}><RefreshCw size={16}/> Actualizar</button>
       <button type="button" className="lst-shop-preview-button" disabled={loading||!!error} onClick={()=>cartRef.current?.scrollIntoView({block:'start',behavior:'smooth'})}><ShoppingBag size={16}/> Carrito ({units})</button>
     </div>
@@ -208,3 +212,5 @@ export default function ShopAdminPreview(){
 // lst-shop-virtual-stock-v1
 
 // lst-shop-best-sellers-v1
+
+// lst-shop-customer-preview-v1
