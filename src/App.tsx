@@ -5528,7 +5528,6 @@ function StudioApp() {
           <button type="button" onClick={()=>{setRecoveryToken('');setRecoveryOpen(true);}} style={{background:'none',border:0,color:'#E4C687',padding:'14px 4px',minHeight:44,fontSize:12,cursor:'pointer'}}>{pinRecoveryCopy(currentLang).forgot}</button>
           <div style={{ width: '34px', height: '1px', background: 'rgba(212, 175, 55, 0.5)', margin: '30px auto 20px' }} />
           <button type="button" onClick={() => setCurrentScreen('clientRegistration')} style={{ background: 'none', border: 'none', color: '#D8C29A', padding: '12px 4px', minHeight: '44px', fontSize: '12px', cursor: 'pointer', lineHeight: 1.6 }}>{t('firstTimeRegister')}</button>
-          <ShopComingSoon />
           {showInstallBanner && <p style={{ color: '#C9BCA9', fontSize: '11px', lineHeight: 1.7, margin: '16px 0 0' }}>{t('installDesc')}</p>}
         </main>
       )}
