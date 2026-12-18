@@ -49,7 +49,7 @@ import type {createClient} from '@supabase/supabase-js';
 import { AddonChoices, addonError, addonOptionIsStyling, type AddonGroup } from './ServiceAddons';
 import QuickEmailPreview from './QuickEmailPreview'; // lst-quick-email-preview-v1
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Home, Scissors, CalendarDays, User, LogOut, BookOpen, ArrowRight, ArrowLeft, UserRoundSearch, Sparkles, Info, ChevronLeft, ChevronRight, ChevronDown, ImagePlus, Trash2, Globe, MapPin, MessageCircle, Clock3, Instagram, Facebook, Music2 } from 'lucide-react';
+import { ShoppingBag, Bell, Home, Scissors, CalendarDays, User, LogOut, BookOpen, ArrowRight, ArrowLeft, UserRoundSearch, Sparkles, Info, ChevronLeft, ChevronRight, ChevronDown, ImagePlus, Trash2, Globe, MapPin, MessageCircle, Clock3, Instagram, Facebook, Music2 } from 'lucide-react';
 import './catalog.css';
 import { PromotionsPortalButton } from './PromotionsView';
 import type { Promotion } from './promotions';
@@ -3105,6 +3105,7 @@ function StudioApp() {
   const [pushStatus, setPushStatus] = useState<'unsupported' | 'config-pending' | 'denied' | 'subscribed' | 'default'>('default');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushPanelOpen, setPushPanelOpen] = useState(false);
+  const clientShopDialogRef = useRef<HTMLDialogElement>(null);
   const [pushNeedsLogin, setPushNeedsLogin] = useState(false);
   const [pushLoginPin, setPushLoginPin] = useState('');
   const [pushError, setPushError] = useState<string | null>(null);
@@ -5427,8 +5428,8 @@ function StudioApp() {
           <button type="button" className={currentScreen === 'myAppointmentsPage' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'myAppointmentsPage' ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('myAppointmentsPage'); window.scrollTo({top:0,behavior:'auto'}); }}> 
             <CalendarDays size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navAppointments')}</span>
           </button>
-          <button type="button" aria-label={t('navAlerts')} aria-expanded={pushPanelOpen} onClick={() => { setPushPanelOpen(true); setPushError(null); setPushTestResult(null); void refreshPushStatus(); }}>
-            <Bell size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navAlerts')}</span>
+          <button type="button" aria-haspopup="dialog" aria-label={({es:'Tienda online',en:'Shop',fr:'Boutique',it:'Negozio',pt:'Loja online',de:'Shop',nl:'Webshop',pl:'Sklep',cs:'Obchod',nb:'Butikk',sv:'Butik',ar:'المتجر'} as Record<string,string>)[currentLang] || 'Tienda online'} onClick={() => clientShopDialogRef.current?.showModal()}>
+            <ShoppingBag size={20} strokeWidth={1.7} aria-hidden="true" /><span style={{whiteSpace:"normal",lineHeight:1.15,textAlign:"center"}}>{({es:'Tienda online',en:'Shop',fr:'Boutique',it:'Negozio',pt:'Loja online',de:'Shop',nl:'Webshop',pl:'Sklep',cs:'Obchod',nb:'Butikk',sv:'Butik',ar:'المتجر'} as Record<string,string>)[currentLang] || 'Tienda online'}</span>
           </button>
           
           <button type="button" className={currentScreen === 'clientVouchersPage' ? 'lst-bottom-active' : ''} aria-current={currentScreen === 'clientVouchersPage' ? 'page' : undefined} onClick={() => { setViewServiceDetail(null); setCurrentScreen('clientVouchersPage'); window.scrollTo({top:0,behavior:'auto'}); }}>
@@ -5439,6 +5440,7 @@ function StudioApp() {
           </button>
         </nav>
       )}
+      {!["clientPin","clientRegistration","adminLogin","adminPanel"].includes(currentScreen) && <ShopComingSoon dialogRef={clientShopDialogRef} />}
 
       {repeatPortalNotice&&['catalogBooking','categoryScreen','serviceDetail'].includes(currentScreen)&&<div role="alert" style={{width:'100%',maxWidth:640,padding:12,margin:'10px auto',border:'1px solid #B9955F',borderRadius:8,color:'#E4C687',fontSize:13,lineHeight:1.6}}>{repeatPortalNotice}<button type="button" onClick={()=>setRepeatPortalNotice('')} style={{display:'block',minHeight:44,marginTop:6,padding:8,background:'transparent',color:'#E4C687',border:'1px solid #846A45',borderRadius:6}}>Entendido</button></div>}
       {selectedServicesToBook.length > 0 && ['catalogBooking', 'categoryScreen', 'serviceDetail'].includes(currentScreen) && (() => {
@@ -5629,7 +5631,9 @@ function StudioApp() {
             </details>
           </div>
           <AppointmentCountdown visits={clientCountdownAppointments} onView={()=>setCurrentScreen('myAppointmentsPage')} serviceName={id=>{const appointment=clientCountdownAppointments.find(item=>item.id===id);return appointment?appointmentServiceNames(appointment):'';}}/>
-          <ShopComingSoon />
+          <button type="button" aria-label={t('navAlerts')} aria-expanded={pushPanelOpen} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,minHeight:44,width:"100%",padding:"10px 14px",border:"1px solid rgba(212,175,55,.45)",borderRadius:10,background:"#221D19",color:"#E4C687",fontSize:14,cursor:"pointer"}} onClick={() => { setPushPanelOpen(true); setPushError(null); setPushTestResult(null); void refreshPushStatus(); }}>
+            <Bell size={20} strokeWidth={1.7} aria-hidden="true" /><span>{t('navAlerts')}</span>
+          </button>
           <React.Suspense fallback={null}><LazyClubClient key={currentClientRecord?.serverId||'client-club'} lang={currentLang}/></React.Suspense>
           
           <section aria-label={t('homeBook')} style={{ background: 'linear-gradient(135deg, #221D19 0%, #322A25 100%)', border: '1px solid rgba(212, 175, 55, 0.45)', borderRadius: '14px', padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -7310,3 +7314,5 @@ function useLiveAgenda(enabled:boolean,onRows:(rows:Record<string,any>[],blocks:
 
 // lst-appointment-move-refresh-v1
 // lst-shop-separate-tab-v1
+
+// lst-shop-portal-nav-v1

@@ -45,10 +45,13 @@ function BrandCard({ brand }: { brand: typeof brands[number] }) {
   </article>;
 }
 
-export default function ShopComingSoon({ admin = false }: { admin?: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export default function ShopComingSoon({ admin = false, dialogRef }: { admin?: boolean; dialogRef?: React.RefObject<HTMLDialogElement | null> }) {
+  const ownDialog = useRef<HTMLDialogElement>(null);
+  const dialog = dialogRef ?? ownDialog;
   const titleId = useId();
-  return <section className={'lst-shop-entry' + (admin ? ' lst-shop-entry-admin' : '')} aria-label="L’Studio Shop">
+  const Wrapper = dialogRef ? "div" : "section";
+  return <Wrapper className={dialogRef ? undefined : "lst-shop-entry" + (admin ? " lst-shop-entry-admin" : "")} aria-label={dialogRef ? undefined : "L’Studio Shop"}>
+    {!dialogRef && <>
     <div className="lst-shop-intro">
       <span className="lst-shop-bag"><ShoppingBag size={21} aria-hidden="true"/></span>
       <div><h2>{admin ? 'Tienda online · L’Studio Shop' : 'L’Studio Shop'}</h2>
@@ -58,6 +61,7 @@ export default function ShopComingSoon({ admin = false }: { admin?: boolean }) {
     <button className="lst-shop-open" type="button" onClick={() => dialog.current?.showModal()}>
       {admin ? 'Vista previa de la tienda' : 'Visitar tienda online'} <ArrowRight size={17} aria-hidden="true"/>
     </button>
+    </>}
     <dialog ref={dialog} className="lst-shop-dialog" aria-labelledby={titleId}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className="lst-shop-main">
@@ -78,7 +82,9 @@ export default function ShopComingSoon({ admin = false }: { admin?: boolean }) {
         </footer>
       </div>
     </dialog>
-  </section>;
+  </Wrapper>;
 }
 
 // lst-shop-campaign-v2
+
+// lst-shop-portal-nav-v1
