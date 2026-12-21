@@ -1,3 +1,4 @@
+import InventoryOrderDialog from './InventoryOrderDialog'; // lst-inventory-order-dialog-v1
 import { productDescriptionCopy, productNameCopy } from './productDescriptionCopy';
 import spanish from './portalSpanish';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -172,6 +173,7 @@ export default function ProductInventory() {
   const [preview, setPreview] = useState<ProductCard | null>(null);
   const [zoomProduct, setZoomProduct] = useState<ProductCard | null>(null);
   const [moving, setMoving] = useState(false);
+  const [inventoryOrderOpen,setInventoryOrderOpen]=useState(false);
   const [moveError, setMoveError] = useState('');
   const [moveMessage, setMoveMessage] = useState('');
   const offline = offlineConsultation();
@@ -202,8 +204,9 @@ export default function ProductInventory() {
 
   return <section className="lst-products">
     <header className="lst-products-head"><h2>Inventario</h2>
-      {!offline && <button type="button" className="lst-product-primary" onClick={() => { setStock(null); setEditor('new'); }}><Plus size={17} aria-hidden="true" /> Nuevo producto</button>}</header>
+      {!offline && <div className="lst-invorder-head-actions"><button type="button" className="lst-invorder-open" disabled={moving||loading} onClick={()=>setInventoryOrderOpen(true)}><ArrowUp size={17}/><ArrowDown size={17}/> Ordenar inventario</button><button type="button" className="lst-product-primary" onClick={() => { setStock(null); setEditor('new'); }}><Plus size={17} aria-hidden="true" /> Nuevo producto</button></div>}</header>
     {offline ? <p>Conéctate para consultar el inventario.</p> : <>
+      {inventoryOrderOpen && <InventoryOrderDialog onClose={()=>setInventoryOrderOpen(false)} onSaved={()=>{setPage(0);refresh();}}/>}
       {editor && <ProductEditor key={editor === 'new' ? editor : editor.id} product={editor === 'new' ? undefined : editor} onSaved={refresh} onClose={() => setEditor(null)} />}
       {stock && <ProductStock key={stock.id} product={stock} onSaved={refresh} onClose={() => setStock(null)} />}
       <div className="lst-product-fields">
