@@ -66,10 +66,10 @@ export default function SecureAccessForm({role,onVerified}:{role:'admin'|'client
   </>:<><p style={{color:'#D6CBB8',fontSize:13,lineHeight:1.6}}>Si los datos son correctos, recibirás un código en tu correo. Caduca en cinco minutos.</p>
    <label htmlFor={'secure-code-'+role} style={{color:'#D6CBB8',fontSize:13}}>Código de verificación</label>
    <input id={'secure-code-'+role} type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} style={{...field,letterSpacing:8,textAlign:'center'}} disabled={busy}/></>}
-  <label style={{display:'flex',gap:9,alignItems:'flex-start',color:'#D6CBB8',fontSize:13,lineHeight:1.5}}><input type="checkbox" checked={trustDevice} disabled={busy} onChange={e=>setTrustDevice(e.target.checked)} style={{accentColor:'#C49A58',width:18,height:18,flexShrink:0}}/><span>Confiar en este dispositivo durante 30 días. No uses esta opción en equipos compartidos.</span></label>
+  <label style={{display:'flex',gap:9,alignItems:'flex-start',color:'#D6CBB8',fontSize:13,lineHeight:1.5}}><input type="checkbox" checked={trustDevice} disabled={busy} onChange={e=>setTrustDevice(e.target.checked)} style={{accentColor:'#C49A58',width:18,height:18,flexShrink:0}}/><span>Recordar acceso</span></label>
   {remembered&&!challenge&&<button type="button" disabled={busy} onClick={async()=>{if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await forget();}catch(e){setError(e instanceof Error?e.message:'No se pudo olvidar el dispositivo.');}finally{pending.current=false;setBusy(false);}}} style={{background:'none',color:'#E4C687',border:0,minHeight:44}}>Olvidar este dispositivo</button>}
   {error&&<p role="alert" style={{color:'#F2B8AC',fontSize:13,lineHeight:1.6}}>{error}</p>}
-  <button type="submit" style={{...button,opacity:busy ? 0.6 : 1}} disabled={busy||(!!challenge&&code.length!==6)}>{busy?'Verificando…':challenge?'Confirmar acceso':remembered&&trustDevice?'Entrar':'Enviar código'}</button>
+  <button type="submit" style={{...button,opacity:busy ? 0.6 : 1}} disabled={busy||(!!challenge&&code.length!==6)}>{busy?'Verificando…':challenge?'Confirmar acceso':remembered&&trustDevice?'Entrar':'Entrar'}</button>
   {challenge&&<button type="button" disabled={busy} onClick={()=>{setChallenge('');setCode('');setPin('');setError('');}} style={{background:'none',color:'#E4C687',border:0,minHeight:44}}>Volver y solicitar otro código</button>}
  </form>;
 }
