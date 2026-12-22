@@ -50,12 +50,6 @@ export interface AuthResult {
   whatsappConsent?: boolean;
 }
 
-export const authenticate = async (pin: string): Promise<AuthResult> => {
-  const data = await call<AuthResult>("auth", { body: { pin } });
-  storeSession(data);
-  return data;
-};
-
 export class StudioApiError extends Error {
   readonly status:number;
   constructor(message:string,status:number){super(message);this.name='StudioApiError';this.status=status;}

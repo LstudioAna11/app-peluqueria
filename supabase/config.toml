@@ -7,3 +7,12 @@ verify_jwt = false
 
 [functions.email-dispatch]
 verify_jwt = false
+
+[functions.studio-secure-access]
+verify_jwt = false
+
+[functions.studio-maintenance]
+verify_jwt = false
+
+[functions.studio-parking]
+verify_jwt = false

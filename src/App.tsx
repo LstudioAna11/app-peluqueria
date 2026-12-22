@@ -3181,25 +3181,11 @@ function StudioApp() {
       }
     } finally { setPushBusy(false); }
   };
-  const handlePushLogin = async () => {
-    if (!/^\d{4}$/.test(pushLoginPin)) return;
-    setPushBusy(true); setPushError(null);
-    try {
-      const previousClientId = studioApi.storedClientId() || currentClientRecord?.serverId;
-      const result = await studioApi.authenticate(pushLoginPin);
-      setPushLoginPin('');
-      if (result.role !== 'client' || (previousClientId && result.clientId !== previousClientId)) {
-        if (catalogHasChanges && !window.confirm('Hay cambios del catálogo pendientes. ¿Quieres cerrar sesión sin guardarlos?')) return;
-    clearStudioSession();
-        throw new Error('Usa el PIN de la persona de esta reserva.');
-      }
-      setPushNeedsLogin(false);
-      setPushStatus('default');
-      setPushError(tf('pushSessionRestored',{enable:t('pushEnable')}));
-    } catch (error) {
-      setPushLoginPin('');
-      setPushError(localActionError(error,'pushLoginFailed'));
-    } finally { setPushBusy(false); }
+  // La sesión se recupera con el acceso seguro (correo + PIN + código enviado
+  // al correo); nunca con el PIN solo. Este panel solo lleva a esa pantalla.
+  const handlePushLogin = () => {
+    setPushLoginPin('');
+    setCurrentScreen('clientPin');
   };
   const pushStatusLabel = () => t(({
     unsupported: 'pushStatusUnsupported',
@@ -3220,74 +3206,6 @@ function StudioApp() {
     privateStorage.setItem('lst_business_config', JSON.stringify(bizConfig));
   }, [bizConfig]);
 
-  const handleClientPinSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!/^\d{4}$/.test(pin)) return;
-          const clientMatch = listaClientes.find(c => String(c.pinAcceso ?? '').trim() === pin);
-          if (studioApi.serverConfigured && !clientMatch && pin !== bizConfig.masterPin) {
-            const enteredPin = pin;
-            (async () => {
-              try {
-                await studioApi.authenticate(enteredPin);
-                await syncFromServer();
-                setPinError(false);
-                setPin("");
-
-                setFeedbackSubmitted(false);
-                if (studioApi.storedRole() === 'admin') {
-                  setCurrentScreen('adminPanel');
-                } else {
-                  const record = listaClientes.find(client => String(client.pinAcceso).trim() === enteredPin)
-                    || currentClientRecord;
-                  if (record) { setCurrentClientRecord(record); trackTraffic('login'); }
-                  setCurrentScreen('clientPortal');
-                }
-              } catch { setPinError(true); setPin(""); setTimeout(() => setPinError(false), 2000); }
-            })();
-            return;
-          }
-          if (clientMatch || pin === bizConfig.masterPin) {
-            const enteredPin = pin;
-            const matched = clientMatch;
-            setPinError(false);
-            setPin("");
-
-            setFeedbackSubmitted(false);
-            const finishLocalLogin = () => {
-              if (matched) {
-                setCurrentClientRecord(matched);
-                trackTraffic('login');
-                setCurrentScreen('clientPortal');
-              } else {
-                setAdminPin("");
-                setAdminError(false);
-                setCurrentScreen('adminPanel');
-              }
-            };
-            if (studioApi.serverConfigured) {
-              // Entrar con PIN también crea una sesión válida en el servidor,
-              // necesaria para registrar la suscripción push.
-              (async () => {
-                try {
-                  await studioApi.authenticate(enteredPin);
-                } catch {
-                  clearStudioSession();
-                  setPinError(true);
-                  return;
-                }
-                await syncFromServer().catch(() => undefined);
-                finishLocalLogin();
-              })();
-            } else {
-              finishLocalLogin();
-            }
-          } else {
-            setPinError(true);
-            setPin("");
-            setTimeout(() => setPinError(false), 2000);
-          }
-  };
-
   const handleDelete = () => setPin(prev => prev.slice(0, -1));
   const handleClear = () => setPin("");
   const handleLogoClick = () => {
@@ -3300,35 +3218,6 @@ function StudioApp() {
       setAdminError(false);
       setCurrentScreen('adminLogin');
     }
-  };
-
-  const handleAdminLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (adminLoginBusy) return;
-    const enteredPin = adminPin.trim();
-    setAdminError(false); setAdminLoginMessage('');
-    if (!/^\d{4}$/.test(enteredPin)) { setAdminError(true); setAdminLoginMessage('Introduce los cuatro números del PIN maestro.'); return; }
-    if (!studioApi.serverConfigured) {
-      if (enteredPin === String(bizConfig.masterPin)) { setCurrentScreen('adminPanel'); setAdminPin(''); }
-      else { setAdminError(true); setAdminLoginMessage('El PIN no coincide con la configuración de este dispositivo.'); }
-      return;
-    }
-    setAdminLoginBusy(true);
-    try {
-      const result = await statusWithTimeout(studioApi.authenticate(enteredPin));
-      if (result.role !== 'admin') { clearStudioSession(); throw new Error('Este PIN corresponde a un acceso de cliente, no a la intranet.'); }
-    } catch (error) {
-      setAdminError(true);
-      const detail = error instanceof Error ? error.message : '';
-      setAdminLoginMessage(/failed to fetch|network|fetch|conexi|15 segundos/i.test(detail) ? 'No se pudo conectar con el servidor. Comprueba la conexión y vuelve a intentarlo.' : (detail || 'El servidor no ha aceptado el PIN maestro.'));
-      setAdminLoginBusy(false);
-      return;
-    }
-    // Authentication has succeeded. A data-loading failure is not an invalid PIN.
-    setAdminPin(''); setCurrentScreen('adminPanel');
-    try { await statusWithTimeout(syncFromServer()); }
-    catch { setSavedMsg(null); setSaveState('error'); setSaveErrorMsg('Acceso correcto. No se han podido actualizar los datos del servidor. Recarga la app antes de modificar o guardar datos.'); alert('El PIN es correcto, pero no se han podido cargar los datos actualizados. Recarga la app antes de modificar o guardar datos.'); }
-    finally { setAdminLoginBusy(false); }
   };
 
   const mapServerAppointment = (row: Record<string, any>): Appointment => {
@@ -5267,9 +5156,8 @@ function StudioApp() {
     : { padding: '0 12px 12px' }}>
               {showStatus && <p style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6, margin: '0 0 10px' }}>{t('navAlerts')}: <strong style={{ color: pushStatus === 'subscribed' ? '#8FC98F' : '#E4C687' }}>{pushStatusLabel()}</strong></p>}
               {pushNeedsLogin && <div style={{ marginBottom: '12px', color: '#FFF8EE' }}>
-                <label htmlFor="push-login-pin">{t('pushPanelPin')}</label>
-                <input id="push-login-pin" type="password" inputMode="numeric" maxLength={4} autoComplete="off" value={pushLoginPin} onChange={event => setPushLoginPin(event.target.value.replace(/[^0-9]/g, '').slice(0, 4))} style={{ display: 'block', margin: '8px 0', padding: '10px', color: '#2C2521', background: '#EADCC7' }} />
-                <button type="button" onClick={handlePushLogin} disabled={pushBusy || pushLoginPin.length !== 4}>{t('pushPanelRecover')}</button>
+                <p style={{ color: '#D6CBB8', fontSize: '12px', lineHeight: 1.6, margin: '0 0 10px' }}>{t('pushPanelPin')}</p>
+                <button type="button" onClick={handlePushLogin} disabled={pushBusy}>{t('pushPanelRecover')}</button>
               </div>}
               {(pushStatus === 'default' || pushStatus === 'subscribed' || pushStatus === 'denied') && !pushNeedsLogin && <button type="button" onClick={handleEnablePush} disabled={pushBusy} style={{ width: '100%', minHeight: '46px', padding: '12px', background: 'transparent', color: '#E4C687', border: '1px solid #C49A58', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: pushBusy ? 'wait' : 'pointer' }}>{pushBusy ? t('pushChecking') : pushStatus === 'subscribed' ? t('pushSendTest') : pushStatus === 'denied' ? t('pushCheckPermission') : t('pushEnable')}</button>}
               {pushStatus === 'config-pending' && <p style={{ color: '#E4C687', fontSize: '12px', lineHeight: 1.6, margin: 0 }}>{t('pushStatusPending')}</p>}

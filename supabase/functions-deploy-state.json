@@ -7,7 +7,19 @@
     },
     "studio-api": {
       "hasChanged": false,
-      "hash": "9db85045bef4f12872ddcc0c0ad550727148b7d5e762726df8441ea3d294ed36"
+      "hash": "d12f4b6d50f495fd820c399fcce30baacac3b308ddb56c974772b4198a7003a7"
+    },
+    "studio-maintenance": {
+      "hasChanged": false,
+      "hash": "ed0ef02ef3b113c784e27dba82a46d818e3d5694a8c4cd54ec10d92165cc51f1"
+    },
+    "studio-parking": {
+      "hasChanged": false,
+      "hash": "d4c49c39b9d0b9107df15f976c2a214dd5b9cda7189159f0656fde930547b36a"
+    },
+    "studio-secure-access": {
+      "hasChanged": false,
+      "hash": "bcb974ed359cf64eeb96c7bdd246cc6eb1f3f51019f88dbaa420fc09371373fa"
     }
   }
 }

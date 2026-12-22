@@ -1046,50 +1046,11 @@ Deno.serve(async (req: Request) => {
       return json(data);
     }
 
-    // ---------- auth ----------
+    // ---------- auth (retired) ----------
+    // La única vía de acceso es studio-secure-access (correo + PIN + código).
+    // This endpoint refuses to open a session with a bare PIN.
     if (action === "auth") {
-      const pin = String(body.pin ?? "").trim();
-      if (!/^\d{4}$/.test(pin)) return json({ error: "PIN no válido" }, 400);
-
-      // Limita los intentos por origen para que nadie pueda probar los 10.000 PIN.
-      const callerIp = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "desconocido";
-      const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`auth:${callerIp}`));
-      const bucket = Array.from(new Uint8Array(ipDigest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      const { data: allowed, error: limitError } = await admin.rpc("studio_auth_take_attempt" as never, {
-        p_bucket: bucket,
-        p_limit: 10,
-        p_window_seconds: 900,
-      } as never);
-      // Never authenticate when the attempt limiter cannot confirm permission.
-      if (limitError || (allowed !== true && allowed !== false)) {
-        return json({ error: "El acceso no está disponible temporalmente. Inténtalo de nuevo en unos minutos." }, 503);
-      }
-      if (allowed === false) {
-        return json({ error: "Demasiados intentos. Inténtalo de nuevo en unos minutos." }, 429);
-      }
-
-      const { data: config, error: configError } = await admin.from("studio_settings").select("configuration").eq("id", true).maybeSingle();
-      const configuredPin = (config?.configuration as any)?.masterPin;
-      const masterPin = typeof configuredPin === "string" || typeof configuredPin === "number" ? String(configuredPin) : "";
-      // No fallback credential: configuration failure must not grant a session.
-      if (configError || !/^\d{4}$/.test(masterPin)) {
-        return json({ error: "No se pudo verificar la configuración de acceso. Contacta con el estudio." }, 503);
-      }
-
-      if (pin === masterPin) {
-        const { data, error } = await admin.from("api_tokens").insert({ role: "admin" }).select("token, expires_at").single();
-        if (error) return json({ error: "No se pudo iniciar sesión" }, 500);
-        return json({ role: "admin", token: data.token, expiresAt: data.expires_at });
-      }
-
-      const { data: client, error: clientError } = await admin.from("studio_clients").select("id, whatsapp_consent").eq("legacy_id", Number(pin)).maybeSingle();
-      if (clientError) return json({ error: "No se pudo verificar el acceso. Inténtalo de nuevo en unos minutos." }, 503);
-      if (client) {
-        const { data, error } = await admin.from("api_tokens").insert({ role: "client", client_id: client.id }).select("token, expires_at").single();
-        if (error) return json({ error: "No se pudo iniciar sesión" }, 500);
-        return json({ role: "client", token: data.token, clientId: client.id, expiresAt: data.expires_at, whatsappConsent: Boolean((client as { whatsapp_consent?: boolean }).whatsapp_consent) });
-      }
-      return json({ error: "PIN incorrecto" }, 401);
+      return json({ error: "Este acceso se ha retirado. Inicia sesión con el acceso seguro." }, 410);
     }
 
     // Small public responses; no client records or appointment information.
