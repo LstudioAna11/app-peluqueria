@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
           && String(device.user_agent_hash) === await sha256Hex(req.headers.get("user-agent") || "")
           && String(device.credential_tag) === await sha256Hex("credential:" + PEPPER + ":" + clientEmail + ":" + pin)
           && (role === "admin" || deviceBelongsToClient(device.id, clientId))) {
-          const tokenRow = await admin.from("api_tokens").insert({ role, client_id: clientId }).select("token, expires_at").single();
+          const tokenRow = await admin.from("api_tokens").insert({ role, client_id: clientId, expires_at: new Date(Date.now() + DEVICE_DAYS * 86400000).toISOString() }).select("token, expires_at").single();
           if (!tokenRow.error && tokenRow.data) {
             await admin.from("studio_trusted_devices").update({ last_used_at: new Date().toISOString() }).eq("id", device.id);
             return json({ ok: true, role, token: tokenRow.data.token, clientId, expiresAt: tokenRow.data.expires_at, whatsappConsent, deviceToken: proof, trustedUntil: device.expires_at });
@@ -198,6 +198,9 @@ async function openSession(
   let deviceTokenOut: string | null = null;
 
   if (trustDevice && token) {
+    // On a trusted device the session lives as long as the trust itself.
+    const trustedUntilDate = new Date(Date.now() + DEVICE_DAYS * 86400000).toISOString();
+    await admin.from("api_tokens").update({ expires_at: trustedUntilDate }).eq("token", token);
     const newDeviceToken = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     const inserted = await admin.from("studio_trusted_devices").insert({
       token_hash: await sha256Hex(newDeviceToken),
@@ -206,10 +209,10 @@ async function openSession(
       email,
       user_agent_hash: await sha256Hex(req.headers.get("user-agent") || ""),
       credential_tag: await sha256Hex("credential:" + PEPPER + ":" + email + ":" + pin),
-      expires_at: new Date(Date.now() + DEVICE_DAYS * 86400000).toISOString(),
+      expires_at: trustedUntilDate,
     });
     // A failed trust insert must not break the login itself.
-    if (!inserted.error) { deviceTokenOut = newDeviceToken; trustedUntil = new Date(Date.now() + DEVICE_DAYS * 86400000).toISOString(); }
+    if (!inserted.error) { deviceTokenOut = newDeviceToken; trustedUntil = trustedUntilDate; }
   }
 
   if (deviceToken && token) {
