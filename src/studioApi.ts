@@ -487,3 +487,10 @@ export type ClientReservationPolicyRow = {client_id:string;no_show_count:number;
 export const listReservationPolicies=(token:string)=>call<{rows:ClientReservationPolicyRow[]}>('client-reservation-policy',{token,body:{operation:'list'}});
 export const saveReservationPolicy=(token:string,value:{clientId:string;active:boolean;amountCents:number;clearAfterVisit:boolean})=>call<{ok:true}>('client-reservation-policy',{token,body:{operation:'save',...value}});
 export const getOwnReservationPolicy=(token:string)=>call<{clientId:string;minimum:number}>('client-reservation-policy',{token,body:{operation:'self'}});
+
+// lst-secure-access-v1
+export function acceptSecureSession(result:{ok:true;role:string;token:string;clientId?:string|null;expiresAt:string},expected:'admin'|'client'){
+ if(result.ok!==true||result.role!==expected||typeof result.token!=='string'||!Number.isFinite(Date.parse(result.expiresAt))||Date.parse(result.expiresAt)<=Date.now()||(expected==='client'&&typeof result.clientId!=='string'))throw Error('Sesion no valida.');
+ storeSession({token:result.token,role:result.role,clientId:result.clientId||undefined,expiresAt:result.expiresAt});
+ if(currentToken()!==result.token)throw Error('No se pudo guardar la sesion.');
+}
