@@ -1,4 +1,5 @@
-import {useEffect,useId,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
+import {useEffect,useLayoutEffect,useId,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
+import {createPortal} from 'react-dom';
 import {X,ZoomIn,ZoomOut,RotateCcw,Plus,Package,Maximize2,Info} from 'lucide-react';
 import './shop-product-details.css';
 
@@ -27,7 +28,7 @@ export default function ShopProductDetails({name,brand,description,imageUrl,pric
   }
   zoomRef.current=updated;setZoom(updated);
  }
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const el=dialog.current;if(!el)return;
   const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
   if(!el.open)el.showModal();
@@ -58,7 +59,7 @@ export default function ShopProductDetails({name,brand,description,imageUrl,pric
  }
  function up(e:ReactPointerEvent<HTMLDivElement>){points.current.delete(e.pointerId);}
  function switchMode(next:'photo'|'details'){changeZoom(1);setMode(next);}
- return <dialog ref={dialog} className={'lst-product-dialog '+(mode==='photo'?'lst-product-photo-mode':'lst-product-detail-mode')} aria-labelledby={titleId}
+ return createPortal(<dialog ref={dialog} className={'lst-product-dialog '+(mode==='photo'?'lst-product-photo-mode':'lst-product-detail-mode')} aria-labelledby={titleId}
   onCancel={event=>{event.preventDefault();event.stopPropagation();onClose();}}
   onClick={event=>{event.stopPropagation();if(event.target===event.currentTarget)onClose();}}>
   <section className="lst-product-panel">
@@ -80,5 +81,5 @@ export default function ShopProductDetails({name,brand,description,imageUrl,pric
     </div>
    </div>
   </section>
- </dialog>;
+ </dialog>,document.body);
 }
