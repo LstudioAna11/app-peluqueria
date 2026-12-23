@@ -34,9 +34,10 @@ export default function SecureAccessForm({role,onVerified}:{role:'admin'|'client
  async function forget(){const saved=readTrusted(role);if(saved)await request({operation:'forget',role,deviceToken:saved.deviceToken});clearTrusted(role);setRemembered(false);setTrustDevice(false);}
  async function finish(r:any,verifiedEmail:string,verifiedPin:string){
   if(r.ok!==true||r.role!==role||typeof r.token!=='string'||typeof r.expiresAt!=='string'||(role==='client'&&typeof r.clientId!=='string'))throw Error('No se ha podido verificar la sesión.');
+  // Store the device proof BEFORE onVerified: it may reload the page.
+  if(trustDevice&&r.deviceToken){storeTrusted(role,r);setRemembered(!!readTrusted(role));}
   await onVerified(r as SecureAccessResult);
   offerBrowserSave(verifiedEmail,verifiedPin);
-  if(trustDevice&&r.deviceToken){storeTrusted(role,r);setRemembered(!!readTrusted(role));}
   setPin('');setCode('');setChallenge('');
  }
 

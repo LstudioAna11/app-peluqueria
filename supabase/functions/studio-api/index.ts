@@ -1085,6 +1085,14 @@ Deno.serve(async (req: Request) => {
     if (!tokenRow || new Date(tokenRow.expires_at).getTime() < Date.now()) {
       return json({ error: "Sesión caducada" }, 401);
     }
+    // lst-server-logout-v1: revoke ONLY the calling session's token. Trusted
+    // devices (studio_trusted_devices) are intentionally left untouched.
+    if (action === "logout" && req.method === "POST") {
+      const { error: delError } = await admin.from("api_tokens").delete().eq("token", token);
+      if (delError) return json({ error: "No se pudo cerrar la sesión en el servidor." }, 500);
+      return json({ ok: true });
+    }
+
     const isAdmin = tokenRow.role === "admin";
     if(!isAdmin && ((action==='appointment'&&['POST','PUT','DELETE'].includes(req.method))||['availability','voucher-order'].includes(action))){
       const maintenance=await portalMaintenanceRejection(admin);if(maintenance)return maintenance;
