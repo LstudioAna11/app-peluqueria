@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ShoppingBag,Search,Package,Plus,Minus,ArrowLeft,RefreshCw,MapPin,CheckCircle2} from 'lucide-react';
+import {ShoppingBag,Search,Package,Plus,Minus,ArrowLeft,RefreshCw,MapPin,CheckCircle2,ArrowRight} from 'lucide-react';
 import {currentToken,storedRole,storedClientId} from './studioApi';
 import './shop-portal-catalog.css';
 type Product={id:string;name:string;brand:string;microtext:string;priceCents:number;imageUrl:string|null;maxQty:number};
@@ -10,6 +10,14 @@ const id=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const eur=(c:number)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(c/100);
 const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const url=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/+$/,'');
+const brandShowcase=[
+ {id:'balmain',name:'Balmain Hair Couture',eyebrow:'Marca estrella',filter:'Balmain Hair',image:'shop-campaign/balmain.jpg'},
+ {id:'authentic',name:'Authentic Beauty Concept',eyebrow:'Belleza auténtica',filter:'Authentic Beauty Concept',image:'shop-campaign/authentic.jpg'},
+ {id:'blondme',name:'Blondme',eyebrow:'Especialistas en rubios',filter:'BlondMe Care',image:'shop-campaign/blondme.jpg'},
+ {id:'stmnt',name:'STMNT',eyebrow:'Grooming & Styling',filter:'STMNT',image:'shop-campaign/stmnt.jpg'},
+ {id:'revivre',name:'Revivre Exence',eyebrow:'Reconstrucción profesional',filter:'Revivre Essence',image:'assets/images/revivre.png'},
+] as const;
+function showcaseImage(path:string){return (import.meta.env.BASE_URL||'/')+path;}
 const key=String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY||'');
 async function call(token:string,role:string,body:Record<string,unknown>,outer?:AbortSignal){
  if(!url||!key||token!==currentToken()||storedRole()!==role)throw Error('Vuelve a entrar en tu portal.');
@@ -37,6 +45,23 @@ function ProductCard({p,best,qty,onAdd,disabled}:{p:Product;best:boolean;qty:num
  const [failed,setFailed]=useState(false);
  return <article className="lst-portalshop-card"><div className="lst-portalshop-photo">{p.imageUrl&&!failed?<img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<Package size={32} strokeWidth={1.4}/>} {best&&<span>BEST SELLER</span>}</div><div className="lst-portalshop-cardinfo"><small>{p.brand}</small><h3>{p.name}</h3>{p.microtext&&<p>{p.microtext}</p>}<strong>{eur(p.priceCents)}</strong></div><button type="button" className="lst-portalshop-gold" disabled={disabled||qty>=p.maxQty} onClick={onAdd}>{p.maxQty===0?'Agotado':qty>=p.maxQty?'Máximo disponible':<><Plus size={16}/> Añadir{qty>0?' · '+qty:''}</>}</button></article>;
 }
+function PrivateBrandShowcase({selected,onSelect}:{selected:string;onSelect:(brand:string)=>void}){
+ const choose=(brand:string)=>onSelect(brand);
+ return <section className="lst-portalshop-showcase" aria-label="Marcas de L’Studio Shop">
+  <button type="button" className={'lst-portalshop-hero-brand'+(selected==='Balmain Hair'?' is-selected':'')} onClick={()=>choose('Balmain Hair')}>
+   <img src={showcaseImage('shop-campaign/balmain.jpg')} alt="" loading="eager" decoding="async" />
+   <span className="lst-portalshop-showcase-shade" />
+   <span className="lst-portalshop-hero-copy"><small>Marca estrella</small><strong>Balmain Hair Couture</strong><span>Alta costura para el cuidado del cabello</span><em>Ver productos <ArrowRight size={16} aria-hidden="true" /></em></span>
+  </button>
+  <div className="lst-portalshop-brand-grid">
+   {brandShowcase.slice(1).map(item=><button type="button" key={item.id} className={'lst-portalshop-brand-tile'+(selected===item.filter?' is-selected':'')} onClick={()=>choose(item.filter)}>
+    <img src={showcaseImage(item.image)} alt="" loading="lazy" decoding="async" />
+    <span className="lst-portalshop-showcase-shade" />
+    <span className="lst-portalshop-tile-copy"><small>{item.eyebrow}</small><strong>{item.name}</strong><em>Ver productos <ArrowRight size={14} aria-hidden="true" /></em></span>
+   </button>)}
+  </div>
+ </section>;
+}
 function CatalogView({data,token,close,refresh}:{data:Catalog;token:string;close:()=>void;refresh:()=>void}){
  const [brand,setBrand]=useState(''),[query,setQuery]=useState(''),[bestOnly,setBestOnly]=useState(false),[cart,setCart]=useState<Record<string,number>>({}),[review,setReview]=useState(false),[pending,setPending]=useState<Pending|null>(()=>data.preview?null:readPending()),[message,setMessage]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const working=useRef(false),bag=useRef<HTMLElement>(null);
@@ -47,6 +72,7 @@ function CatalogView({data,token,close,refresh}:{data:Catalog;token:string;close
  const total=lines.reduce((n,l)=>n+l.qty*l.p.priceCents,0),units=lines.reduce((n,l)=>n+l.qty,0);
  const blocked=busy||!!pending;
  const canReserve=data.preview||data.reservationsEnabled;
+ function chooseBrand(nextBrand:string){setBrand(nextBrand);setBestOnly(false);setQuery('');window.requestAnimationFrame(()=>document.querySelector('.lst-portalshop-body')?.scrollIntoView({behavior:'smooth',block:'start'}));}
  function change(p:Product,delta:number){if(blocked)return;setReview(false);setMessage('');setError('');setCart(old=>{const qty=Math.max(0,Math.min(p.maxQty,(old[p.id]||0)+delta));if(delta>0&&((qty>0&&!old[p.id]&&Object.values(old).filter(n=>n>0).length>=30)||Object.values(old).reduce((a,b)=>a+b,0)>=100)){return old;}return {...old,[p.id]:qty};});}
  function finish(ref:string){setMessage('Reserva recibida. Referencia: '+ref+'. Consulta Mis pedidos.');setPending(null);setCart({});setReview(false);}
  async function submit(existing?:Pending){
@@ -67,7 +93,8 @@ function CatalogView({data,token,close,refresh}:{data:Catalog;token:string;close
  const card=(p:Product)=><ProductCard key={p.id} p={p} best={marks.has(p.id)} qty={cart[p.id]||0} disabled={blocked||!canReserve} onAdd={()=>change(p,1)}/>;
  return <div className="lst-portalshop">
  <div className="lst-portalshop-top">{data.preview&&<button type="button" className="lst-portalshop-outline" disabled={busy} onClick={close}><ArrowLeft size={17}/> Volver a portada</button>}<span>{data.preview?'Vista privada · Productos guardados · Sin reservas reales':'Click & Collect · Recoge y paga en el Studio'}</span><button type="button" className="lst-portalshop-outline" onClick={refresh} disabled={blocked||units>0} title="Actualizar catálogo"><RefreshCw size={17}/></button></div>
- {pending&&<div className="lst-portalshop-alert"><strong>Reserva pendiente de comprobar</strong><p>No se ha confirmado el resultado. Consulta su estado antes de crear otro pedido.</p><button type="button" className="lst-portalshop-gold" disabled={busy} onClick={check}>Comprobar reserva</button>{data.reservationsEnabled&&<button type="button" className="lst-portalshop-outline" disabled={busy} onClick={()=>submit(pending)}>Reintentar la misma solicitud</button>}</div>}
+ {data.preview&&<PrivateBrandShowcase selected={brand} onSelect={chooseBrand}/>} 
+	 {pending&&<div className="lst-portalshop-alert"><strong>Reserva pendiente de comprobar</strong><p>No se ha confirmado el resultado. Consulta su estado antes de crear otro pedido.</p><button type="button" className="lst-portalshop-gold" disabled={busy} onClick={check}>Comprobar reserva</button>{data.reservationsEnabled&&<button type="button" className="lst-portalshop-outline" disabled={busy} onClick={()=>submit(pending)}>Reintentar la misma solicitud</button>}</div>}
  {!data.preview&&!data.reservationsEnabled&&!pending&&<p className="lst-portalshop-alert">Las reservas todavía no están activadas.</p>}
  {products.length===0?<div className="lst-portalshop-empty"><Package size={34}/><h3>{data.preview?'No hay productos guardados para la tienda':'Todavía no hay productos disponibles'}</h3><p>{data.preview?'Desde Tienda online, selecciona productos y Best Sellers, guarda los cambios y vuelve a actualizar.':'Vuelve más tarde.'}</p></div>:<>
  <div className="lst-portalshop-tools"><label><Search size={18}/><input aria-label="Buscar producto" placeholder="Buscar tu producto…" value={query} onChange={e=>setQuery(e.target.value)}/></label><button type="button" className="lst-portalshop-gold" onClick={()=>bag.current?.scrollIntoView({behavior:'smooth'})}><ShoppingBag size={18}/> Mi cesta ({units})</button></div>

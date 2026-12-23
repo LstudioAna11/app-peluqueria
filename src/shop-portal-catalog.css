@@ -1,5 +1,27 @@
 .lst-portalshop{text-align:left;color:#fff8ee;display:grid;gap:14px;min-width:0}
 .lst-portalshop-top,.lst-portalshop-tools{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.lst-portalshop-showcase{display:grid;gap:12px;margin:2px 0 4px}
+.lst-portalshop-hero-brand,.lst-portalshop-brand-tile{position:relative;display:block;overflow:hidden;padding:0;border:1px solid #a68b58;border-radius:14px;background:#211b17;color:#fff8ee;text-align:left;cursor:pointer;isolation:isolate}
+.lst-portalshop-hero-brand{min-height:230px}
+.lst-portalshop-hero-brand img,.lst-portalshop-brand-tile img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+.lst-portalshop-hero-brand img{position:absolute;inset:0}
+.lst-portalshop-hero-brand:hover img,.lst-portalshop-brand-tile:hover img,.lst-portalshop-hero-brand:focus-visible img,.lst-portalshop-brand-tile:focus-visible img{transform:scale(1.04)}
+.lst-portalshop-showcase-shade{position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#1d1713e8 0%,#211a14a8 48%,#211a141c 100%);pointer-events:none}
+.lst-portalshop-hero-copy,.lst-portalshop-tile-copy{position:absolute;z-index:2;inset:auto 18px 18px;display:grid;gap:5px;pointer-events:none}
+.lst-portalshop-hero-copy small,.lst-portalshop-tile-copy small{color:#f0d59c;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.lst-portalshop-hero-copy strong{max-width:360px;color:#fff8ee;font:normal clamp(28px,6vw,48px)/1.05 'Royal Hefana',Georgia,serif}
+.lst-portalshop-hero-copy span:not(.lst-portalshop-showcase-shade){color:#eadcc8;font-size:13px}
+.lst-portalshop-hero-copy em,.lst-portalshop-tile-copy em{display:inline-flex;align-items:center;gap:5px;margin-top:5px;color:#e4c687;font-size:12px;font-style:normal;font-weight:700}
+.lst-portalshop-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lst-portalshop-brand-tile{min-height:138px}
+.lst-portalshop-brand-tile img{position:absolute;inset:0}
+.lst-portalshop-brand-tile:nth-child(1) img{object-position:center 45%}
+.lst-portalshop-brand-tile:nth-child(2) img{object-position:center 45%}
+.lst-portalshop-brand-tile:nth-child(3) img{object-position:center 45%}
+.lst-portalshop-brand-tile:nth-child(4) img{object-fit:cover;object-position:center}
+.lst-portalshop-tile-copy strong{color:#fff8ee;font-size:17px;line-height:1.15}
+.lst-portalshop-hero-brand.is-selected,.lst-portalshop-brand-tile.is-selected{outline:2px solid #e4c687;outline-offset:2px}
+.lst-portalshop-hero-brand:focus-visible,.lst-portalshop-brand-tile:focus-visible{outline:2px solid #fff8ee;outline-offset:3px}
 .lst-portalshop-top>span{font-size:12px;line-height:1.4;color:#d9bd8c;flex:1}
 .lst-portalshop-gold,.lst-portalshop-outline,.lst-portalshop-filters button,.lst-portalshop-qty button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 12px;border:1px solid #a68b58;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
 .lst-portalshop-gold{background:#c99e52;color:#29231f}
@@ -41,4 +63,5 @@
 .lst-portalshop-alert button{margin:8px 8px 0 0}
 .lst-portalshop-result{display:flex;gap:9px;align-items:flex-start;background:#294637;border-color:#528461;color:#d4f0d7}
 .lst-portalshop-empty{display:grid;gap:8px;justify-items:center;text-align:center;padding:25px 12px}
-@media(max-width:680px){.lst-portalshop-body{grid-template-columns:minmax(0,1fr)}.lst-portalshop-bag{width:auto}.lst-portalshop-grid{gap:9px}.lst-portalshop-cardinfo h3{font-size:13px}.lst-portalshop-cardinfo p{font-size:11px}}
+@media(max-width:680px){.lst-portalshop-body{grid-template-columns:minmax(0,1fr)}.lst-portalshop-bag{width:auto}.lst-portalshop-grid{gap:9px}.lst-portalshop-cardinfo h3{font-size:13px}.lst-portalshop-cardinfo p{font-size:11px}.lst-portalshop-hero-brand{min-height:210px}.lst-portalshop-hero-copy,.lst-portalshop-tile-copy{inset:auto 13px 13px}.lst-portalshop-brand-tile{min-height:126px}.lst-portalshop-tile-copy strong{font-size:15px}}
+@media(max-width:390px){.lst-portalshop-brand-grid{gap:8px}.lst-portalshop-brand-tile{min-height:116px}.lst-portalshop-tile-copy small{font-size:8px}.lst-portalshop-tile-copy strong{font-size:13px}.lst-portalshop-tile-copy em{font-size:11px}}
