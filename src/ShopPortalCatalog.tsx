@@ -1,5 +1,6 @@
+import ShopProductDetails from './ShopProductDetails';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ShoppingBag,Search,Package,Plus,Minus,ArrowLeft,RefreshCw,MapPin,CheckCircle2,ArrowRight} from 'lucide-react';
+import {ShoppingBag,Search,Package,Plus,Minus,ArrowLeft,RefreshCw,MapPin,CheckCircle2,ArrowRight,ZoomIn} from 'lucide-react';
 import {currentToken,storedRole,storedClientId} from './studioApi';
 import './shop-portal-catalog.css';
 type Product={id:string;name:string;brand:string;microtext:string;priceCents:number;imageUrl:string|null;maxQty:number};
@@ -43,7 +44,8 @@ function savePending(p:Pending){const k=storageKey();if(!k)throw Error('No se pu
 function clearPending(requestId:string){const k=storageKey();if(k&&readPending()?.requestId===requestId)localStorage.removeItem(k);}
 function ProductCard({p,best,qty,onAdd,disabled}:{p:Product;best:boolean;qty:number;onAdd:()=>void;disabled:boolean}){
  const [failed,setFailed]=useState(false);
- return <article className="lst-portalshop-card"><div className="lst-portalshop-photo">{p.imageUrl&&!failed?<img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<Package size={32} strokeWidth={1.4}/>} {best&&<span>BEST SELLER</span>}</div><div className="lst-portalshop-cardinfo"><small>{p.brand}</small><h3>{p.name}</h3>{p.microtext&&<p>{p.microtext}</p>}<strong>{eur(p.priceCents)}</strong></div><button type="button" className="lst-portalshop-gold" disabled={disabled||qty>=p.maxQty} onClick={onAdd}>{p.maxQty===0?'Agotado':qty>=p.maxQty?'Máximo disponible':<><Plus size={16}/> Añadir{qty>0?' · '+qty:''}</>}</button></article>;
+  const [detail,setDetail]=useState<'photo'|'details'|null>(null);
+ return <article className="lst-portalshop-card"><div className="lst-portalshop-photo">{p.imageUrl&&!failed?<button type="button" className="lst-product-photo-trigger" aria-label={'Ampliar fotografía de '+p.name} onClick={()=>setDetail('photo')}><img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" onError={()=>setFailed(true)}/><span className="lst-product-loupe" aria-hidden="true"><ZoomIn size={19}/></span></button>:<Package size={32} strokeWidth={1.4}/>} {best&&<span>BEST SELLER</span>}</div><div className="lst-portalshop-cardinfo"><small>{p.brand}</small><h3><button type="button" className="lst-product-name" onClick={()=>setDetail('details')}>{p.name}</button></h3>{p.microtext&&<p>{p.microtext}</p>}<strong>{eur(p.priceCents)}</strong></div><button type="button" className="lst-portalshop-gold" disabled={disabled||qty>=p.maxQty} onClick={onAdd}>{p.maxQty===0?'Agotado':qty>=p.maxQty?'Máximo disponible':<><Plus size={16}/> Añadir{qty>0?' · '+qty:''}</>}</button>{detail&&<ShopProductDetails name={p.name} brand={p.brand} description={p.microtext} imageUrl={failed?null:p.imageUrl} price={eur(p.priceCents)} max={p.maxQty} quantity={qty} disabled={disabled||qty>=p.maxQty} initialMode={detail} onAdd={onAdd} onClose={()=>setDetail(null)}/>}</article>;
 }
 function PrivateBrandShowcase({selected,onSelect}:{selected:string;onSelect:(brand:string)=>void}){
  const choose=(brand:string)=>onSelect(brand);
