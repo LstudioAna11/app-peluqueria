@@ -1,3 +1,4 @@
+import {ShopProductCopyEditor} from './ShopProductCopyFields';
 import InventoryOrderDialog from './InventoryOrderDialog'; // lst-inventory-order-dialog-v1
 import { productDescriptionCopy, productNameCopy } from './productDescriptionCopy';
 import spanish from './portalSpanish';
@@ -97,6 +98,7 @@ function ProductEditor({ product, onSaved, onClose }: { product?: Product; onSav
       </div>
       <label className="lst-product-check"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} /> Producto activo</label>
     </fieldset>
+    {saved?.id ? <ShopProductCopyEditor key={saved.id} productId={saved.id}/> : <p style={{fontSize:12}}>Guarda primero el producto para completar la información de tienda online.</p>}
     {error && <p role="alert">{error}</p>}
     <div className="lst-product-actions"><button className="lst-product-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar producto'}</button>
       <button type="button" disabled={busy} onClick={onClose}>Cancelar</button></div>
@@ -460,3 +462,5 @@ export function ClientProductRoutine({ clientId, t = spanishText, locale, hideHe
 }
 
 // lst-shop-separate-tab-v1
+
+// lst-shop-copy-fields-v1

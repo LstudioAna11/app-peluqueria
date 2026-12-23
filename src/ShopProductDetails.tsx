@@ -1,17 +1,18 @@
+import {ShopProductCopyDetails} from './ShopProductCopyFields';
 import {useEffect,useLayoutEffect,useId,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
 import {createPortal} from 'react-dom';
 import {X,ZoomIn,ZoomOut,RotateCcw,Plus,Package,Maximize2,Info} from 'lucide-react';
 import './shop-product-details.css';
 
 type ProductDetailsProps={
- name:string;brand:string;description:string;imageUrl:string|null;price:string;
+ productId:string;name:string;brand:string;description:string;imageUrl:string|null;price:string;
  max:number;quantity:number;disabled:boolean;initialMode:'photo'|'details';
  onAdd:()=>void;onClose:()=>void;
 };
 type Point={x:number;y:number};
 const clampZoom=(n:number)=>Math.max(1,Math.min(4,n));
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
-export default function ShopProductDetails({name,brand,description,imageUrl,price,max,quantity,disabled,initialMode,onAdd,onClose}:ProductDetailsProps){
+export default function ShopProductDetails({productId,name,brand,description,imageUrl,price,max,quantity,disabled,initialMode,onAdd,onClose}:ProductDetailsProps){
  const titleId=useId(),mount=useRef<HTMLSpanElement>(null),dialog=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null);
  const [host,setHost]=useState<HTMLElement|null>(null),[size,setSize]=useState({w:320,h:300});
  const [mode,setMode]=useState(initialMode),[zoom,setZoom]=useState(1),[failed,setFailed]=useState(false);
@@ -102,9 +103,11 @@ export default function ShopProductDetails({name,brand,description,imageUrl,pric
       {imageUrl&&<a className="lst-product-original" href={imageUrl} target="_blank" rel="noopener noreferrer">Abrir fotografía original</a>}
       <button type="button" className="lst-product-secondary" onClick={()=>switchMode(mode==='photo'?'details':'photo')}>{mode==='photo'?<><Info size={17}/> Ver ficha completa</>:<><Maximize2 size={17}/> Ver solo fotografía</>}</button>
      </div>
-     {mode==='details'&&<section className="lst-product-info"><span className="lst-product-brand">{brand}</span><h3>{name}</h3>{description.trim()?<p className="lst-product-description">{description}</p>:<p className="lst-product-description">Descripción no disponible.</p>}<strong className="lst-product-price">{price}</strong><button className="lst-product-add" type="button" disabled={disabled||max===0||quantity>=max} onClick={onAdd}>{max===0?'Agotado':quantity>=max?'Máximo disponible':<><Plus size={19}/> Añadir a la cesta{quantity>0?' · '+quantity:''}</>}</button></section>}
+     {mode==='details'&&<section className="lst-product-info"><span className="lst-product-brand">{brand}</span><h3>{name}</h3>{description.trim()?<p className="lst-product-description">{description}</p>:<p className="lst-product-description">Descripción no disponible.</p>}<ShopProductCopyDetails productId={productId}/><strong className="lst-product-price">{price}</strong><button className="lst-product-add" type="button" disabled={disabled||max===0||quantity>=max} onClick={onAdd}>{max===0?'Agotado':quantity>=max?'Máximo disponible':<><Plus size={19}/> Añadir a la cesta{quantity>0?' · '+quantity:''}</>}</button></section>}
     </div>
    </div>
   </section>
  </div>,host)}</>;
 }
+
+// lst-shop-copy-fields-v1
