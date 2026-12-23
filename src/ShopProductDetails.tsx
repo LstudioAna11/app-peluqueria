@@ -14,10 +14,12 @@ const clampZoom=(n:number)=>Math.max(1,Math.min(4,n));
 const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 export default function ShopProductDetails({productId,name,brand,description,imageUrl,price,max,quantity,disabled,initialMode,onAdd,onClose}:ProductDetailsProps){
  const titleId=useId(),mount=useRef<HTMLSpanElement>(null),dialog=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null);
- const [host,setHost]=useState<HTMLElement|null>(null),[size,setSize]=useState({w:320,h:300});
+ const [host,setHost]=useState<HTMLElement|null>(null);
+ const [photoShape,setPhotoShape]=useState<{src:string;width:number;height:number}|null>(null);
  const [mode,setMode]=useState(initialMode),[zoom,setZoom]=useState(1),[failed,setFailed]=useState(false);
  const zoomRef=useRef(1),points=useRef(new Map<number,Point>()),anchor=useRef<{x:number;y:number}|null>(null);
  const imageAvailable=Boolean(imageUrl&&!failed);
+ const photoRatio=imageAvailable&&photoShape&&photoShape.src===imageUrl?`${photoShape.width} / ${photoShape.height}`:'1 / 1';
  function changeZoom(next:number,point?:Point){
   const element=viewport.current;
   const old=zoomRef.current,updated=clampZoom(next);
@@ -40,12 +42,6 @@ export default function ShopProductDetails({productId,name,brand,description,ima
   dialog.current.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});
   return()=>{if(previous?.isConnected)previous.focus({preventScroll:true});};
  },[host]);
- useLayoutEffect(()=>{
-  const el=viewport.current;if(!host||!el)return;
-  const measure=()=>setSize({w:Math.max(1,el.clientWidth),h:Math.max(1,el.clientHeight)});
-  measure();const observer=new ResizeObserver(measure);observer.observe(el);
-  return()=>observer.disconnect();
- },[host,mode]);
  useEffect(()=>{
   if(!host)return;
   const key=(e:KeyboardEvent)=>{
@@ -92,12 +88,14 @@ export default function ShopProductDetails({productId,name,brand,description,ima
    <div className="lst-product-dialog-scroll">
     <div className="lst-product-layout">
      <div className="lst-product-visual">
+      <div className="lst-product-photo-frame" style={{aspectRatio:photoRatio}}>
       <div className="lst-product-viewport" ref={viewport} tabIndex={imageAvailable?0:undefined} aria-label="Fotografía ampliable. Usa los botones, la rueda o dos dedos para ampliar."
        style={{cursor:imageAvailable&&zoom>1?'grab':undefined}}
        onPointerDown={imageAvailable?down:undefined} onPointerMove={imageAvailable?move:undefined}
        onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}
        onKeyDown={e=>{if(!imageAvailable)return;if(e.key==='+'||e.key==='='){e.preventDefault();changeZoom(zoom+.5);}else if(e.key==='-'){e.preventDefault();changeZoom(zoom-.5);}else if(e.key==='0'){e.preventDefault();changeZoom(1);}}}>
-       {imageAvailable?<img className="lst-product-full-image" src={imageUrl!} alt={name} style={{width:Math.ceil(size.w*zoom),height:Math.ceil(size.h*zoom)}} onError={()=>setFailed(true)} draggable={false}/>:<div className="lst-product-image-empty"><Package size={32}/><span>Fotografía no disponible</span></div>}
+       {imageAvailable?<img className="lst-product-full-image" src={imageUrl!} alt={name} style={{width:`${zoom*100}%`}} onLoad={event=>{const {naturalWidth,naturalHeight}=event.currentTarget;if(imageUrl&&naturalWidth>0&&naturalHeight>0)setPhotoShape({src:imageUrl,width:naturalWidth,height:naturalHeight});}} onError={()=>setFailed(true)} draggable={false}/>:<div className="lst-product-image-empty"><Package size={32}/><span>Fotografía no disponible</span></div>}
+      </div>
       </div>
       {imageAvailable&&<><div className="lst-product-zoom-controls"><button type="button" className="lst-product-icon" disabled={zoom<=1} aria-label="Reducir fotografía" onClick={()=>changeZoom(zoom-.5)}><ZoomOut size={21}/></button><output aria-live="polite">{Math.round(zoom*100)} %</output><button type="button" className="lst-product-icon" disabled={zoom>=4} aria-label="Ampliar fotografía" onClick={()=>changeZoom(zoom+.5)}><ZoomIn size={21}/></button><button type="button" className="lst-product-icon" disabled={zoom===1} aria-label="Restablecer zoom" onClick={()=>changeZoom(1)}><RotateCcw size={19}/></button></div><p className="lst-product-hint">Amplía con dos dedos o con la rueda. Arrastra para recorrer la imagen.</p></>}
       {imageUrl&&<a className="lst-product-original" href={imageUrl} target="_blank" rel="noopener noreferrer">Abrir fotografía original</a>}
@@ -111,3 +109,4 @@ export default function ShopProductDetails({productId,name,brand,description,ima
 }
 
 // lst-shop-copy-fields-v1
+// lst-photo-native-ratio-v1
