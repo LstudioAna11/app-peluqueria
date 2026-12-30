@@ -1,0 +1,24 @@
+.lst-opening{margin:12px 0;padding:18px;border:1px solid #8e754e;border-radius:14px;background:#2c251e;color:#fff8ee;box-sizing:border-box}
+.lst-opening-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.lst-opening-head h2{color:#e4c687!important;font:normal 24px/1.2 'Royal Hefana',Georgia,serif!important;margin:0!important}
+.lst-opening-head p,.lst-opening-note{color:#d6cbb8;font-size:13px;line-height:1.55;margin:5px 0!important}
+.lst-opening-refresh,.lst-opening-locked{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border-radius:8px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer}
+.lst-opening-refresh{background:#211b17;border:1px solid #a48b62;color:#e4c687}
+.lst-opening-refresh:disabled{opacity:.65;cursor:default}
+.lst-opening-state{display:flex;gap:12px;align-items:center;border:1px solid #a48b62;border-radius:10px;padding:13px;margin:15px 0;background:#211b17;color:#e4c687}
+.lst-opening-state strong,.lst-opening-state span,.lst-opening-stats span,.lst-opening-check span{display:block}
+.lst-opening-state span{font-size:13px;color:#d6cbb8;margin-top:3px;line-height:1.45}
+.lst-opening-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.lst-opening-stats>div{background:#211b17;border:1px solid #78654a;border-radius:9px;padding:11px 8px;text-align:center;min-width:0}
+.lst-opening-stats b{display:block;color:#e4c687;font-size:25px;line-height:1.2}
+.lst-opening-stats span{color:#d6cbb8;font-size:12px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
+.lst-opening-checks{list-style:none;padding:0!important;margin:14px 0!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lst-opening-check{display:flex;align-items:flex-start;gap:8px;border:1px solid #78654a;border-radius:9px;padding:10px;background:#211b17;color:#e4c687}
+.lst-opening-check svg{flex:none;margin-top:2px}.lst-opening-check.is-ok{color:#a7d6ac}
+.lst-opening-check strong{color:#fff8ee;font-size:13px}.lst-opening-check span{color:#d6cbb8;font-size:12px;line-height:1.45;margin-top:4px}
+.lst-opening-brands{border:1px solid #78654a;border-radius:9px;padding:12px;margin:12px 0}
+.lst-opening-brands summary{cursor:pointer;display:flex;justify-content:space-between;color:#e4c687;font-weight:600;font-size:14px}
+.lst-opening-table{overflow:auto;margin-top:10px}.lst-opening-table table{border-collapse:collapse;width:100%;font-size:12px}.lst-opening-table th,.lst-opening-table td{padding:9px 5px;text-align:right;border-top:1px solid #78654a}.lst-opening-table th:first-child{text-align:left}
+.lst-opening-locked{width:100%;margin-top:13px;background:#625039;color:#e4c687;border:1px solid #8e754e;cursor:not-allowed;opacity:.85}
+.lst-opening-error{font-size:13px;color:#efb9ac;line-height:1.5}
+@media(max-width:600px){.lst-opening{padding:13px}.lst-opening-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lst-opening-checks{grid-template-columns:1fr}}
