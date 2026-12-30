@@ -1,5 +1,6 @@
 // lst-billing-portrait-v1
 import { useRef, useState } from 'react';
+import VerifactiTestConnection from './VerifactiTestConnection'; // lst-verifacti-test-v1
 import { downloadDemoInvoicePdf, printDemoInvoiceHtml, prepareDemoLogo } from './cashBillingPrint';
 import type { DemoPrintLogo } from './cashBillingPrint'; // lst-billing-logo-compact-v1 // lst-billing-print-v1
 import CashBillingCatalog from './CashBillingCatalog'; // lst-billing-compact-v1
@@ -111,6 +112,7 @@ export default function CashBillingLab({onExit,services=[],receiptLogo=""}:{onEx
   }
   return <section className="cash-register" aria-label="Facturación de prueba 2027">
     <section className="cash-card cash-practice-banner"><div><h2>Facturación de prueba · 2027</h2><p>Simulación local. Caja real, Dunasoft y VERI*FACTU no se modifican.</p><small>No introduzcas DNI, nombres ni otros datos reales.</small></div><button type="button" onClick={onExit}><ArrowLeft size={16}/> Volver a Caja</button></section>
+    <VerifactiTestConnection/>
     <section className="cash-card lst-pos-layout">
       <div className="lst-pos-mobile-total" aria-live="polite"><strong>{total?euro(total.total):lines.length?'Precio pendiente':'0,00 €'}</strong><span>{lines.length} conceptos</span><button type="button" onClick={()=>document.getElementById('lst-pos-ticket-live')?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver ticket</button></div>
       <div className="lst-pos-catalog"><CashBillingCatalog services={services.map(service=>({...service,priceCents:cashQuickReferenceCents(service),variants:service.variants.map(variant=>({...variant,priceCents:cashQuickReferenceCents(variant)}))}))} disabled={lines.length>=30} onAdd={addCatalog}/></div>
