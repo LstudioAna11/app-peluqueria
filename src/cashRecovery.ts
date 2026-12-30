@@ -6,7 +6,7 @@ export const cashRecoveryEvent='lst-cash-recovery-changed';
 export const cashRecoveryStorageKey=()=>privateStorage.prefix+key;
 let fingerprint:string|null|undefined;
 let running=false;
-const operations=new Set(['open','close','record','record-discount','record-courtesy','record-named','record-extras']);
+const operations=new Set(['open','close','record','record-discount','record-courtesy','record-named','record-extras','shop-collect']);
 type Pending={operation:string;id?:string;[key:string]:unknown};
 function disk(){return localStorage.getItem(cashRecoveryStorageKey());}
 function access(){if(storedRole()!=='admin'||!currentToken()||!privateStorage.ready)throw new Error('Abre una sesión privada de administración para operar en Caja.');}

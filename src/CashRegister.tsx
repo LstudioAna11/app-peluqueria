@@ -1,3 +1,5 @@
+import CashShopPickup from './CashShopPickup'; // lst-cash-shop-pickup-v1
+import {registerShopPickup} from './shopPickupApi';
 import ShopCashPractice from './ShopCashPractice'; // lst-shop-cash-practice-v1
 import type {TestOrder,TestPayment} from './shopTestOrders';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -33,6 +35,7 @@ type Shift = {
   counted_cents: number | null; terminal_cents: number | null;
 };
 type ServiceReceipt = {
+  shop_order_id?: string;
   items: [label: string, amountCents: number | null][];
   total_cents: number;
   deposit_cents?: number;
@@ -74,7 +77,7 @@ type AppointmentSale = {
   giftCard?: { clientId: string; saved: () => Promise<void> };
   giftApplied?: boolean;
 };
-type Command = { operation: 'open' | 'close' | 'record' | 'record-discount' | 'record-courtesy' | 'record-named' | 'record-extras' | 'invoice'; id?: string; paymentParts?: PaymentParts; baseOperation?: Command['operation']; [key: string]: unknown };
+type Command = { operation: 'open' | 'close' | 'record' | 'record-discount' | 'record-courtesy' | 'record-named' | 'record-extras' | 'invoice' | 'shop-collect'; id?: string; paymentParts?: PaymentParts; baseOperation?: Command['operation']; [key: string]: unknown };
 
 const methods: Record<Method, string> = { cash: 'Efectivo', card: 'Tarjeta', bizum: 'Bizum', transfer: 'Transferencia', courtesy: 'Cortesía', mixed: 'Pago combinado' };
 const kinds: Record<Kind, string> = { sale: 'Cobro', refund: 'Devolución', cash_in: 'Entrada de efectivo', cash_out: 'Salida de efectivo', courtesy: 'Cortesía' };
@@ -1129,6 +1132,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
   const [receiptHeaderLoading, setReceiptHeaderLoading] = useState(true);
   const [receiptHeaderShared, setReceiptHeaderShared] = useState(false);
   const [confirmedSale, setConfirmedSale] = useState<{ movement: Movement; receivedCents: number | null }>();
+  const [pickupReceipt,setPickupReceipt]=useState<{orderId:string;ticketNumber:number}>();
   const confirmedSaleSection = useRef<HTMLElement>(null);
   const confirmationTitleId = useId();
   // lst-cash-recovery-v1: restore the same command after reopening the private session.
@@ -1209,6 +1213,11 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     return () => { active = false; };
   }, [appointmentId, selection, reload]);
 
+  useEffect(()=>{
+    if(!pickupReceipt||loading||!state)return;
+    const movement=state.movements.find(m=>m.ticket_number===pickupReceipt.ticketNumber&&m.service_receipt?.shop_order_id===pickupReceipt.orderId&&m.kind==='sale');
+    if(movement){setConfirmedSale({movement,receivedCents:null});setPickupReceipt(undefined);}
+  },[pickupReceipt,loading,state]);
   useEffect(() => {
     if (confirmedSale) confirmedSaleSection.current?.focus();
   }, [confirmedSale]);
@@ -1234,11 +1243,13 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     setBusy(true);
     setError('');
     setNotice('');
-    if (isRecord || payload.operation === 'close') setConfirmedSale(undefined);
+    if (isRecord || payload.operation === 'close' || payload.operation==='shop-collect') {setConfirmedSale(undefined);setPickupReceipt(undefined);}
     try {
       if(persistent){await saveCashPending(payload);setRetry(payload);}
       sent=true;
-      const result = await request<{ ok: boolean; shiftId?: string; movement?: Omit<Movement, 'refunded'> }>(payload);
+      const result: {ok:boolean;shiftId?:string;movement?:Omit<Movement,'refunded'>;ticketNumber?:number} = payload.operation==='shop-collect'
+        ? await registerShopPickup(payload)
+        : await request<{ ok: boolean; shiftId?: string; movement?: Omit<Movement, 'refunded'> }>(payload);
       if (!result.ok) throw new Error('La caja no ha confirmado el guardado.');
       if (payload.operation === 'record-extras' && (!Array.isArray(command.extras) ||
         result.movement?.service_receipt?.checkout_extras_request?.length !== command.extras.length)) {
@@ -1288,12 +1299,13 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         setSaleLines([]);
       }
       if (payload.operation === 'invoice') setInvoiceEdit(undefined);
-      if (!sale) setNotice({ open: 'Caja abierta.', close: 'Cierre guardado.', record: 'Movimiento registrado.', 'record-discount': 'Cobro registrado.', 'record-courtesy': 'Cortesía registrada.', 'record-named': 'Cobro registrado.', 'record-extras': 'Cobro registrado.', invoice: 'Número de factura actualizado.' }[payload.operation]);
+      if(payload.operation==='shop-collect'&&typeof result.ticketNumber==='number'&&typeof payload.orderId==='string'){setPickupReceipt({orderId:payload.orderId,ticketNumber:result.ticketNumber});setNotice('Recogida registrada · Ticket '+ticketNumber(result.ticketNumber)+'. Consulta Movimientos para imprimirlo.');}
+      else if (!sale) setNotice({ open: 'Caja abierta.', close: 'Cierre guardado.', record: 'Movimiento registrado.', 'record-discount': 'Cobro registrado.', 'record-courtesy': 'Cortesía registrada.', 'record-named': 'Cobro registrado.', 'record-extras': 'Cobro registrado.', invoice: 'Número de factura actualizado.', 'shop-collect':'Recogida registrada.' }[payload.operation]);
       setLoading(true);
       setReload(value => value + 1);
     } catch (reason) {
       const rejected=sent&&reason instanceof StudioApiError&&[400,409,422].includes(reason.status);
-      if(persistent&&rejected&&!existing){
+      if(persistent&&rejected&&!existing&&payload.operation!=='shop-collect'){
         try{await clearCashPending(payload);setRetry(undefined);}
         catch(e){setRetry(payload);setError('El servidor rechazó la operación, pero no se pudo liberar su registro protegido. Reintenta la misma operación.');return;}
       }else if(persistent){
@@ -1301,7 +1313,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         if(rejected&&existing)setReviewRejected(true);
       }else{setRetry(rejected?undefined:payload);}
       setError(!sent?'No se ha enviado la operación. '+(reason instanceof Error?reason.message:'Revisa el almacenamiento protegido.'):
-        rejected?(reason as StudioApiError).message+(existing?' Comprueba los movimientos antes de liberar la recuperación.':''):
+        rejected?(reason as StudioApiError).message+((existing||payload.operation==='shop-collect')?' Comprueba los movimientos antes de liberar la recuperación. No vuelvas a cobrar físicamente.':''):
         'No se pudo comprobar el guardado. Conservamos la operación; no vuelvas a cobrar físicamente. Reintenta solo el registro.');
       if(rejected){setLoading(true);setReload(value=>value+1);}
     }
@@ -1587,7 +1599,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
     {recoveryIssue&&<div className="cash-message cash-error" role="alert">{recoveryIssue}<button type="button" onClick={()=>window.location.reload()}>Recargar sesión</button></div>}
     {retry&&<section className="cash-card" style={{border:'1px solid #E5BFAB'}} aria-label="Recuperación de Caja">
       <h3 style={{color:'#E5BFAB'}}>Operación pendiente de comprobar</h3>
-      <p>{retry.operation==='open'?'Apertura de caja':retry.operation==='close'?'Cierre de caja':retry.operation==='invoice'?'Número de factura':retry.kind==='refund'?'Devolución':retry.kind==='cash_in'?'Entrada de efectivo':retry.kind==='cash_out'?'Salida de efectivo':'Registro de cobro'}{typeof retry.amountCents==='number'?' · '+money(retry.amountCents):''}</p>
+      <p>{retry.operation==='open'?'Apertura de caja':retry.operation==='close'?'Cierre de caja':retry.operation==='invoice'?'Número de factura':retry.operation==='shop-collect'?'Recogida pedido online':retry.kind==='refund'?'Devolución':retry.kind==='cash_in'?'Entrada de efectivo':retry.kind==='cash_out'?'Salida de efectivo':'Registro de cobro'}{typeof retry.amountCents==='number'?' · '+money(retry.amountCents):''}</p>
       {retry.operation!=='invoice'&&<small>La operación se conserva protegida en este navegador. Reintenta el registro, no el pago físico.</small>}
       {appointmentId&&retry.operation!=='invoice'&&retry.appointmentId!==appointmentId?<p>Abre Caja general para recuperar esta operación.</p>:<div className="cash-actions">
         <button type="button" className="cash-primary" disabled={busy||!!recoveryIssue} onClick={()=>void send(retry)}>Comprobar / reintentar guardado</button>
@@ -1640,6 +1652,7 @@ export default function CashRegister({ appointment, onOpenCash, openAppointment,
         </div>)}
       </section>}
 
+      {!appointment&&!selection.shiftId&&<CashShopPickup disabled={blocked} hasDraft={!!(saleLines.length||description.trim()||movementAmount.trim()||cashReceived.trim()||ticketClientName.trim()||bankReference.trim()||invoiceReference.trim()||paymentDraft.cash.trim()||paymentDraft.card.trim()||paymentDraft.bizum.trim())} shiftId={activeShift?.id||null} onPractice={()=>setPractice(true)} onCollect={command=>{if(!activeShift||blocked||activeShift.id!==command.shiftId)return;void send({...command,operation:'shop-collect'});}}/>}
       <div className={appointment && activeShift && !appointmentPaid && !appointment.unavailable && !appointment.hasUnknownVoucher ? 'cash-live-appointment' : 'cash-live-checkout'}>
       {appointment && <section className={'cash-card cash-service-breakdown' + (activeShift ? ' cash-live-ticket' : '')} aria-label="Desglose del cobro">
         <h3>Ticket de la cita</h3>

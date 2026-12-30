@@ -1,0 +1,25 @@
+.lst-cash-pickup-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border:1px solid #9a7d50;border-radius:12px;background:#31271f;color:#fff8ee;margin:0 0 12px}
+.lst-cash-pickup-card h3{display:flex;align-items:center;gap:8px;color:#e4c687;margin:0!important;font-size:17px}
+.lst-cash-pickup-card p,.lst-cash-pickup-note,.lst-cash-pickup-content header p{font-size:13px;color:#d6cbb8;line-height:1.55;margin:5px 0!important}
+.lst-cash-pickup-dialog{width:min(780px,calc(100% - 24px));max-height:calc(100dvh - 26px);padding:0;overflow:auto;box-sizing:border-box;border:1px solid #ab8a54;border-radius:14px;background:#29231f;color:#fff8ee;overscroll-behavior:contain}
+.lst-cash-pickup-dialog::backdrop{background:#100c09cc}
+.lst-cash-pickup-content{display:grid;gap:12px;padding:20px}
+.lst-cash-pickup-content header{display:flex;justify-content:space-between;align-items:flex-start;gap:13px}.lst-cash-pickup-content h2{color:#e4c687;font:normal 25px/1.2 Georgia,serif!important;margin:0!important}
+.lst-cash-pickup-dialog button,.lst-cash-pickup-card button{min-height:44px;padding:10px 13px;border:1px solid #a48b62;border-radius:8px;background:#211b17;color:#e4c687;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.lst-cash-pickup-dialog button:disabled,.lst-cash-pickup-card button:disabled{opacity:.5;cursor:default}
+.lst-cash-pickup-dialog button.lst-cash-pickup-primary,.lst-cash-pickup-card button.lst-cash-pickup-primary,.lst-cash-pickup-dialog button[aria-pressed=true]{background:#c49a58;color:#211b17;font-weight:650}
+.lst-cash-pickup-close{flex:none}
+.lst-cash-pickup-banner{display:flex;gap:10px;align-items:center;background:#3c3022;border:1px solid #a48b62;border-radius:9px;padding:10px;color:#e4c687}
+.lst-cash-pickup-banner svg{flex:none}.lst-cash-pickup-banner p{margin:0;line-height:1.5;font-size:14px}
+.lst-cash-pickup-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lst-cash-pickup-tools label{flex:1;min-width:185px;display:flex;align-items:center;gap:7px;padding:5px 9px;border:1px solid #8e754e;border-radius:8px}
+.lst-cash-pickup-tools input{flex:1;min-width:0;border:0;background:transparent;color:#fff8ee;font-size:16px;min-height:36px}
+.lst-cash-pickup-orders{display:grid;gap:8px}.lst-cash-pickup-orders article{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #78654a;border-radius:9px;background:#211b17}.lst-cash-pickup-orders article.is-selected{border-color:#e4c687}.lst-cash-pickup-orders article>div{flex:1;min-width:140px;overflow-wrap:anywhere}.lst-cash-pickup-orders article b{color:#e4c687}.lst-cash-pickup-orders article span,.lst-cash-pickup-line small{display:block;color:#d6cbb8;font-size:12px;margin-top:4px}
+.lst-cash-pickup-ticket{background:#211b17;border:1px solid #a48b62;border-radius:10px;padding:14px;display:grid;gap:10px}.lst-cash-pickup-ticket h3{margin:0!important;color:#e4c687;font-size:19px}
+.lst-cash-pickup-line,.lst-cash-pickup-total{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #695338;font-size:14px}
+.lst-cash-pickup-total{font-weight:bold;font-size:18px;color:#e4c687}.lst-cash-pickup-total strong,.lst-cash-pickup-line strong{white-space:nowrap}
+.lst-cash-pickup-ticket fieldset{display:grid;gap:10px;border:0;padding:0;margin:0}.lst-cash-pickup-ticket legend{font-size:13px;color:#d6cbb8;margin-bottom:8px}
+.lst-cash-pickup-methods{display:flex;gap:6px;flex-wrap:wrap}.lst-cash-pickup-methods button{flex:1}
+.lst-cash-pickup-check{font-size:14px;display:flex;align-items:center;gap:8px;line-height:1.4}.lst-cash-pickup-check input{width:18px;height:18px;accent-color:#c49a58}.lst-cash-pickup-error{color:#efb9ac}
+@media(max-width:500px){.lst-cash-pickup-content{padding:12px}.lst-cash-pickup-tools label{width:100%}.lst-cash-pickup-card>button{width:100%}}
+
+.lst-cash-pickup-entry-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
