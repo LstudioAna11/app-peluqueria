@@ -12,19 +12,21 @@ function pick(...values:unknown[]):string|null{
   return null;
 }
 function parseSample(result:any):Sample|null{
-  if(!result||typeof result!=='object')return null;
-  const source = result.sample&&typeof result.sample==='object'?{...result.sample,...result}:result;
-  const reference = pick(source.reference,source.id,source.sample_id);
+  const source = result?.sample&&typeof result.sample==='object'?result.sample:(result?.reference?result:null);
+  if(!source)return null;
+  const reference = pick(source.reference);
   if(!reference)return null;
-  return {reference,status:pick(source.status,source.estado,source.sample_status,source.aeat_state)||'Desconocido',qr:pick(source.qr,source.qr_url,source.qr_image,source.qrUrl),url:pick(source.url,source.verifacti_url,source.link)};
+  // Verifacti returns the QR as raw base64; render it as a data URL.
+  const qr = pick(source.qr);
+  return {reference,status:pick(source.providerState,source.state)||'Sin estado',qr:qr?'data:image/png;base64,'+qr:null,url:pick(source.url,source.verifacti_url)};
 }
-async function callVerifacti(action:string,extra:Record<string,unknown>={}){
+async function callVerifacti(action:string){
   const url=String(import.meta.env.VITE_SUPABASE_URL||'');
   const key=String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY||'');
   const token=currentToken();
   if(!token||storedRole()!=='admin')throw Error('Accede como administradora.');
   if(!url||!key)throw Error('La conexión con Supabase no está configurada.');
-  const response=await fetch(url.replace(/\/$/,'')+'/functions/v1/studio-verifacti-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+token},body:JSON.stringify({action,...extra}),signal:AbortSignal.timeout(30000),cache:'no-store'});
+  const response=await fetch(url.replace(/\/$/,'')+'/functions/v1/studio-verifacti-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:key,Authorization:'Bearer '+token},body:JSON.stringify({action}),signal:AbortSignal.timeout(30000),cache:'no-store'});
   const result=await response.json().catch(()=>null);
   if(!response.ok||result?.ok!==true)throw Error(typeof result?.error==='string'&&result.error?result.error:'No se pudo completar la operación de prueba.');
   return result;
@@ -47,7 +49,7 @@ export default function VerifactiTestConnection(){
       const result=await callVerifacti('health');
       if(!['missing','blocked','connected','rejected','unavailable'].includes(result.state)||typeof result.message!=='string')throw Error('No se pudo comprobar la conexión. Revisa la sesión o la función de Supabase.');
       setStatus({state:result.state,message:result.message});
-      if(result.state==='connected'&&result.can_create_ticket===true)void loadSample();
+      if(result.state==='connected')void loadSample();
     }catch(error){setStatus({state:'error',message:error instanceof Error?error.message:'No se pudo comprobar la conexión.'});}
     finally{lock.current=false;setBusy(false);}
   }
@@ -70,16 +72,15 @@ export default function VerifactiTestConnection(){
       const created=parseSample(result);
       if(!created)throw Error('Verifacti no devolvió la referencia del ticket de prueba.');
       setSample(created);
-      if(!pick(result.status,result.estado))void refreshStatus(created.reference,true);
+      if(!pick(result.sample?.providerState,result.sample?.state,created.status!=='Sin estado'?'ok':null))void refreshStatus(true);
     }catch(error){setSampleError(error instanceof Error?error.message:'No se pudo enviar el ticket de prueba.');}
     finally{sampleLock.current=false;setSampleBusy(false);}
   }
-  async function refreshStatus(reference?:string,silent=false){
-    const target=reference||sample?.reference;
-    if(!target||sampleLock.current)return;
+  async function refreshStatus(silent=false){
+    if(sampleLock.current)return;
     if(!silent){sampleLock.current=true;setSampleBusy(true);setSampleError('');setSampleNote('');}
     try{
-      const result=await callVerifacti('sample-status',{reference:target});
+      const result=await callVerifacti('sample-status');
       const updated=parseSample(result);
       if(updated)setSample(old=>old?{...old,status:updated.status,qr:updated.qr??old.qr,url:updated.url??old.url}:updated);
       else if(!silent)setSampleError('Verifacti no devolvió el estado del ticket.');
@@ -106,7 +107,7 @@ export default function VerifactiTestConnection(){
             </div>
             <div style={{minWidth:0}}>
               <small style={{color:'#ac9882',display:'block'}}>Estado Verifacti</small>
-              <strong style={{color:'#BDE1B8'}}>{sample.status}</strong>
+              <strong style={{color:'#BDE1B8'}}>{sampleBusy&&!sample.status?'Consultando…':sample.status}</strong>
             </div>
           </div>
           {sample.qr&&<div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><QrCode size={16} color="#E4C687"/><img src={sample.qr} alt="QR de prueba del ticket enviado a Verifacti" width={96} height={96} style={{borderRadius:6,border:'1px solid #8B694B',background:'#fff8ee',objectFit:'contain'}}/></div>}
