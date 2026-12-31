@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { attachAppointmentVoucher, currentToken, fetchVouchers, StudioApiError, studioCashRegister } from './studioApi';
 import { createSalonQrModules, SALON_QR_LINK } from './ReservationQr';
+import { prepareDemoLogo } from './cashBillingPrint'; // lst-ticket-logo-oficial-v1
 import { cashQuickPriceLabel, cashQuickReferenceCents, type CashQuickService } from './cashQuickServices'; // lst-cash-variant-prices-v1
 import { CashAppointmentExtras, cashExtraKey, type CashExtra } from './CashAppointmentExtras';
 import CashInvoicePractice from './CashInvoicePractice'; // lst-invoice-practice-v1
@@ -546,7 +547,16 @@ function writeCashDocument(page: Document, { title, lines, header, kind, practic
   return { heading, logo };
 }
 
+// Official logo adapted for the thermal printer (black and white, no dark background);
+// configured Caja logo first, bundled lstudio-logo-v3-512.png as fallback.
+async function prepareTicketLogo(ticket: PrintableTicket): Promise<PrintableTicket> {
+  const logo = await prepareDemoLogo(ticket.header.logo);
+  if (!logo) return ticket;
+  return { ...ticket, header: { ...ticket.header, logo: logo.dataUrl } };
+}
+
 async function printSlip(ticket: PrintableTicket) {
+  const prepared = await prepareTicketLogo(ticket);
   const frame = document.createElement('iframe');
   frame.className = 'cash-print-frame';
   frame.title = ticket.title;
@@ -557,7 +567,7 @@ async function printSlip(ticket: PrintableTicket) {
     const page = frame.contentDocument;
     const printer = frame.contentWindow;
     if (!page || !printer) throw new Error('No se pudo abrir la impresión.');
-    const { heading, logo } = writeCashDocument(page, ticket);
+    const { heading, logo } = writeCashDocument(page, prepared);
     if (logo) {
       const ready = logo.complete ? logo.naturalWidth > 0 : await new Promise<boolean>(resolve => {
         const image = logo;
@@ -592,32 +602,39 @@ function TicketPreview({ ticket, onClose }: { ticket: PrintableTicket; onClose: 
     if (!modal || !iframe) return;
     if (!modal.open) modal.showModal();
     close.current?.focus();
-    try {
-      const page = iframe.contentDocument;
-      if (!page) throw new Error('No se pudo abrir la vista previa.');
-      const { heading, logo } = writeCashDocument(page, ticket);
-      function fit() {
-        if (iframe && page) iframe.style.height = Math.max(170, page.body.scrollHeight + 20) + 'px';
-      }
-      function fallbackLogo() {
-        heading.textContent = 'L’Studio Ana';
-        fit();
-      }
-      if (logo) {
-        if (logo.complete && logo.naturalWidth === 0) fallbackLogo();
-        else {
-          logo.addEventListener('load', fit, { once: true });
-          logo.addEventListener('error', fallbackLogo, { once: true });
+    let cancelled = false;
+    let detach = () => {};
+    (async () => {
+      try {
+        const page = iframe.contentDocument;
+        if (!page) throw new Error('No se pudo abrir la vista previa.');
+        const prepared = await prepareTicketLogo(ticket);
+        if (cancelled) return;
+        const { heading, logo } = writeCashDocument(page, prepared);
+        function fit() {
+          if (iframe && page) iframe.style.height = Math.max(170, page.body.scrollHeight + 20) + 'px';
         }
+        function fallbackLogo() {
+          heading.textContent = 'L’Studio Ana';
+          fit();
+        }
+        if (logo) {
+          if (logo.complete && logo.naturalWidth === 0) fallbackLogo();
+          else {
+            logo.addEventListener('load', fit, { once: true });
+            logo.addEventListener('error', fallbackLogo, { once: true });
+          }
+        }
+        fit();
+        detach = () => {
+          logo?.removeEventListener('load', fit);
+          logo?.removeEventListener('error', fallbackLogo);
+        };
+      } catch (reason) {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : 'No se pudo abrir la vista previa.');
       }
-      fit();
-      return () => {
-        logo?.removeEventListener('load', fit);
-        logo?.removeEventListener('error', fallbackLogo);
-      };
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'No se pudo abrir la vista previa.');
-    }
+    })();
+    return () => { cancelled = true; detach(); };
   }, [ticket]);
 
   async function printPreview() {
